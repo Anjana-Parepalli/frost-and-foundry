@@ -46,7 +46,7 @@ def _blocks(state: GameState, sq: Square) -> bool:
     return state.board_map.tile(sq).terrain is not Terrain.LAND
 
 
-def _steps(state: GameState, sq: Square, steps) -> set[Square]:
+def step_targets(state: GameState, sq: Square, steps) -> set[Square]:
     f, r = file_of(sq), rank_of(sq)
     out = set()
     for df, dr in steps:
@@ -83,11 +83,11 @@ def piece_attacks(state: GameState, sq: Square) -> set[Square]:
         return set()
     kind = piece.kind
     if kind is PieceType.PAWN:
-        return _steps(state, sq, ((-1, piece.owner.forward), (1, piece.owner.forward)))
+        return step_targets(state, sq, ((-1, piece.owner.forward), (1, piece.owner.forward)))
     if kind is PieceType.KNIGHT:
-        return _steps(state, sq, KNIGHT_STEPS)
+        return step_targets(state, sq, KNIGHT_STEPS)
     if kind is PieceType.KING:
-        return _steps(state, sq, KING_STEPS)
+        return step_targets(state, sq, KING_STEPS)
     return _rays(state, sq, SLIDER_DIRECTIONS[kind], slide_range(state))
 
 

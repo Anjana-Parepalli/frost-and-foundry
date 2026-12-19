@@ -26,6 +26,7 @@ class TerminalReason(Enum):
     CHECKMATE = "checkmate"
     STALEMATE = "stalemate"
     ROUND_LIMIT = "round_limit"
+    KING_FROZEN = "king_frozen"
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,9 +53,33 @@ class Move:
         return Move(parse_square(text[:2]), parse_square(text[2:4]), promotion)
 
 
-# Only moves exist in milestone 1; factory/manufacture/research actions will
-# join this union later.
-Action = Move
+@dataclass(frozen=True, slots=True)
+class BuildFactory:
+    square: Square
+    deploy_sq: Square
+
+
+@dataclass(frozen=True, slots=True)
+class Manufacture:
+    factory_sq: Square
+    kind: PieceType
+
+
+Action = Move | BuildFactory | Manufacture
+
+
+@dataclass(frozen=True, slots=True)
+class ProductionOrder:
+    kind: PieceType
+    remaining: int  # production ticks left; 0 means complete and awaiting deployment
+
+
+@dataclass(frozen=True, slots=True)
+class Factory:
+    square: Square
+    owner: Player
+    deploy_sq: Square
+    order: ProductionOrder | None = None
 
 
 @dataclass(frozen=True)
@@ -66,10 +91,17 @@ class GameState:
     weather: Weather
     active: Player
     completed_rounds: int
+    factories: tuple[Factory, ...] = ()  # sorted by square (stable processing order)
     result: GameResult | None = None
 
     def piece_at(self, sq: Square) -> Piece | None:
         return self.board[sq]
+
+    def factory_at(self, sq: Square) -> Factory | None:
+        for factory in self.factories:
+            if factory.square == sq:
+                return factory
+        return None
 
     def pieces(self, player: Player) -> list[tuple[Square, Piece]]:
         return [(sq, p) for sq, p in enumerate(self.board) if p is not None and p.owner is player]

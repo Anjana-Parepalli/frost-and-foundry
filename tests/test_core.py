@@ -24,7 +24,7 @@ from core.rules import (
     terminal_result,
 )
 from core.state import Move, TerminalReason
-from tests.helpers import make_state, play, ucis
+from tests.helpers import legal_moves, make_state, play, ucis
 
 sq = parse_square
 
@@ -48,7 +48,10 @@ def test_initial_position_and_map():
     assert state.piece_at(sq("e2")).can_double_step
     assert state.active is Player.WHITE and state.weather is Weather.CLEAR
     assert state.result is None and state.completed_rounds == 0
-    assert state.inventories[Player.WHITE.value][Resource.GOLD.value] == 50
+    # White's first automatic phase has run: passive income plus c3 (iron) and g3
+    # (coal), minus 1 coal king heating in Clear.
+    assert state.inventories[Player.WHITE.value] == (55, 35, 35)
+    assert state.inventories[Player.BLACK.value] == (50, 30, 30)
     deposits = {square_name(s): t.deposit for s, t in enumerate(standard_map().tiles) if t.deposit}
     assert deposits == {
         "b6": Resource.COAL, "g3": Resource.COAL,
@@ -59,9 +62,11 @@ def test_initial_position_and_map():
 
 def test_initial_twenty_legal_moves():
     state = initial_state()
-    assert len(legal_actions(state)) == 20
+    assert len(legal_moves(state)) == 20
     black = play(state, ["e2e4"])
-    assert len(legal_actions(black)) == 20
+    assert len(legal_moves(black)) == 20
+    # Plus factory construction on each rank-3 square (6 x 8 + 2 x 5 deploy squares).
+    assert len(legal_actions(state)) == 20 + 58
 
 
 # --- attacks and influence ----------------------------------------------------------
@@ -80,11 +85,11 @@ def test_blocked_rays_include_first_blocker():
 def test_pawn_attacks_differ_from_movement():
     state = initial_state()
     assert names(piece_attacks(state, sq("e2"))) == {"d3", "f3"}
-    assert {m.uci() for m in legal_actions(state) if m.from_sq == sq("e2")} == {"e2e3", "e2e4"}
+    assert {m.uci() for m in legal_moves(state) if m.from_sq == sq("e2")} == {"e2e3", "e2e4"}
     blocked = make_state({"e4": "P", "e5": "p", "a1": "K", "h8": "k"})
-    assert {m.uci() for m in legal_actions(blocked) if m.from_sq == sq("e4")} == set()
+    assert {m.uci() for m in legal_moves(blocked) if m.from_sq == sq("e4")} == set()
     capture = make_state({"e4": "P", "e5": "p", "d5": "n", "a1": "K", "h8": "k"})
-    assert {m.uci() for m in legal_actions(capture) if m.from_sq == sq("e4")} == {"e4d5"}
+    assert {m.uci() for m in legal_moves(capture) if m.from_sq == sq("e4")} == {"e4d5"}
 
 
 def test_influence_counts_defended_friendly_squares():
@@ -108,7 +113,7 @@ def test_each_piece_counted_once_per_square():
 
 def test_pinned_piece_still_attacks_but_cannot_move():
     state = make_state({"e1": "K", "e2": "N", "e8": "r", "a8": "k"})
-    assert legal_actions(state) and all(m.from_sq != sq("e2") for m in legal_actions(state))
+    assert legal_moves(state) and all(m.from_sq != sq("e2") for m in legal_moves(state))
     assert any(m.from_sq == sq("e2") for m in pseudo_legal_moves(state, Player.WHITE))
     white = attack_map(state, Player.WHITE)
     assert white[sq("d4")] == 1 and white[sq("f4")] == 1
@@ -134,9 +139,9 @@ def test_double_step_only_for_original_pawns():
     state = initial_state()
     after = play(state, ["e2e3", "a7a6"])
     assert not after.piece_at(sq("e3")).can_double_step
-    assert "e3e5" not in ucis(legal_actions(after))
+    assert "e3e5" not in ucis(legal_moves(after))
     manufactured = make_state({"e2": "P", "a1": "K", "h8": "k"})
-    assert ucis(m for m in legal_actions(manufactured) if m.from_sq == sq("e2")) == {"e2e3"}
+    assert ucis(m for m in legal_moves(manufactured) if m.from_sq == sq("e2")) == {"e2e3"}
     # An original pawn may not jump over, or land on, an occupied square.
     def with_original_pawn(pieces):
         st = make_state(pieces)
@@ -145,14 +150,14 @@ def test_double_step_only_for_original_pawns():
         return replace(st, board=tuple(board))
 
     far = with_original_pawn({"e4": "n", "a1": "K", "h8": "k"})
-    assert ucis(m for m in legal_actions(far) if m.from_sq == sq("e2")) == {"e2e3"}
+    assert ucis(m for m in legal_moves(far) if m.from_sq == sq("e2")) == {"e2e3"}
     near = with_original_pawn({"e3": "n", "a1": "K", "h8": "k"})
-    assert not any(m.from_sq == sq("e2") for m in legal_actions(near))
+    assert not any(m.from_sq == sq("e2") for m in legal_moves(near))
 
 
 def test_promotion_choices_and_result():
     state = make_state({"a7": "P", "b8": "n", "e1": "K", "h3": "k"})
-    pawn_moves = ucis(m for m in legal_actions(state) if m.from_sq == sq("a7"))
+    pawn_moves = ucis(m for m in legal_moves(state) if m.from_sq == sq("a7"))
     assert pawn_moves == {"a7a8q", "a7a8r", "a7a8b", "a7a8n", "a7b8q", "a7b8r", "a7b8b", "a7b8n"}
     after = apply_action(state, Move.from_uci("a7b8n"))
     assert after.piece_at(sq("b8")) == Piece(Player.WHITE, PieceType.KNIGHT)
@@ -164,9 +169,9 @@ def test_promotion_choices_and_result():
 def test_check_evasion():
     state = make_state({"e1": "K", "a2": "R", "e8": "r", "a8": "k"})
     assert is_in_check(state, Player.WHITE)
-    legal = ucis(legal_actions(state))
+    legal = ucis(legal_moves(state))
     assert legal == {"e1d1", "e1d2", "e1f1", "e1f2", "a2e2"}
-    for move in legal_actions(state):
+    for move in legal_moves(state):
         assert not is_in_check(apply_action(state, move), Player.WHITE)
 
 
@@ -179,14 +184,14 @@ def test_king_cannot_be_captured_or_approach_king():
     with pytest.raises(IllegalActionError):
         apply_action(state, Move.from_uci("e4e8"))
     adjacent = make_state({"e4": "K", "e6": "k"})
-    assert not {"d5", "e5", "f5"} & {square_name(m.to_sq) for m in legal_actions(adjacent)}
+    assert not {"d5", "e5", "f5"} & {square_name(m.to_sq) for m in legal_moves(adjacent)}
 
 
 def test_simultaneous_check_only_actor_must_be_safe():
     # Both kings attacked; White must resolve its own check only.
     state = make_state({"e1": "K", "e8": "r", "a5": "k", "h5": "R"})
     assert is_in_check(state, Player.WHITE) and is_in_check(state, Player.BLACK)
-    legal = legal_actions(state)
+    legal = legal_moves(state)
     assert legal and all(m.from_sq == sq("e1") or m.to_sq == sq("e5") for m in legal)
     after = apply_action(state, Move.from_uci("e1d1"))
     assert is_in_check(after, Player.BLACK) and not is_in_check(after, Player.WHITE)

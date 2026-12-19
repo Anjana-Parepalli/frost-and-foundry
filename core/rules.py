@@ -3,22 +3,35 @@ terminal detection.
 
 Turn pipeline: ``apply_action`` performs only the voluntary action and returns
 an intermediate state (the actor is still ``active``). ``advance_turn`` then
-switches player, applies the weather outcome at round boundaries, runs the
-automatic phase (empty in milestone 1) and evaluates terminal conditions,
-yielding the next decision state.
+switches player, applies the weather outcome at round boundaries (randomness
+stays with the caller; ``weather_outcomes`` lists the possibilities), runs the
+automatic phase (income, king heating, production, deployment) and evaluates
+terminal conditions, yielding the next decision state.
 """
 
 from __future__ import annotations
 
 from dataclasses import replace
 
-from core.board import BoardMap, Piece, PieceType, Player, Square, standard_map
+from core.board import BoardMap, Piece, PieceType, Player, Resource, Square, standard_map
 from core.config import DEFAULT_CONFIG, GameConfig, Weather
+from core.economy import add, can_afford, collect_income, single, spend, with_inventory
+from core.industry import (
+    advance_production,
+    apply_build,
+    apply_manufacture,
+    build_actions,
+    deploy_completed,
+    destroy_enemy_factory,
+    manufacture_actions,
+)
 from core.movement import is_attacked, pseudo_legal_moves
 from core.state import (
     Action,
+    BuildFactory,
     GameResult,
     GameState,
+    Manufacture,
     Move,
     TerminalReason,
     standard_board,
@@ -40,37 +53,58 @@ def is_in_check(state: GameState, player: Player) -> bool:
     return is_attacked(state, find_king(state, player), player.opponent)
 
 
-def _apply_unchecked(state: GameState, move: Move) -> GameState:
-    """Apply a voluntary move without validation or turn advancement."""
+def _apply_move(state: GameState, move: Move) -> GameState:
     piece = state.board[move.from_sq]
+    victim = state.board[move.to_sq]
     moved = Piece(piece.owner, move.promotion or piece.kind)  # clears double-step right
     board = list(state.board)
     board[move.from_sq] = None
     board[move.to_sq] = moved
-    return replace(state, board=tuple(board))
+    state = replace(state, board=tuple(board))
+    if victim is not None:
+        reward = state.config.capture_reward[victim.kind]
+        state = with_inventory(state, piece.owner, add(state.inventories[piece.owner.value], reward))
+    return destroy_enemy_factory(state, move.to_sq, piece.owner)
 
 
-def _legal_moves(state: GameState) -> list[Move]:
+def _apply_unchecked(state: GameState, action: Action) -> GameState:
+    """Apply a voluntary action without validation or turn advancement."""
+    if isinstance(action, Move):
+        return _apply_move(state, action)
+    if isinstance(action, BuildFactory):
+        return apply_build(state, action)
+    if isinstance(action, Manufacture):
+        return apply_manufacture(state, action)
+    raise TypeError(f"unknown action: {action!r}")
+
+
+def _legal_actions(state: GameState) -> list[Action]:
     # Only the acting king must be safe; the opponent's king may remain attacked.
     player = state.active
-    return [
+    actions: list[Action] = [
         move
         for move in pseudo_legal_moves(state, player)
         if not is_in_check(_apply_unchecked(state, move), player)
     ]
+    # Economic actions never change the board, so they leave the king safe exactly
+    # when it is safe now; this avoids simulating each one.
+    if not is_in_check(state, player):
+        actions.extend(build_actions(state))
+        actions.extend(manufacture_actions(state))
+    return actions
 
 
 def legal_actions(state: GameState) -> list[Action]:
     if state.result is not None:
         return []
-    return _legal_moves(state)
+    return _legal_actions(state)
 
 
 def apply_action(state: GameState, action: Action) -> GameState:
     """Validate and apply one voluntary action. Does not advance the turn."""
     if state.result is not None:
         raise IllegalActionError("the game is over")
-    if action not in _legal_moves(state):
+    if action not in _legal_actions(state):
         raise IllegalActionError(f"illegal action: {action}")
     return _apply_unchecked(state, action)
 
@@ -82,7 +116,7 @@ def is_round_boundary(state: GameState) -> bool:
 
 def terminal_result(state: GameState) -> GameResult | None:
     """Terminal evaluation at a decision boundary, by priority."""
-    if not _legal_moves(state):
+    if not _legal_actions(state):
         if is_in_check(state, state.active):
             return GameResult(state.active.opponent, TerminalReason.CHECKMATE)
         return GameResult(None, TerminalReason.STALEMATE)
@@ -91,9 +125,38 @@ def terminal_result(state: GameState) -> GameResult | None:
     return None
 
 
+def weather_outcomes(state: GameState) -> list[tuple[Weather, float]]:
+    """Possible weather outcomes for advancing this post-action state, with their
+    probabilities; empty when advancing does not start a new round."""
+    if not is_round_boundary(state):
+        return []
+    row = state.config.weather_transitions[state.weather]
+    return [(weather, p) for weather, p in row.items() if p > 0]
+
+
+def _heat_king(state: GameState) -> GameState:
+    """Pay king coal upkeep; the king freezes (the player loses) if unaffordable."""
+    player = state.active
+    upkeep = single(Resource.COAL, state.config.king_upkeep[state.weather])
+    inventory = state.inventories[player.value]
+    if not can_afford(inventory, upkeep):
+        return replace(state, result=GameResult(player.opponent, TerminalReason.KING_FROZEN))
+    return with_inventory(state, player, spend(inventory, upkeep))
+
+
 def _enter_decision(state: GameState) -> GameState:
-    # Automatic phase (income, upkeep, production, deployment) goes here in
-    # later milestones, before terminal evaluation.
+    """Run the active player's automatic phase, then evaluate terminal conditions.
+
+    Weather has already been applied by ``advance_turn``. Order: income (from
+    current influence), king heating, factory production, deployment, terminal
+    evaluation.
+    """
+    state = collect_income(state)
+    state = _heat_king(state)
+    if state.result is not None:
+        return state
+    state = advance_production(state)
+    state = deploy_completed(state)
     return replace(state, result=terminal_result(state))
 
 
@@ -110,6 +173,8 @@ def advance_turn(state: GameState, weather_outcome: Weather | None = None) -> Ga
         raise ValueError("a weather outcome is required at a round boundary")
     if not boundary and weather_outcome is not None:
         raise ValueError("weather can only change at a round boundary")
+    if boundary and weather_outcome not in dict(weather_outcomes(state)):
+        raise ValueError(f"impossible weather transition: {state.weather.name} -> {weather_outcome.name}")
     nxt = replace(
         state,
         active=state.active.opponent,

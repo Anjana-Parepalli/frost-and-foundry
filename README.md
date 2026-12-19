@@ -166,7 +166,7 @@ Test attack versus movement semantics, blocked rays, pins, king safety, promotio
 
 ## Running the project
 
-Milestone 1 (basic game core: state, attacks, movement, legal actions, terminal detection) is implemented in `core/`. Economy, industry, weather sampling, agents, UI and deployment are not implemented yet.
+Milestones 1–2 are implemented in `core/`: chess core (no castling or en passant), economy and territorial income, factories and manufacturing, weather transitions, king heating and the automatic turn phase. Agents, UI, API and deployment are not implemented yet; optional features (water, technology, procedural maps) are not implemented.
 
 Verified test setup (Python 3.11+):
 

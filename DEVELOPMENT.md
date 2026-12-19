@@ -4,59 +4,90 @@ This document maintains implementation continuity across development sessions. I
 
 ## Current Status
 
-- Current milestone: 1 (Game Core) complete; next is milestone 2 (economy, industry, automatic phases, weather).
-- Implementation status: core rules implemented and tested; not yet committed.
-- Last verified test results: 21 passed (`.venv/bin/python -m pytest`, Python 3.12.x, pytest 9.2.0), 2026-12-19.
+- Current milestone: 2 (Economy, Industry and Winter) complete, not yet committed. Next is milestone 3 (baseline agents and bounded stochastic search).
+- Milestone 1 committed as `ee9dc09` on branch `milestone-1-game-core`.
+- Last verified test results: **73 passed** (`.venv/bin/python -m pytest`, Python 3.12, pytest 9.2.0), 2026-12-19.
 
 ## Implementation Progress
 
 ### Milestone 1 — Game Core (done)
 
 - `core/board.py`: coordinates, `Player`, `PieceType`, `Piece`, `Terrain`, `Resource`, `Inventory`, `Tile`, `BoardMap`, fixed deposit map.
-- `core/config.py`: `Weather` enum, `GameConfig` (round limit, initial stock, sliding range per weather).
-- `core/state.py`: frozen `GameState`, `Move` (UCI parse/format), `GameResult`, `TerminalReason`, standard board setup.
-- `core/movement.py`: geometric attacks (`piece_attacks`), influence (`attack_map`), `is_attacked`, pseudo-legal moves.
-- `core/rules.py`: king safety filter, `legal_actions`, `apply_action`, `advance_turn`, `terminal_result`, `initial_state`, `step` driver.
-- `tests/test_core.py` (+ `tests/helpers.py`: `make_state`, `play`).
+- `core/state.py`: frozen `GameState`, actions, `GameResult`/`TerminalReason`, standard board.
+- `core/movement.py`: geometric attacks (`piece_attacks`), influence (`attack_map`), `is_attacked`, pseudo-legal moves, `step_targets`.
+- `core/rules.py`: legality, `apply_action`, `advance_turn`, `terminal_result`, `initial_state`, `step`.
+
+### Milestone 2 — Economy, Industry and Winter (done)
+
+- **A, economy:** `core/economy.py` handles inventory arithmetic (`add`, `can_afford`, `spend`, `single`, `with_inventory`), control (`controlled_squares`, strictly greater influence from `attack_map`), `territorial_income`, `turn_income` and `collect_income`. Captures pay gold to the capturer inside move application.
+- **B, industry:** `Factory`, `ProductionOrder`, `BuildFactory` and `Manufacture` live in `core/state.py`, and `GameState.factories` is a tuple sorted by square. `core/industry.py` generates and applies build and manufacture actions, destroys enemy factories, and runs `advance_production` and `deploy_completed`.
+- **C, winter:** `GameConfig` holds the transition table, king and factory upkeep, and validates each table row. In `core/rules.py`, `weather_outcomes(state)` lists the possible outcomes, `advance_turn` rejects impossible transitions, `_heat_king` handles freezing, and `_enter_decision` runs the automatic phase. `TerminalReason.KING_FROZEN` was added.
+- Tests: `tests/test_economy.py`, `tests/test_industry.py` and `tests/test_winter.py`, plus `tests/test_core.py` from milestone 1. `tests/helpers.py` provides `make_state` (pieces, factories, inventories, weather), `play` (UCI strings or Action objects) and `legal_moves`.
 
 ## Technical Decisions
 
-- **Coordinates:** square = `rank * 8 + file`, a1 = 0, h8 = 63; White moves toward increasing rank. `parse_square`/`square_name` convert.
-- **Immutable state:** `GameState` and `Piece` are frozen dataclasses; board and inventories are tuples. Transitions build new states via `dataclasses.replace` (one 64-tuple copy per move). This gives branch isolation by construction. Optimize only after profiling search.
-- **Inventory:** tuple of ints indexed by `Resource.value` (GOLD=0, IRON=1, COAL=2). Inventories are indexed by `Player.value`. No economic logic yet.
-- **Attacks vs movement:** `piece_attacks` is the single geometric source (includes defended friendly squares, ignores pins, set-deduplicated per piece). Non-pawn moves = attacked squares not holding a friendly piece or any king. Pawn pushes are generated separately. New movement patterns (tech) go into `piece_attacks`; terrain passability into `_blocks`; weather range via `slide_range` (already wired to `config.max_slide_range`).
-- **King capture:** squares with a king are never move targets, so king capture is impossible even in states where the enemy king is attacked.
-- **Legality:** pseudo-legal move → `_apply_unchecked` → reject if the acting king is attacked. King adjacency is covered because kings attack adjacent squares. Opponent king state is irrelevant (simultaneous-check rule).
-- **Turn pipeline:** `apply_action` validates and applies only the voluntary action; the actor remains `active` in the returned intermediate state. `advance_turn(state, weather_outcome)` switches player, increments `completed_rounds` after Black, sets weather, runs `_enter_decision` (automatic phase hook — currently empty — then `terminal_result`). Terminal state is stored in `state.result`.
-- **Weather contract:** `advance_turn` *requires* a weather outcome at round boundaries (after Black acts) and *rejects* one otherwise. Callers currently pass `Weather.CLEAR` / current weather; milestone 2 adds `weather_outcomes` and validation against the transition table.
-- **Terminal priority:** no legal actions → checkmate (if in check) or stalemate; else round limit (`completed_rounds >= round_limit`) → draw.
+- **Coordinates:** square = `rank * 8 + file`, a1 = 0, h8 = 63; White moves toward increasing rank.
+- **Immutable state:** frozen dataclasses with tuple collections. Transitions use `dataclasses.replace`, so search branches are isolated by construction. `GameConfig` mappings are `MappingProxyType`.
+- **Inventories and costs** are `(gold, iron, coal)` tuples indexed by `Resource.value`. Every cost (factory, production, upkeep) is an inventory tuple, and all spending goes through `spend`, which raises rather than go negative.
+- **One attack source:** territorial control and construction eligibility both reuse `attack_map`. Factories are not consulted by ray or move generation, so they never block.
+- **Action union:** `Action = Move | BuildFactory | Manufacture`. `_apply_unchecked` dispatches on the type. `legal_actions` lists moves, then builds (squares in order, deploy squares sorted), then manufacture orders (factory order, then `config.production` order).
+- **Economic actions and king safety:** economic actions never change the board, so they are legal exactly when the acting king is not currently in check. This is checked once instead of simulating each action; the result is equivalent.
+- **Validation:** an action is legal if it is in the generated legal list. Generation is the single authority.
+- **Automatic phase** (`_enter_decision`), entered from `advance_turn` and `initial_state`:
+  1. Weather is applied by `advance_turn`.
+  2. Income is collected using influence after the weather change.
+  3. King heating is paid; if it is unaffordable, the result is `KING_FROZEN` and the phase stops immediately.
+  4. Factories are processed in square order: each unfinished order pays factory upkeep in coal and ticks once, or pauses if coal is short.
+  5. Completed pieces are deployed in square order.
+  6. `terminal_result` runs (checkmate or stalemate, then the round limit).
+- **Weather randomness** stays outside the core. `weather_outcomes(post_action_state)` returns the nonzero `(Weather, p)` pairs at round boundaries and `[]` otherwise. The caller samples or enumerates them and passes the result to `advance_turn`.
+- **No `core/weather.py`:** weather parameters live in `GameConfig`, and the transition logic is two small functions in `rules.py`. A separate module was unnecessary.
 
 ## Assumptions and Specification Clarifications
 
-- Sliding range by weather is implemented (README values 7/4/2) since it is a pure parameter of attack geometry; no weather *sampling or transitions* exist yet.
-- `Terrain` has only `LAND`; any non-land terrain is treated as blocking in `_blocks` (placeholder semantics for water must be revisited if water is implemented: frozen water is traversable in Blizzard, knights jump over water).
-- `advance_turn` does not verify that it receives a post-action intermediate state (there is no phase flag); callers must alternate `apply_action`/`advance_turn` (use `step`).
-- A pawn's double step requires `can_double_step` (set only on the initial 16 pawns, cleared when moved). Manufactured pawns should be created with the default `False`.
-- Round limit: draw is detected at White's decision state after Black completes round `round_limit`.
+- **Initial income:** the initial state runs White's automatic phase, as the spec requires. White therefore starts its first decision with (55, 35, 35): passive income, c3 iron and g3 coal, minus 1 coal for king heating. Black's first decision state is (55, 35, 35) by symmetry (f6, b6).
+- **Production timing:** "Production first advances at the owner's next automatic phase", and deployment happens in the same phase as the final tick. A pawn ordered on turn T therefore appears at the start of the owner's next turn, and a knight two owner-turns later.
+- **Factory coal:** every unfinished order (`remaining > 0`) costs `factory_upkeep[weather]` per tick, and factories without orders or with completed orders cost nothing. Upkeep is all-or-nothing per factory: no partial payment, and the factory pauses. Later factories in square order are still tried; with uniform upkeep they would also fail.
+- **Deployment validity:** the square must be empty, land and free of enemy factories, and pawns may not deploy on either back rank. Own factories on the deployment square are allowed. Deployment is never blocked by check, even if it gives check, and it cannot expose its own king.
+- **Construction:** the square must be empty, have no factory of either owner, be land, and have strictly greater friendly influence. Building on deposit squares is allowed, since the spec doesn't forbid it. The deployment square may be any adjacent on-board land square, including an occupied one or one with a factory.
+- **Destruction:** only an enemy *move* landing on a factory destroys it (deployment can never land on one). There is no gold reward or refund for factories, and capturing a defending piece on a factory both captures it and destroys the factory.
+- **Pawn orders** are refused when the factory's deployment square is on either back rank. Manufactured pawns never get the double step and promote normally.
+- **Stalemate** means no legal actions of any kind. A player with no piece moves but an affordable factory site is not stalemated (tested).
+- **King freezing** outranks checkmate and the round limit, because it ends the phase immediately.
+- Weather outcomes are never rejected because of check, only because they are impossible transitions.
 
 ## Known Limitations and Technical Debt
 
-- No castling or en passant (deferred by spec; disclose in UI).
-- No economy, factories, production, deployment, king upkeep, weather transitions, technology, resignation or player observation function yet.
-- `is_in_check` scans all opponent pieces' attacks per candidate move (~0.9 ms for the 20 initial legal moves). Fine for now; a reverse-attack check from the king square is the obvious optimization if search profiling demands it.
-- Package is a top-level `core` package (per README layout) run from the repo root; `pyproject.toml` sets `pythonpath = ["."]` for pytest. Not installed as a distribution.
+- Castling and en passant are deferred by the spec and must be disclosed in the UI.
+- Not implemented (out of scope): water, technology, procedural maps, resignation and the observation function (both belong in the milestone 4 controller), and individual piece heating.
+- **Branching factor is large.** At the initial position there are 78 legal actions (20 moves and 58 factory builds). In seeded random play (10 games, 1000 plies, 30% bias toward economic actions) the mean was 65.5 and the maximum 184. Build actions (square × 8 deploy squares) dominate. Milestone 3 search will likely need action ordering or pruning of build and deploy variants. This is a measurement, not a rule change.
+- **`apply_action` validates by regenerating all legal actions** (~2 ms), and `terminal_result` regenerates them again in the next automatic phase. Search should apply candidates from `legal_actions` through an unchecked path, and reuse legal action lists if profiling shows it matters.
+- `is_in_check` scans every opponent attack for each candidate move, and `GameState.factory_at` is a linear scan. Both are fine at the current sizes.
+- `advance_turn` cannot tell an intermediate state from a decision state; callers must alternate the two or use `step`.
 
 ## Testing and Performance
 
-- 21 tests pass: coordinates, initial position/map/inventory, 20 initial legal moves (both sides), blocked rays, pawn attacks vs movement, defended-square influence, per-piece dedup, pinned piece attacks/immobility, weather sliding range, double-step rules, promotion (incl. capture-promotion, mandatory choice), check evasion, forbidden king capture, king adjacency, simultaneous check (both legality and checkmate), illegal action rejection, Fool's mate through the driver (terminal only at decision boundary), stalemate, round-limit draw vs checkmate priority, weather-outcome contract, sibling state isolation, seeded random-game smoke test.
-- Not tested: perft beyond depth 1 (no castling/en passant so standard perft numbers don't apply directly).
-- Measured (Python 3.12, laptop): `legal_actions(initial)` ≈ 0.93 ms; seeded random game ≈ 2.4 ms per ply including legality and terminal evaluation.
+- **73 tests pass** in about 4 s, most of it the seeded smoke games. Coverage by area:
+  - Economy: inventory arithmetic and non-negativity, neutral, tied and controlled deposits, per-resource yields, income only at the start of the owner's turn, capture rewards for every piece type.
+  - Construction and manufacturing: valid builds and all invalid variants; invalid manufacturing (busy, enemy, unaffordable, king, back-rank pawn, nonexistent).
+  - Destruction and coexistence: factories destroyed by enemy moves (with the defender captured) and not by friendly ones; factories don't block rays.
+  - Production: timing, pawn and knight deployment, manufactured pawns without the double step, deployment blocked by a piece or an enemy factory and then resolved, deployment conflicts settled by square order.
+  - King safety: economic actions illegal in check, economic actions preventing stalemate, deployment giving check, deployment preventing checkmate.
+  - Weather: outcome table, impossible transitions, config validation, king heating per weather, freezing, freezing taking priority over checkmate, king heating before factories, coal scarcity in square order, waiting pieces costing no coal, weather creating checkmate, weather resolving check with both kings attacked.
+  - Isolation and smoke: branch isolation for economic and weather branches; six seeded military and economic games; reproducibility of a seeded game.
+- The milestone 1 move-generation tests now use a `legal_moves` filter. `legal_actions` correctly includes economic actions now, and none of the move assertions changed. The initial test now also asserts the 58 build actions.
+- **Measured** with Python 3.12 on a laptop, seeded random play, round limit 50:
+  - `legal_actions(initial)`: 1.15 ms.
+  - `legal_actions` across play: mean 1.98 ms, p95 3.16 ms.
+  - `apply_action` + `advance_turn` (validation, automatic phase, terminal evaluation): mean 4.23 ms, p95 6.33 ms.
+  - All 10 games reached the round limit. With 30% economic bias, random play built up to 29 factories.
 
 ## Open Questions
 
-- None blocking. Milestone 2 should confirm: whether weather outcomes with zero transition probability (e.g. Clear → Blizzard) are rejected by `advance_turn`.
+- None blocking. If gameplay testing shows the build action count overwhelms search, the agreed rules could limit deployment choices, but that is a rule change and needs a product decision.
 
 ## Handoff
 
-- Run tests: `.venv/bin/python -m pytest` (venv created with `python3.12 -m venv .venv` and `pip install pytest`; `.venv/` is gitignored).
-- Next step (milestone 2): add to `GameState` factories/production orders; implement income from `attack_map` control (strictly greater influence), capture gold rewards in `_apply_unchecked`, king/factory coal upkeep and production/deployment inside `_enter_decision` before `terminal_result`; add `weather_outcomes(state)` and new action types (build factory, start manufacturing) to `Action`, `legal_actions` and `apply_action`. Factories must not block rays (relevant once they exist in `_rays`).
+- Run tests: `.venv/bin/python -m pytest` (venv created with `python3.12 -m venv .venv` and `pip install pytest`).
+- Public core API: `initial_state`, `legal_actions`, `apply_action`, `is_round_boundary`, `weather_outcomes`, `advance_turn`, `step`, `terminal_result`, `is_in_check`, `attack_map`. Agents should treat states with `result is not None` as terminal.
+- Next step (milestone 3): a random legal-action agent and a greedy evaluation agent, then shallow expectiminimax with chance nodes from `weather_outcomes`. Use a cheap internal apply path, measure branching and throughput, and consider ordering or pruning for build actions.
