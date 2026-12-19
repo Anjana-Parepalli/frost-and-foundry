@@ -4,9 +4,9 @@ This document maintains implementation continuity across development sessions. I
 
 ## Current Status
 
-- Current milestone: 2 (Economy, Industry and Winter) complete, not yet committed. Next is milestone 3 (baseline agents and bounded stochastic search).
-- Milestone 1 committed as `ee9dc09` on branch `milestone-1-game-core`.
-- Last verified test results: **73 passed** (`.venv/bin/python -m pytest`, Python 3.12, pytest 9.2.0), 2026-12-19.
+- Current milestone: 3 (Boreas: bounded stochastic search) complete, not yet committed. The next planned milestone is 4 (browser UI and API).
+- Commits: milestone 1 is `ee9dc09` (branch `milestone-1-game-core`), milestone 2 is `25da4e9` (branch `milestone-2-economy-industry-winter`, where milestone 3 work is in progress).
+- Last verified test results: **113 passed** (`.venv/bin/python -m pytest`, Python 3.12, pytest 9.2.0, about 9 s), 2026-12-19.
 
 ## Implementation Progress
 
@@ -23,6 +23,21 @@ This document maintains implementation continuity across development sessions. I
 - **B, industry:** `Factory`, `ProductionOrder`, `BuildFactory` and `Manufacture` live in `core/state.py`, and `GameState.factories` is a tuple sorted by square. `core/industry.py` generates and applies build and manufacture actions, destroys enemy factories, and runs `advance_production` and `deploy_completed`.
 - **C, winter:** `GameConfig` holds the transition table, king and factory upkeep, and validates each table row. In `core/rules.py`, `weather_outcomes(state)` lists the possible outcomes, `advance_turn` rejects impossible transitions, `_heat_king` handles freezing, and `_enter_decision` runs the automatic phase. `TerminalReason.KING_FROZEN` was added.
 - Tests: `tests/test_economy.py`, `tests/test_industry.py` and `tests/test_winter.py`, plus `tests/test_core.py` from milestone 1. `tests/helpers.py` provides `make_state` (pieces, factories, inventories, weather), `play` (UCI strings or Action objects) and `legal_moves`.
+
+### Milestone 3 — Boreas (done)
+
+- **A, factory cap:** `GameConfig.max_factories_per_player = 2` (`None` means unlimited; the value is validated). `build_actions` returns nothing at the cap, so generation and validation share one rule. Destroyed factories free capacity. Manufacturing is unaffected.
+- **B, evaluation and baselines:** `engine/evaluation.py` (`evaluate`, `EvalWeights`, `PIECE_VALUES`) and `engine/agents.py` (`RandomAgent`, `GreedyAgent`, `BoreasAgent`, each with `choose(state)` and `last_info`).
+- **C, faster transitions** (`core`):
+  - `movement.may_reach` is a conservative pre-filter inside `is_attacked`.
+  - `rules._has_legal_action` lets `terminal_result` stop at the first legal action.
+  - `rules.apply_trusted_action` is the internal path for generated actions.
+- **D, search:** `engine/search.py` has `search(state, SearchConfig) -> SearchResult`: iterative-deepening expectiminimax with selective ordering.
+- **E, benchmarks and records:**
+  - `benchmarks/match.py` is the CLI harness for paired seeds.
+  - `benchmarks/search_budget.py`, `benchmarks/transitions.py` and `benchmarks/factory_cap.py` are the measurement scripts.
+  - `benchmarks/records.py` handles run metadata and result files that are never overwritten.
+  - `EXPERIMENTS.md` records every run.
 
 ## Technical Decisions
 
@@ -41,6 +56,29 @@ This document maintains implementation continuity across development sessions. I
   5. Completed pieces are deployed in square order.
   6. `terminal_result` runs (checkmate or stalemate, then the round limit).
 - **Weather randomness** stays outside the core. `weather_outcomes(post_action_state)` returns the nonzero `(Weather, p)` pairs at round boundaries and `[]` otherwise. The caller samples or enumerates them and passes the result to `advance_turn`.
+- **Evaluation** (`engine/evaluation.py`):
+  - It is antisymmetric: each side's score is computed, then the difference is taken.
+  - Terminal states score ±100,000 (0 for a draw), and the search adjusts by ply so faster wins and slower losses are preferred. Sampled nonterminal scores stay below 1 % of that (tested).
+  - Both attack maps are computed once and shared by king-zone pressure, deposit control and heating risk.
+  - Diminishing returns use √ for each reserve resource and √ for factory count.
+  - Production orders are valued at 0.8 × piece value × 0.85^remaining ticks.
+  - To avoid double-counting coal, it is valued only through its reserve term and the heating-risk penalty. That penalty is 40 × the probability that the next king heating is unaffordable, given coal plus expected coal income (passive and controlled coal deposits) and the possible next weather. The weather depends on whether a round boundary falls before that player's next phase.
+  - The weights are first guesses, untuned.
+- **Trusted transitions:** `apply_trusted_action` skips only the legality re-check. It shares `_apply_unchecked`, `advance_turn`, the automatic phase and terminal logic, so there is no duplicate simulator. External actions (the harness, and later the API) still go through `apply_action`. Equivalence and the pre-filter are tested against brute force.
+- **Search** (`engine/search.py`):
+  - Depth counts player actions. A chance node after every action enumerates `weather_outcomes` (one deterministic successor when it isn't a round boundary).
+  - Alpha-beta runs at decision nodes. The window passes through deterministic successors, while each outcome of a real chance node gets a full window, so expectations are exact. This is verified against a brute-force reference.
+  - Iterative deepening puts the previous best move first.
+  - A deadline or node budget raises an internal timeout, checked at every node, during ordering and per chance outcome. Unfinished iterations are discarded; the result comes from the last completed depth, or else the first ordered (or first legal) action, flagged `fallback`.
+  - `max_nodes` with `time_budget_s=None` gives reproducible fixed-work search.
+  - Deepening stops early once |value| ≥ win/2.
+- **Selective expansion** (search only, never rules):
+  - Cheap scoring without transitions. Captures are ranked by most valuable victim, least valuable attacker; then promotions; then direct checks (checked by moving the piece only for moves geometrically able to reach the king). Moves to attacked squares are penalized, and escaping an attack, deposit proximity and centrality get bonuses.
+  - Manufacturing is favoured, and construction is ranked by influence margin, nearby deposits and forward deployment. Both are penalized when coal is scarce.
+  - At most `build_sites` sites × `deploy_variants` deployment squares are kept, then the top `root_width` / `inner_width` actions.
+  - In check, every legal action is kept. `selective=False` gives full-width search for correctness tests.
+- **Weather ablation:** `weather_model="persist"` assumes the current weather continues. That transition always has nonzero probability in the default table, so the core validates it normally; `search` rejects configs where it doesn't. Real games still sample weather from the harness RNG.
+- **Benchmarks:** paired seeds with colours swapped. Weather comes from `Random(seed)`, separate from the agent RNGs (white `2*seed`, black `2*seed+1`). The harness validates every agent action with `apply_action`.
 - **No `core/weather.py`:** weather parameters live in `GameConfig`, and the transition logic is two small functions in `rules.py`. A separate module was unnecessary.
 
 ## Assumptions and Specification Clarifications
@@ -56,16 +94,38 @@ This document maintains implementation continuity across development sessions. I
 - **King freezing** outranks checkmate and the round limit, because it ends the phase immediately.
 - Weather outcomes are never rejected because of check, only because they are impossible transitions.
 
+- The factory cap counts existing factories only. Building and destroying factories repeatedly is allowed.
+- The greedy agent scores each action by the expected evaluation of the next decision state, which is the opponent's turn. It does not model the opponent's reply.
+
 ## Known Limitations and Technical Debt
+
+- **Search limits:**
+  - Pure-Python search reaches depth 3–4 in about 1 s and 3 at 0.5 s (EXPERIMENTS.md E3).
+  - Selective pruning can miss defences, so a "forced" result (|value| ≥ win/2) can be an artefact of pruned replies, and deepening then stops early.
+  - There is no transposition table, quiescence search or move-specific deepening.
+  - The evaluation weights are untuned.
+- **Limited evidence:** smoke tournaments are tiny and mostly decided by checkmate (EXPERIMENTS.md E4). They don't establish strength.
+- **Weather ablation:** in the E4 smoke games the weather-blind search did not lose to the weather-aware one: 2-0-2 in the saved run and 3-0-1 in the earlier run whose results weren't saved. It completes about 1 more ply within the same time. This is inconclusive at 4 games per run, and the default model has not been changed.
+- **Colour depth asymmetry:** Boreas completes about 1 ply less as Black, because the weather chance node falls directly after its own root action. Cheaper chance handling would be the first search improvement to try.
 
 - Castling and en passant are deferred by the spec and must be disclosed in the UI.
 - Not implemented (out of scope): water, technology, procedural maps, resignation and the observation function (both belong in the milestone 4 controller), and individual piece heating.
-- **Branching factor is large.** At the initial position there are 78 legal actions (20 moves and 58 factory builds). In seeded random play (10 games, 1000 plies, 30% bias toward economic actions) the mean was 65.5 and the maximum 184. Build actions (square × 8 deploy squares) dominate. Milestone 3 search will likely need action ordering or pruning of build and deploy variants. This is a measurement, not a rule change.
-- **`apply_action` validates by regenerating all legal actions** (~2 ms), and `terminal_result` regenerates them again in the next automatic phase. Search should apply candidates from `legal_actions` through an unchecked path, and reuse legal action lists if profiling shows it matters.
-- `is_in_check` scans every opponent attack for each candidate move, and `GameState.factory_at` is a linear scan. Both are fine at the current sizes.
+- (Milestone 2 note, now partly addressed by the factory cap and selective search.) **Branching factor is large.** At the initial position there are 78 legal actions (20 moves and 58 factory builds). In seeded random play (10 games, 1000 plies, 30% bias toward economic actions) the mean was 65.5 and the maximum 184. Build actions (square × 8 deploy squares) dominate. Milestone 3 search will likely need action ordering or pruning of build and deploy variants. This is a measurement, not a rule change.
+- `apply_action` still validates by regenerating all legal actions. Internal callers use `apply_trusted_action` instead.
+- `GameState.factory_at` is a linear scan, which is fine with at most 4 factories. The search ordering computes two attack maps per expanded node.
 - `advance_turn` cannot tell an intermediate state from a decision state; callers must alternate the two or use `step`.
 
 ## Testing and Performance
+
+- **Milestone 3: 113 tests pass.** New test files:
+  - `test_factory_cap.py`: cap, ownership, destroy and rebuild, unlimited and zero caps, invalid values.
+  - `test_evaluation_agents.py`: terminal dominance, antisymmetry, material, diminishing returns, production discount, deposits, heating risk, agent legality and reproducibility, greedy mate and capture.
+  - `test_trusted_transitions.py`: pre-filter, existence check and trusted apply against brute force; isolation; terminal refusal.
+  - `test_search.py`: equivalence with a brute-force reference (MAX, MIN, chance), the expected value of a weather-dependent mate, mate in one (both modes), Black perspective, mate-threat defence, check evasion, selective candidates, timeout fallback, fixed-work reproducibility, the persist model, and a full game.
+  - `test_match.py`: harness pairing and summaries, result serialization, no overwrite.
+- Measurements are in `EXPERIMENTS.md`: E0 (milestone 2 historical), E1 (factory cap), E2 (transition throughput, before and after), E3 (search budgets), E4 (smoke tournament). They are not duplicated here.
+
+### Milestone 2 record
 
 - **73 tests pass** in about 4 s, most of it the seeded smoke games. Coverage by area:
   - Economy: inventory arithmetic and non-negativity, neutral, tied and controlled deposits, per-resource yields, income only at the start of the owner's turn, capture rewards for every piece type.
@@ -84,10 +144,18 @@ This document maintains implementation continuity across development sessions. I
 
 ## Open Questions
 
-- None blocking. If gameplay testing shows the build action count overwhelms search, the agreed rules could limit deployment choices, but that is a rule change and needs a product decision.
+- Which search default the demo should use: weather-aware (`stochastic`, faithful to the design) or `persist` (deeper; it was unbeaten in the 4-game smoke ablations)? A larger paired run is needed before changing the default.
+- The demo time budget: 0.5 s gives depth about 3 and feels interactive; 1 s gives depth 3–4.
 
 ## Handoff
 
+- **Engine integration for milestone 4:**
+  - `BoreasAgent(SearchConfig(time_budget_s=...)).choose(state)` returns a legal action, and `agent.last_info` holds depth, nodes, value and elapsed time.
+  - The controller should validate human actions with `apply_action`, sample weather with its own seeded RNG from `weather_outcomes(after)`, then call `advance_turn`.
+  - Agents never see future weather.
+- **Benchmarks:** `python -m benchmarks.match A B --pairs N --budget S --round-limit R` saves to `benchmarks/results/`. Record every run in `EXPERIMENTS.md`.
+
+### Core API (from milestone 2, still valid)
+
 - Run tests: `.venv/bin/python -m pytest` (venv created with `python3.12 -m venv .venv` and `pip install pytest`).
-- Public core API: `initial_state`, `legal_actions`, `apply_action`, `is_round_boundary`, `weather_outcomes`, `advance_turn`, `step`, `terminal_result`, `is_in_check`, `attack_map`. Agents should treat states with `result is not None` as terminal.
-- Next step (milestone 3): a random legal-action agent and a greedy evaluation agent, then shallow expectiminimax with chance nodes from `weather_outcomes`. Use a cheap internal apply path, measure branching and throughput, and consider ordering or pruning for build actions.
+- Public core API: `initial_state`, `legal_actions`, `apply_action`, `is_round_boundary`, `weather_outcomes`, `advance_turn`, `step`, `terminal_result`, `is_in_check`, `attack_map`, plus `apply_trusted_action` for internal callers. Agents should treat states with `result is not None` as terminal.

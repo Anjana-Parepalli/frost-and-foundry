@@ -78,6 +78,17 @@ def _apply_unchecked(state: GameState, action: Action) -> GameState:
     raise TypeError(f"unknown action: {action!r}")
 
 
+def _has_legal_action(state: GameState) -> bool:
+    """Same result as ``bool(_legal_actions(state))``, stopping at the first one."""
+    player = state.active
+    for move in pseudo_legal_moves(state, player):
+        if not is_in_check(_apply_unchecked(state, move), player):
+            return True
+    if is_in_check(state, player):
+        return False
+    return bool(manufacture_actions(state)) or bool(build_actions(state))
+
+
 def _legal_actions(state: GameState) -> list[Action]:
     # Only the acting king must be safe; the opponent's king may remain attacked.
     player = state.active
@@ -109,6 +120,18 @@ def apply_action(state: GameState, action: Action) -> GameState:
     return _apply_unchecked(state, action)
 
 
+def apply_trusted_action(state: GameState, action: Action) -> GameState:
+    """Apply an action taken from ``legal_actions(state)`` for this exact state.
+
+    Skips re-validation (which regenerates every legal action) for internal
+    callers such as search and agents; otherwise identical to ``apply_action``.
+    Externally supplied actions must use ``apply_action``.
+    """
+    if state.result is not None:
+        raise IllegalActionError("the game is over")
+    return _apply_unchecked(state, action)
+
+
 def is_round_boundary(state: GameState) -> bool:
     """Whether advancing this post-action state starts a new round."""
     return state.active is Player.BLACK
@@ -116,7 +139,7 @@ def is_round_boundary(state: GameState) -> bool:
 
 def terminal_result(state: GameState) -> GameResult | None:
     """Terminal evaluation at a decision boundary, by priority."""
-    if not _legal_actions(state):
+    if not _has_legal_action(state):
         if is_in_check(state, state.active):
             return GameResult(state.active.opponent, TerminalReason.CHECKMATE)
         return GameResult(None, TerminalReason.STALEMATE)

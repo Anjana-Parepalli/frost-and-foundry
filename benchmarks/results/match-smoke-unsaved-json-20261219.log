@@ -1,0 +1,145 @@
+=== greedy random
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/match.py", line 185, in <module>
+    main()
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/match.py", line 165, in main
+    path = write_result(
+           ^^^^^^^^^^^^^
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/records.py", line 57, in write_result
+    path.write_text(json.dumps(to_jsonable(payload), indent=1) + "\n")
+                               ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/records.py", line 42, in to_jsonable
+    return {(k.name if isinstance(k, Enum) else str(k)): to_jsonable(v) for k, v in value.items()}
+                                                         ^^^^^^^^^^^^^^
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/records.py", line 38, in to_jsonable
+    return to_jsonable(asdict(value))
+                       ^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/dataclasses.py", line 1329, in asdict
+    return _asdict_inner(obj, dict_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/dataclasses.py", line 1339, in _asdict_inner
+    f.name: _asdict_inner(getattr(obj, f.name), dict)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/dataclasses.py", line 1386, in _asdict_inner
+    return copy.deepcopy(obj)
+           ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/copy.py", line 151, in deepcopy
+    rv = reductor(4)
+         ^^^^^^^^^^^
+TypeError: cannot pickle 'mappingproxy' object
+seed 0: greedy (W) vs random (B) -> greedy by CHECKMATE in 77 plies
+seed 0: random (W) vs greedy (B) -> greedy by CHECKMATE in 88 plies
+seed 1: greedy (W) vs random (B) -> greedy by CHECKMATE in 35 plies
+seed 1: random (W) vs greedy (B) -> greedy by CHECKMATE in 62 plies
+seed 2: greedy (W) vs random (B) -> greedy by CHECKMATE in 51 plies
+seed 2: random (W) vs greedy (B) -> greedy by CHECKMATE in 26 plies
+{'0:greedy': {'wins': 6, 'losses': 0, 'draws': 0, 'latency_mean_s': 0.039662029626812235, 'depth_mean': None}, '1:random': {'wins': 0, 'losses': 6, 'draws': 0, 'latency_mean_s': 0.0006595202798756288, 'depth_mean': None}, 'reasons': {'CHECKMATE': 6}, 'games': 6}
+=== boreas random
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/match.py", line 185, in <module>
+    main()
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/match.py", line 165, in main
+    path = write_result(
+           ^^^^^^^^^^^^^
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/records.py", line 57, in write_result
+    path.write_text(json.dumps(to_jsonable(payload), indent=1) + "\n")
+                               ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/records.py", line 42, in to_jsonable
+    return {(k.name if isinstance(k, Enum) else str(k)): to_jsonable(v) for k, v in value.items()}
+                                                         ^^^^^^^^^^^^^^
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/records.py", line 38, in to_jsonable
+    return to_jsonable(asdict(value))
+                       ^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/dataclasses.py", line 1329, in asdict
+    return _asdict_inner(obj, dict_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/dataclasses.py", line 1339, in _asdict_inner
+    f.name: _asdict_inner(getattr(obj, f.name), dict)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/dataclasses.py", line 1386, in _asdict_inner
+    return copy.deepcopy(obj)
+           ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/copy.py", line 151, in deepcopy
+    rv = reductor(4)
+         ^^^^^^^^^^^
+TypeError: cannot pickle 'mappingproxy' object
+seed 0: boreas (W) vs random (B) -> boreas by CHECKMATE in 33 plies
+seed 0: random (W) vs boreas (B) -> boreas by CHECKMATE in 36 plies
+{'0:boreas': {'wins': 2, 'losses': 0, 'draws': 0, 'latency_mean_s': 0.47221074767834925, 'depth_mean': 2.383986928104575}, '1:random': {'wins': 0, 'losses': 2, 'draws': 0, 'latency_mean_s': 0.000708434680859682, 'depth_mean': None}, 'reasons': {'CHECKMATE': 2}, 'games': 2}
+=== boreas greedy
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/match.py", line 185, in <module>
+    main()
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/match.py", line 165, in main
+    path = write_result(
+           ^^^^^^^^^^^^^
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/records.py", line 57, in write_result
+    path.write_text(json.dumps(to_jsonable(payload), indent=1) + "\n")
+                               ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/records.py", line 42, in to_jsonable
+    return {(k.name if isinstance(k, Enum) else str(k)): to_jsonable(v) for k, v in value.items()}
+                                                         ^^^^^^^^^^^^^^
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/records.py", line 38, in to_jsonable
+    return to_jsonable(asdict(value))
+                       ^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/dataclasses.py", line 1329, in asdict
+    return _asdict_inner(obj, dict_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/dataclasses.py", line 1339, in _asdict_inner
+    f.name: _asdict_inner(getattr(obj, f.name), dict)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/dataclasses.py", line 1386, in _asdict_inner
+    return copy.deepcopy(obj)
+           ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/copy.py", line 151, in deepcopy
+    rv = reductor(4)
+         ^^^^^^^^^^^
+TypeError: cannot pickle 'mappingproxy' object
+seed 0: boreas (W) vs greedy (B) -> boreas by CHECKMATE in 53 plies
+seed 0: greedy (W) vs boreas (B) -> boreas by CHECKMATE in 42 plies
+seed 1: boreas (W) vs greedy (B) -> boreas by CHECKMATE in 33 plies
+seed 1: greedy (W) vs boreas (B) -> boreas by CHECKMATE in 56 plies
+{'0:boreas': {'wins': 4, 'losses': 0, 'draws': 0, 'latency_mean_s': 0.47820444304502563, 'depth_mean': 2.487939620292561}, '1:greedy': {'wins': 0, 'losses': 4, 'draws': 0, 'latency_mean_s': 0.053723502942464814, 'depth_mean': None}, 'reasons': {'CHECKMATE': 4}, 'games': 4}
+=== boreas persist
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/match.py", line 185, in <module>
+    main()
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/match.py", line 165, in main
+    path = write_result(
+           ^^^^^^^^^^^^^
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/records.py", line 57, in write_result
+    path.write_text(json.dumps(to_jsonable(payload), indent=1) + "\n")
+                               ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/records.py", line 42, in to_jsonable
+    return {(k.name if isinstance(k, Enum) else str(k)): to_jsonable(v) for k, v in value.items()}
+                                                         ^^^^^^^^^^^^^^
+  File "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/records.py", line 38, in to_jsonable
+    return to_jsonable(asdict(value))
+                       ^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/dataclasses.py", line 1329, in asdict
+    return _asdict_inner(obj, dict_factory)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/dataclasses.py", line 1339, in _asdict_inner
+    f.name: _asdict_inner(getattr(obj, f.name), dict)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/dataclasses.py", line 1386, in _asdict_inner
+    return copy.deepcopy(obj)
+           ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.12/3.12.16/Frameworks/Python.framework/Versions/3.12/lib/python3.12/copy.py", line 151, in deepcopy
+    rv = reductor(4)
+         ^^^^^^^^^^^
+TypeError: cannot pickle 'mappingproxy' object
+seed 0: boreas (W) vs boreas-persist (B) -> boreas-persist by CHECKMATE in 104 plies
+seed 0: boreas-persist (W) vs boreas (B) -> boreas-persist by CHECKMATE in 85 plies
+seed 1: boreas (W) vs boreas-persist (B) -> draw by ROUND_LIMIT in 120 plies
+seed 1: boreas-persist (W) vs boreas (B) -> boreas-persist by CHECKMATE in 45 plies
+{'0:boreas': {'wins': 0, 'losses': 3, 'draws': 1, 'latency_mean_s': 0.4922114409529491, 'depth_mean': 2.528579753579754}, '1:boreas-persist': {'wins': 3, 'losses': 0, 'draws': 1, 'latency_mean_s': 0.47833780515959096, 'depth_mean': 3.7188891913613853}, 'reasons': {'CHECKMATE': 3, 'ROUND_LIMIT': 1}, 'games': 4}
+DONE

@@ -49,6 +49,8 @@ At the end of each milestone, update `DEVELOPMENT.md` with:
 
 Do not duplicate the README, source code or Git history. Record information that would otherwise be lost when the conversation ends.
 
+Record every experiment or benchmark run in `EXPERIMENTS.md` (question, hypothesis, method, configuration, seeds, actual results, interpretation, limitations) and save its machine-readable output in `benchmarks/results/` without overwriting earlier results. Never report numbers that were not measured. `DEVELOPMENT.md` remains the implementation handoff and decision record; link to experiments rather than duplicating them.
+
 ## Context and Time Efficiency
 
 This project is being developed under a hackathon deadline.

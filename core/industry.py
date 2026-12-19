@@ -34,9 +34,13 @@ def _is_back_rank(sq: int) -> bool:
 
 def build_actions(state: GameState) -> list[BuildFactory]:
     """Construction on empty land with strictly superior friendly influence and no
-    existing infrastructure; the deployment square is any adjacent land square."""
+    existing infrastructure, while the player is below the factory cap; the
+    deployment square is any adjacent land square."""
     player = state.active
     if not can_afford(state.inventories[player.value], state.config.factory_cost):
+        return []
+    cap = state.config.max_factories_per_player
+    if cap is not None and sum(f.owner is player for f in state.factories) >= cap:
         return []
     mine = attack_map(state, player)
     theirs = attack_map(state, player.opponent)

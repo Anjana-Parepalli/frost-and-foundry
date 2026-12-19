@@ -1,0 +1,386 @@
+{
+ "experiment": "match",
+ "metadata": {
+  "timestamp_utc": "2026-12-19T11:12:30+00:00",
+  "git_revision": "25da4e90c81dae12d4e9966b9331de72d8802fac",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "agents": [
+  "boreas",
+  "greedy"
+ ],
+ "pairs": 2,
+ "seeds": [
+  0,
+  1
+ ],
+ "rng": {
+  "weather": "Random(seed)",
+  "agents": "white 2*seed, black 2*seed+1"
+ },
+ "game_config": {
+  "round_limit": 60,
+  "initial_stock": [
+   50,
+   30,
+   30
+  ],
+  "passive_income": [
+   5,
+   2,
+   2
+  ],
+  "deposit_yield": {
+   "GOLD": 3,
+   "IRON": 3,
+   "COAL": 4
+  },
+  "capture_reward": {
+   "PAWN": [
+    1,
+    0,
+    0
+   ],
+   "KNIGHT": [
+    3,
+    0,
+    0
+   ],
+   "BISHOP": [
+    3,
+    0,
+    0
+   ],
+   "ROOK": [
+    5,
+    0,
+    0
+   ],
+   "QUEEN": [
+    9,
+    0,
+    0
+   ]
+  },
+  "factory_cost": [
+   25,
+   0,
+   0
+  ],
+  "max_factories_per_player": 2,
+  "production": {
+   "PAWN": {
+    "cost": [
+     0,
+     5,
+     0
+    ],
+    "ticks": 1
+   },
+   "KNIGHT": {
+    "cost": [
+     0,
+     15,
+     0
+    ],
+    "ticks": 2
+   },
+   "BISHOP": {
+    "cost": [
+     0,
+     15,
+     0
+    ],
+    "ticks": 2
+   },
+   "ROOK": {
+    "cost": [
+     0,
+     25,
+     0
+    ],
+    "ticks": 3
+   },
+   "QUEEN": {
+    "cost": [
+     0,
+     45,
+     0
+    ],
+    "ticks": 5
+   }
+  },
+  "max_slide_range": {
+   "CLEAR": 7,
+   "SNOWFALL": 4,
+   "BLIZZARD": 2
+  },
+  "king_upkeep": {
+   "CLEAR": 1,
+   "SNOWFALL": 2,
+   "BLIZZARD": 3
+  },
+  "factory_upkeep": {
+   "CLEAR": 1,
+   "SNOWFALL": 2,
+   "BLIZZARD": 3
+  },
+  "weather_transitions": {
+   "CLEAR": {
+    "CLEAR": 0.75,
+    "SNOWFALL": 0.25,
+    "BLIZZARD": 0.0
+   },
+   "SNOWFALL": {
+    "CLEAR": 0.2,
+    "SNOWFALL": 0.55,
+    "BLIZZARD": 0.25
+   },
+   "BLIZZARD": {
+    "CLEAR": 0.0,
+    "SNOWFALL": 0.35,
+    "BLIZZARD": 0.65
+   }
+  }
+ },
+ "search_config": {
+  "time_budget_s": 0.5,
+  "max_nodes": null,
+  "max_depth": 6,
+  "selective": true,
+  "root_width": 12,
+  "inner_width": 6,
+  "build_sites": 2,
+  "deploy_variants": 2,
+  "weather_model": "stochastic",
+  "weights": {
+   "win": 100000.0,
+   "material": 1.0,
+   "king_zone_pressure": 0.12,
+   "in_check": 0.5,
+   "gold": 0.12,
+   "iron": 0.12,
+   "coal": 0.2,
+   "factory": 1.2,
+   "production": 0.8,
+   "production_discount": 0.85,
+   "deposit_control": 0.25,
+   "heating_risk": 40.0
+  }
+ },
+ "elapsed_s": 48.99925072699989,
+ "summary": {
+  "0:boreas": {
+   "wins": 4,
+   "losses": 0,
+   "draws": 0,
+   "latency_mean_s": 0.47822091609123907,
+   "depth_mean": 2.4760348583877994
+  },
+  "1:greedy": {
+   "wins": 0,
+   "losses": 4,
+   "draws": 0,
+   "latency_mean_s": 0.04824708912680817,
+   "depth_mean": null
+  },
+  "reasons": {
+   "CHECKMATE": 4
+  },
+  "games": 4
+ },
+ "games": [
+  {
+   "seed": 0,
+   "white": "boreas",
+   "black": "greedy",
+   "winner_colour": "WHITE",
+   "winner_agent": "boreas",
+   "reason": "CHECKMATE",
+   "plies": 53,
+   "completed_rounds": 26,
+   "weather_decision_states": {
+    "CLEAR": 1,
+    "SNOWFALL": 24,
+    "BLIZZARD": 28
+   },
+   "players": {
+    "WHITE": {
+     "agent": "boreas",
+     "decisions": 27,
+     "latency_mean_s": 0.48203223599961753,
+     "latency_max_s": 0.5008634210025775,
+     "depth_mean": 2.962962962962963,
+     "depth_min": 1,
+     "nodes_mean": 782.4814814814815,
+     "fallbacks": 0,
+     "actions": {
+      "BuildFactory": 3,
+      "Manufacture": 7,
+      "Move": 17
+     }
+    },
+    "BLACK": {
+     "agent": "greedy",
+     "decisions": 26,
+     "latency_mean_s": 0.06487129276879736,
+     "latency_max_s": 0.18821345800097333,
+     "depth_mean": null,
+     "depth_min": null,
+     "nodes_mean": null,
+     "fallbacks": 0,
+     "actions": {
+      "Move": 14,
+      "BuildFactory": 3,
+      "Manufacture": 9
+     }
+    }
+   }
+  },
+  {
+   "seed": 0,
+   "white": "greedy",
+   "black": "boreas",
+   "winner_colour": "BLACK",
+   "winner_agent": "boreas",
+   "reason": "CHECKMATE",
+   "plies": 42,
+   "completed_rounds": 21,
+   "weather_decision_states": {
+    "CLEAR": 1,
+    "SNOWFALL": 19,
+    "BLIZZARD": 22
+   },
+   "players": {
+    "WHITE": {
+     "agent": "greedy",
+     "decisions": 21,
+     "latency_mean_s": 0.02531110909538776,
+     "latency_max_s": 0.045459392000338994,
+     "depth_mean": null,
+     "depth_min": null,
+     "nodes_mean": null,
+     "fallbacks": 0,
+     "actions": {
+      "Move": 14,
+      "BuildFactory": 3,
+      "Manufacture": 4
+     }
+    },
+    "BLACK": {
+     "agent": "boreas",
+     "decisions": 21,
+     "latency_mean_s": 0.4768841605712493,
+     "latency_max_s": 0.5007098030000634,
+     "depth_mean": 2,
+     "depth_min": 1,
+     "nodes_mean": 903.1904761904761,
+     "fallbacks": 0,
+     "actions": {
+      "BuildFactory": 1,
+      "Manufacture": 3,
+      "Move": 17
+     }
+    }
+   }
+  },
+  {
+   "seed": 1,
+   "white": "boreas",
+   "black": "greedy",
+   "winner_colour": "WHITE",
+   "winner_agent": "boreas",
+   "reason": "CHECKMATE",
+   "plies": 33,
+   "completed_rounds": 16,
+   "weather_decision_states": {
+    "CLEAR": 5,
+    "SNOWFALL": 22,
+    "BLIZZARD": 6
+   },
+   "players": {
+    "WHITE": {
+     "agent": "boreas",
+     "decisions": 17,
+     "latency_mean_s": 0.4712447462939856,
+     "latency_max_s": 0.5007189099997049,
+     "depth_mean": 2.9411764705882355,
+     "depth_min": 1,
+     "nodes_mean": 845.8235294117648,
+     "fallbacks": 0,
+     "actions": {
+      "BuildFactory": 2,
+      "Manufacture": 4,
+      "Move": 11
+     }
+    },
+    "BLACK": {
+     "agent": "greedy",
+     "decisions": 16,
+     "latency_mean_s": 0.07944972199993572,
+     "latency_max_s": 0.1513052919981419,
+     "depth_mean": null,
+     "depth_min": null,
+     "nodes_mean": null,
+     "fallbacks": 0,
+     "actions": {
+      "Move": 10,
+      "BuildFactory": 3,
+      "Manufacture": 3
+     }
+    }
+   }
+  },
+  {
+   "seed": 1,
+   "white": "greedy",
+   "black": "boreas",
+   "winner_colour": "BLACK",
+   "winner_agent": "boreas",
+   "reason": "CHECKMATE",
+   "plies": 56,
+   "completed_rounds": 28,
+   "weather_decision_states": {
+    "CLEAR": 12,
+    "SNOWFALL": 34,
+    "BLIZZARD": 10
+   },
+   "players": {
+    "WHITE": {
+     "agent": "greedy",
+     "decisions": 28,
+     "latency_mean_s": 0.02335623264311185,
+     "latency_max_s": 0.042418602999532595,
+     "depth_mean": null,
+     "depth_min": null,
+     "nodes_mean": null,
+     "fallbacks": 0,
+     "actions": {
+      "Move": 23,
+      "BuildFactory": 2,
+      "Manufacture": 3
+     }
+    },
+    "BLACK": {
+     "agent": "boreas",
+     "decisions": 28,
+     "latency_mean_s": 0.4827225215001038,
+     "latency_max_s": 0.500783166000474,
+     "depth_mean": 2,
+     "depth_min": 1,
+     "nodes_mean": 912.5357142857143,
+     "fallbacks": 0,
+     "actions": {
+      "BuildFactory": 4,
+      "Manufacture": 6,
+      "Move": 18
+     }
+    }
+   }
+  }
+ ]
+}

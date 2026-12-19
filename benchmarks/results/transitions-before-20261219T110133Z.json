@@ -1,0 +1,21 @@
+{
+ "experiment": "transition_throughput",
+ "label": "before",
+ "metadata": {
+  "timestamp_utc": "2026-12-19T11:01:33+00:00",
+  "git_revision": "25da4e90c81dae12d4e9966b9331de72d8802fac",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "summary": {
+  "random_ply_ms_mean": 5.168482532508278,
+  "random_ply_ms_p95": 7.110385999112623,
+  "random_plies": 400,
+  "greedy_decision_ms_mean": 137.15707943326075,
+  "greedy_decision_ms_max": 360.1556920002622,
+  "greedy_decisions": 30
+ }
+}

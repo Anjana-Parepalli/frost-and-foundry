@@ -50,6 +50,7 @@ class GameConfig:
         )
     )
     factory_cost: Inventory = (25, 0, 0)
+    max_factories_per_player: int | None = 2  # existing factories; None means unlimited
     production: Mapping[PieceType, ProductionSpec] = field(
         default_factory=lambda: _frozen(
             {
@@ -84,6 +85,9 @@ class GameConfig:
     )
 
     def __post_init__(self) -> None:
+        cap = self.max_factories_per_player
+        if cap is not None and (isinstance(cap, bool) or not isinstance(cap, int) or cap < 0):
+            raise ValueError("max_factories_per_player must be None or a nonnegative integer")
         if len(self.initial_stock) != len(Resource) or len(self.passive_income) != len(Resource):
             raise ValueError("resource quantities need one entry per resource")
         if PieceType.KING in self.production:

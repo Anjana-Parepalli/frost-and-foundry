@@ -1,0 +1,1413 @@
+{
+ "experiment": "factory_cap_random_policy",
+ "metadata": {
+  "timestamp_utc": "2026-12-19T11:00:44+00:00",
+  "git_revision": "25da4e90c81dae12d4e9966b9331de72d8802fac",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "policy": "uniform random over legal_actions",
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19
+ ],
+ "rng": {
+  "agent": "Random(seed)",
+  "weather": "Random(1_000_000 + seed)"
+ },
+ "round_limit": 60,
+ "caps": [
+  "1",
+  "2",
+  "3",
+  "None"
+ ],
+ "elapsed_s": 55.03169641099885,
+ "runs": {
+  "1": {
+   "summary": {
+    "games": 20,
+    "branching_mean": 36.255833333333335,
+    "branching_max": 194,
+    "action_share": {
+     "Move": 0.9141666666666667,
+     "BuildFactory": 0.022083333333333333,
+     "Manufacture": 0.06375
+    },
+    "max_factories_one_player_mean": 1,
+    "max_factories_one_player_max": 1,
+    "final_factories_mean": 2,
+    "results": {
+     "ROUND_LIMIT": 20
+    },
+    "plies_mean": 120
+   },
+   "games": [
+    {
+     "seed": 0,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 35.025,
+     "branching_max": 78,
+     "actions": {
+      "BuildFactory": 2,
+      "Move": 111,
+      "Manufacture": 7
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 1,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 36.96666666666667,
+     "branching_max": 100,
+     "actions": {
+      "Move": 109,
+      "BuildFactory": 3,
+      "Manufacture": 8
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 2,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 39.275,
+     "branching_max": 131,
+     "actions": {
+      "Move": 110,
+      "BuildFactory": 2,
+      "Manufacture": 8
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 3,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 30.3,
+     "branching_max": 96,
+     "actions": {
+      "BuildFactory": 3,
+      "Move": 113,
+      "Manufacture": 4
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 4,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 31.416666666666668,
+     "branching_max": 85,
+     "actions": {
+      "BuildFactory": 3,
+      "Move": 111,
+      "Manufacture": 6
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 5,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 40.68333333333333,
+     "branching_max": 106,
+     "actions": {
+      "BuildFactory": 3,
+      "Manufacture": 10,
+      "Move": 107
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 6,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 39.733333333333334,
+     "branching_max": 137,
+     "actions": {
+      "BuildFactory": 3,
+      "Move": 108,
+      "Manufacture": 9
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 7,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 33.916666666666664,
+     "branching_max": 86,
+     "actions": {
+      "BuildFactory": 2,
+      "Move": 113,
+      "Manufacture": 5
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 8,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 37.225,
+     "branching_max": 108,
+     "actions": {
+      "BuildFactory": 3,
+      "Move": 108,
+      "Manufacture": 9
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 9,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 35.416666666666664,
+     "branching_max": 118,
+     "actions": {
+      "BuildFactory": 3,
+      "Move": 108,
+      "Manufacture": 9
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 10,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 37.78333333333333,
+     "branching_max": 84,
+     "actions": {
+      "BuildFactory": 2,
+      "Move": 110,
+      "Manufacture": 8
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 11,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 31.25,
+     "branching_max": 78,
+     "actions": {
+      "BuildFactory": 2,
+      "Move": 114,
+      "Manufacture": 4
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 12,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 34.766666666666666,
+     "branching_max": 78,
+     "actions": {
+      "BuildFactory": 2,
+      "Manufacture": 8,
+      "Move": 110
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 13,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 38.44166666666667,
+     "branching_max": 135,
+     "actions": {
+      "BuildFactory": 4,
+      "Manufacture": 8,
+      "Move": 108
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 14,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 41.3,
+     "branching_max": 141,
+     "actions": {
+      "Move": 108,
+      "BuildFactory": 4,
+      "Manufacture": 8
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 15,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 35.575,
+     "branching_max": 109,
+     "actions": {
+      "BuildFactory": 3,
+      "Move": 111,
+      "Manufacture": 6
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 16,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 33.96666666666667,
+     "branching_max": 78,
+     "actions": {
+      "BuildFactory": 2,
+      "Move": 109,
+      "Manufacture": 9
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 17,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 41.916666666666664,
+     "branching_max": 194,
+     "actions": {
+      "BuildFactory": 3,
+      "Move": 109,
+      "Manufacture": 8
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 18,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 33.63333333333333,
+     "branching_max": 92,
+     "actions": {
+      "BuildFactory": 2,
+      "Move": 106,
+      "Manufacture": 12
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    },
+    {
+     "seed": 19,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 36.525,
+     "branching_max": 116,
+     "actions": {
+      "Move": 111,
+      "BuildFactory": 2,
+      "Manufacture": 7
+     },
+     "max_factories_one_player": 1,
+     "final_factories": 2
+    }
+   ]
+  },
+  "2": {
+   "summary": {
+    "games": 20,
+    "branching_mean": 41.274166666666666,
+    "branching_max": 213,
+    "action_share": {
+     "Move": 0.8475,
+     "BuildFactory": 0.04666666666666667,
+     "Manufacture": 0.10583333333333333
+    },
+    "max_factories_one_player_mean": 2,
+    "max_factories_one_player_max": 2,
+    "final_factories_mean": 3.95,
+    "results": {
+     "ROUND_LIMIT": 20
+    },
+    "plies_mean": 120
+   },
+   "games": [
+    {
+     "seed": 0,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 47.49166666666667,
+     "branching_max": 134,
+     "actions": {
+      "BuildFactory": 5,
+      "Move": 103,
+      "Manufacture": 12
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 1,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 38.875,
+     "branching_max": 122,
+     "actions": {
+      "Move": 101,
+      "BuildFactory": 6,
+      "Manufacture": 13
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 2,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 46.55833333333333,
+     "branching_max": 131,
+     "actions": {
+      "Move": 96,
+      "BuildFactory": 5,
+      "Manufacture": 19
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 3,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 38.85,
+     "branching_max": 129,
+     "actions": {
+      "BuildFactory": 5,
+      "Move": 101,
+      "Manufacture": 14
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 4,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 39.425,
+     "branching_max": 184,
+     "actions": {
+      "BuildFactory": 6,
+      "Move": 104,
+      "Manufacture": 10
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 5,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 39.90833333333333,
+     "branching_max": 136,
+     "actions": {
+      "BuildFactory": 5,
+      "Move": 100,
+      "Manufacture": 15
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 6,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 41.75833333333333,
+     "branching_max": 93,
+     "actions": {
+      "BuildFactory": 4,
+      "Move": 105,
+      "Manufacture": 11
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 7,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 43.483333333333334,
+     "branching_max": 114,
+     "actions": {
+      "BuildFactory": 6,
+      "Move": 100,
+      "Manufacture": 14
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 8,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 43.34166666666667,
+     "branching_max": 130,
+     "actions": {
+      "BuildFactory": 6,
+      "Move": 104,
+      "Manufacture": 10
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 9,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 41.5,
+     "branching_max": 103,
+     "actions": {
+      "BuildFactory": 6,
+      "Move": 100,
+      "Manufacture": 14
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 10,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 38.96666666666667,
+     "branching_max": 112,
+     "actions": {
+      "BuildFactory": 6,
+      "Move": 100,
+      "Manufacture": 14
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 11,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 41.50833333333333,
+     "branching_max": 80,
+     "actions": {
+      "BuildFactory": 5,
+      "Move": 101,
+      "Manufacture": 14
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 12,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 41.7,
+     "branching_max": 213,
+     "actions": {
+      "BuildFactory": 6,
+      "Move": 98,
+      "Manufacture": 16
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 3
+    },
+    {
+     "seed": 13,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 37.833333333333336,
+     "branching_max": 116,
+     "actions": {
+      "BuildFactory": 5,
+      "Manufacture": 13,
+      "Move": 102
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 14,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 37.45,
+     "branching_max": 160,
+     "actions": {
+      "Move": 103,
+      "BuildFactory": 6,
+      "Manufacture": 11
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 15,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 40.11666666666667,
+     "branching_max": 120,
+     "actions": {
+      "BuildFactory": 6,
+      "Move": 102,
+      "Manufacture": 12
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 16,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 41.625,
+     "branching_max": 122,
+     "actions": {
+      "BuildFactory": 6,
+      "Move": 106,
+      "Manufacture": 8
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 17,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 40.03333333333333,
+     "branching_max": 150,
+     "actions": {
+      "BuildFactory": 5,
+      "Move": 103,
+      "Manufacture": 12
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 18,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 45.05,
+     "branching_max": 142,
+     "actions": {
+      "BuildFactory": 7,
+      "Move": 101,
+      "Manufacture": 12
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    },
+    {
+     "seed": 19,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 40.00833333333333,
+     "branching_max": 152,
+     "actions": {
+      "Move": 104,
+      "BuildFactory": 6,
+      "Manufacture": 10
+     },
+     "max_factories_one_player": 2,
+     "final_factories": 4
+    }
+   ]
+  },
+  "3": {
+   "summary": {
+    "games": 20,
+    "branching_mean": 45.89875,
+    "branching_max": 178,
+    "action_share": {
+     "Move": 0.77625,
+     "BuildFactory": 0.07625,
+     "Manufacture": 0.1475
+    },
+    "max_factories_one_player_mean": 3,
+    "max_factories_one_player_max": 3,
+    "final_factories_mean": 5.95,
+    "results": {
+     "ROUND_LIMIT": 20
+    },
+    "plies_mean": 120
+   },
+   "games": [
+    {
+     "seed": 0,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 44.2,
+     "branching_max": 127,
+     "actions": {
+      "BuildFactory": 10,
+      "Move": 91,
+      "Manufacture": 19
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 1,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 51.34166666666667,
+     "branching_max": 166,
+     "actions": {
+      "Move": 89,
+      "BuildFactory": 12,
+      "Manufacture": 19
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 2,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 36.80833333333333,
+     "branching_max": 131,
+     "actions": {
+      "Move": 87,
+      "BuildFactory": 8,
+      "Manufacture": 25
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 3,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 35.96666666666667,
+     "branching_max": 120,
+     "actions": {
+      "BuildFactory": 6,
+      "Move": 96,
+      "Manufacture": 18
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 4,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 52.108333333333334,
+     "branching_max": 178,
+     "actions": {
+      "BuildFactory": 10,
+      "Move": 92,
+      "Manufacture": 18
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 5
+    },
+    {
+     "seed": 5,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 41.666666666666664,
+     "branching_max": 114,
+     "actions": {
+      "BuildFactory": 7,
+      "Move": 97,
+      "Manufacture": 16
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 6,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 42.166666666666664,
+     "branching_max": 135,
+     "actions": {
+      "BuildFactory": 10,
+      "Move": 95,
+      "Manufacture": 15
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 7,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 45.65,
+     "branching_max": 134,
+     "actions": {
+      "BuildFactory": 8,
+      "Move": 97,
+      "Manufacture": 15
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 8,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 54.641666666666666,
+     "branching_max": 178,
+     "actions": {
+      "BuildFactory": 12,
+      "Move": 95,
+      "Manufacture": 13
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 9,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 49.875,
+     "branching_max": 178,
+     "actions": {
+      "BuildFactory": 9,
+      "Move": 92,
+      "Manufacture": 19
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 10,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 47.375,
+     "branching_max": 135,
+     "actions": {
+      "BuildFactory": 10,
+      "Move": 93,
+      "Manufacture": 17
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 11,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 44.06666666666667,
+     "branching_max": 99,
+     "actions": {
+      "BuildFactory": 7,
+      "Move": 93,
+      "Manufacture": 20
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 12,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 40.291666666666664,
+     "branching_max": 123,
+     "actions": {
+      "BuildFactory": 9,
+      "Move": 96,
+      "Manufacture": 15
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 13,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 46.56666666666667,
+     "branching_max": 147,
+     "actions": {
+      "BuildFactory": 10,
+      "Manufacture": 18,
+      "Move": 92
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 14,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 51.016666666666666,
+     "branching_max": 146,
+     "actions": {
+      "Move": 91,
+      "BuildFactory": 10,
+      "Manufacture": 19
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 15,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 43.766666666666666,
+     "branching_max": 120,
+     "actions": {
+      "BuildFactory": 7,
+      "Move": 99,
+      "Manufacture": 14
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 16,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 55.108333333333334,
+     "branching_max": 150,
+     "actions": {
+      "BuildFactory": 14,
+      "Move": 93,
+      "Manufacture": 13
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 17,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 44.49166666666667,
+     "branching_max": 110,
+     "actions": {
+      "BuildFactory": 8,
+      "Move": 94,
+      "Manufacture": 18
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 18,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 48.40833333333333,
+     "branching_max": 145,
+     "actions": {
+      "BuildFactory": 8,
+      "Move": 92,
+      "Manufacture": 20
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    },
+    {
+     "seed": 19,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 42.458333333333336,
+     "branching_max": 117,
+     "actions": {
+      "Move": 89,
+      "BuildFactory": 8,
+      "Manufacture": 23
+     },
+     "max_factories_one_player": 3,
+     "final_factories": 6
+    }
+   ]
+  },
+  "None": {
+   "summary": {
+    "games": 20,
+    "branching_mean": 76.80458333333334,
+    "branching_max": 179,
+    "action_share": {
+     "Move": 0.4691666666666667,
+     "BuildFactory": 0.26625,
+     "Manufacture": 0.26458333333333334
+    },
+    "max_factories_one_player_mean": 15.15,
+    "max_factories_one_player_max": 18,
+    "final_factories_mean": 27.15,
+    "results": {
+     "ROUND_LIMIT": 20
+    },
+    "plies_mean": 120
+   },
+   "games": [
+    {
+     "seed": 0,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 75.64166666666667,
+     "branching_max": 139,
+     "actions": {
+      "BuildFactory": 30,
+      "Move": 53,
+      "Manufacture": 37
+     },
+     "max_factories_one_player": 13,
+     "final_factories": 22
+    },
+    {
+     "seed": 1,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 85.45833333333333,
+     "branching_max": 171,
+     "actions": {
+      "Move": 52,
+      "BuildFactory": 34,
+      "Manufacture": 34
+     },
+     "max_factories_one_player": 16,
+     "final_factories": 27
+    },
+    {
+     "seed": 2,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 69.9,
+     "branching_max": 140,
+     "actions": {
+      "Move": 52,
+      "BuildFactory": 33,
+      "Manufacture": 35
+     },
+     "max_factories_one_player": 16,
+     "final_factories": 29
+    },
+    {
+     "seed": 3,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 64.25,
+     "branching_max": 121,
+     "actions": {
+      "BuildFactory": 30,
+      "Move": 55,
+      "Manufacture": 35
+     },
+     "max_factories_one_player": 17,
+     "final_factories": 23
+    },
+    {
+     "seed": 4,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 84.45,
+     "branching_max": 178,
+     "actions": {
+      "BuildFactory": 30,
+      "Move": 58,
+      "Manufacture": 32
+     },
+     "max_factories_one_player": 14,
+     "final_factories": 25
+    },
+    {
+     "seed": 5,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 75.30833333333334,
+     "branching_max": 140,
+     "actions": {
+      "BuildFactory": 32,
+      "Move": 61,
+      "Manufacture": 27
+     },
+     "max_factories_one_player": 12,
+     "final_factories": 24
+    },
+    {
+     "seed": 6,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 81.425,
+     "branching_max": 159,
+     "actions": {
+      "BuildFactory": 34,
+      "Move": 50,
+      "Manufacture": 36
+     },
+     "max_factories_one_player": 18,
+     "final_factories": 31
+    },
+    {
+     "seed": 7,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 69.45,
+     "branching_max": 145,
+     "actions": {
+      "BuildFactory": 32,
+      "Move": 53,
+      "Manufacture": 35
+     },
+     "max_factories_one_player": 17,
+     "final_factories": 28
+    },
+    {
+     "seed": 8,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 75.675,
+     "branching_max": 136,
+     "actions": {
+      "BuildFactory": 35,
+      "Move": 58,
+      "Manufacture": 27
+     },
+     "max_factories_one_player": 15,
+     "final_factories": 29
+    },
+    {
+     "seed": 9,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 86.65,
+     "branching_max": 174,
+     "actions": {
+      "BuildFactory": 33,
+      "Move": 61,
+      "Manufacture": 26
+     },
+     "max_factories_one_player": 14,
+     "final_factories": 26
+    },
+    {
+     "seed": 10,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 76.425,
+     "branching_max": 149,
+     "actions": {
+      "BuildFactory": 30,
+      "Move": 59,
+      "Manufacture": 31
+     },
+     "max_factories_one_player": 14,
+     "final_factories": 25
+    },
+    {
+     "seed": 11,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 89.23333333333333,
+     "branching_max": 139,
+     "actions": {
+      "BuildFactory": 36,
+      "Move": 55,
+      "Manufacture": 29
+     },
+     "max_factories_one_player": 18,
+     "final_factories": 34
+    },
+    {
+     "seed": 12,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 76.26666666666667,
+     "branching_max": 149,
+     "actions": {
+      "BuildFactory": 31,
+      "Move": 56,
+      "Manufacture": 33
+     },
+     "max_factories_one_player": 15,
+     "final_factories": 29
+    },
+    {
+     "seed": 13,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 76.825,
+     "branching_max": 143,
+     "actions": {
+      "BuildFactory": 32,
+      "Manufacture": 34,
+      "Move": 54
+     },
+     "max_factories_one_player": 17,
+     "final_factories": 29
+    },
+    {
+     "seed": 14,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 82.18333333333334,
+     "branching_max": 141,
+     "actions": {
+      "Move": 57,
+      "BuildFactory": 33,
+      "Manufacture": 30
+     },
+     "max_factories_one_player": 15,
+     "final_factories": 29
+    },
+    {
+     "seed": 15,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 78.41666666666667,
+     "branching_max": 136,
+     "actions": {
+      "BuildFactory": 34,
+      "Move": 57,
+      "Manufacture": 29
+     },
+     "max_factories_one_player": 14,
+     "final_factories": 27
+    },
+    {
+     "seed": 16,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 84.54166666666667,
+     "branching_max": 142,
+     "actions": {
+      "BuildFactory": 29,
+      "Move": 63,
+      "Manufacture": 28
+     },
+     "max_factories_one_player": 12,
+     "final_factories": 23
+    },
+    {
+     "seed": 17,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 68.10833333333333,
+     "branching_max": 139,
+     "actions": {
+      "BuildFactory": 29,
+      "Move": 61,
+      "Manufacture": 30
+     },
+     "max_factories_one_player": 14,
+     "final_factories": 26
+    },
+    {
+     "seed": 18,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 69.04166666666667,
+     "branching_max": 179,
+     "actions": {
+      "BuildFactory": 34,
+      "Move": 52,
+      "Manufacture": 34
+     },
+     "max_factories_one_player": 18,
+     "final_factories": 30
+    },
+    {
+     "seed": 19,
+     "plies": 120,
+     "completed_rounds": 60,
+     "result": "ROUND_LIMIT",
+     "winner": null,
+     "branching_mean": 66.84166666666667,
+     "branching_max": 129,
+     "actions": {
+      "Move": 59,
+      "BuildFactory": 28,
+      "Manufacture": 33
+     },
+     "max_factories_one_player": 14,
+     "final_factories": 27
+    }
+   ]
+  }
+ }
+}

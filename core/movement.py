@@ -100,8 +100,27 @@ def attack_map(state: GameState, player: Player) -> tuple[int, ...]:
     return tuple(counts)
 
 
+def may_reach(sq: Square, kind: PieceType, target: Square) -> bool:
+    """Conservative geometric pre-filter: False only if the piece cannot attack ``target``.
+
+    Every non-slider pattern stays within Chebyshev distance 2; sliders must also
+    share a rank, file or diagonal with the target.
+    """
+    df = abs(file_of(sq) - file_of(target))
+    dr = abs(rank_of(sq) - rank_of(target))
+    if max(df, dr) <= 2:
+        return True
+    if kind in SLIDER_DIRECTIONS:
+        return df == 0 or dr == 0 or df == dr
+    return False
+
+
 def is_attacked(state: GameState, target: Square, by: Player) -> bool:
-    return any(target in piece_attacks(state, sq) for sq, _ in state.pieces(by))
+    return any(
+        target in piece_attacks(state, sq)
+        for sq, piece in state.pieces(by)
+        if may_reach(sq, piece.kind, target)
+    )
 
 
 def _pawn_moves(state: GameState, sq: Square) -> list[Move]:

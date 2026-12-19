@@ -52,7 +52,7 @@ Start with a fixed map: coal at b6/g3, iron at f6/c3, gold at c5/f4. All other t
 
 ### Industry
 
-Build a factory for 25 gold on an empty land square with superior friendly influence and no existing infrastructure. Choose one adjacent deployment square (including diagonals) when building. It must be on the board and land in the initial rules; it may become occupied later. Factories may coexist with pieces after construction and do not block movement. An enemy piece landing on a factory destroys it and its production order without a refund. Friendly pieces can defend factories by occupying them.
+Build a factory for 25 gold on an empty land square with superior friendly influence and no existing infrastructure. Each player may own at most two existing factories at a time (configurable; destroyed factories free capacity). Choose one adjacent deployment square (including diagonals) when building. It must be on the board and land in the initial rules; it may become occupied later. Factories may coexist with pieces after construction and do not block movement. An enemy piece landing on a factory destroys it and its production order without a refund. Friendly pieces can defend factories by occupying them.
 
 Each factory has one production slot. Starting an order consumes a voluntary action and pays iron immediately. A factory may not start another order until the previous piece has deployed. No king production.
 
@@ -166,7 +166,7 @@ Test attack versus movement semantics, blocked rays, pins, king safety, promotio
 
 ## Running the project
 
-Milestones 1–2 are implemented in `core/`: chess core (no castling or en passant), economy and territorial income, factories and manufacturing, weather transitions, king heating and the automatic turn phase. Agents, UI, API and deployment are not implemented yet; optional features (water, technology, procedural maps) are not implemented.
+Milestones 1–3 are implemented: the rules core in `core/` (chess without castling or en passant, economy and territorial income, factories with a two-factory cap, manufacturing, weather, king heating, automatic turn phase) and the Boreas engine in `engine/` (evaluation, random and greedy baselines, bounded expectiminimax with weather chance nodes). UI, API and deployment are not implemented yet; optional features (water, technology, procedural maps) are not implemented. Experimental results are recorded in `EXPERIMENTS.md` and `benchmarks/results/`.
 
 Verified test setup (Python 3.11+):
 
@@ -174,6 +174,15 @@ Verified test setup (Python 3.11+):
 python3 -m venv .venv
 .venv/bin/pip install pytest
 .venv/bin/python -m pytest
+```
+
+Verified benchmark commands:
+
+```bash
+.venv/bin/python -m benchmarks.match boreas greedy --pairs 2 --budget 0.5 --round-limit 60
+.venv/bin/python -m benchmarks.search_budget
+.venv/bin/python -m benchmarks.transitions --label current
+.venv/bin/python -m benchmarks.factory_cap --seeds 20 --round-limit 60
 ```
 
 Add further verified commands as milestones are completed. Do not publish placeholder commands as working instructions.
