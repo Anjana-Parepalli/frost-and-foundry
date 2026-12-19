@@ -1,0 +1,115 @@
+"""HTTP API (FastAPI). Run: .venv/bin/uvicorn api.app:app --port 8000
+
+Endpoints are plain ``def`` functions, so FastAPI runs them in its threadpool and
+CPU-bound search does not block the event loop. Games live in process memory
+(see DEVELOPMENT.md for deployment implications). If ``frontend/dist`` exists it
+is served from the same origin.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from api.controller import (
+    AI_PRESETS,
+    DEFAULT_AI,
+    ControllerError,
+    GameRegistry,
+    play_ai_turn,
+    resign,
+    submit_human_action,
+)
+from api.serialize import snapshot
+
+STATUS = {"not_found": 404, "malformed": 422, "illegal": 422, "stale": 409, "not_your_turn": 409,
+          "game_over": 409, "busy": 409}
+
+app = FastAPI(title="Frost & Foundry")
+registry = GameRegistry()
+
+
+class NewGame(BaseModel):
+    seed: int | None = Field(default=None, ge=0, le=2**31 - 1)
+    human: Literal["white", "black"] = "white"
+    ai: Literal["boreas-1s", "boreas-0.5s", "boreas-2s", "greedy"] = DEFAULT_AI
+
+
+class MoveAction(BaseModel):
+    type: Literal["move"]
+    from_: str = Field(alias="from", min_length=2, max_length=2)
+    to: str = Field(min_length=2, max_length=2)
+    promotion: Literal["queen", "rook", "bishop", "knight"] | None = None
+
+
+class BuildAction(BaseModel):
+    type: Literal["build"]
+    square: str = Field(min_length=2, max_length=2)
+    deploy: str = Field(min_length=2, max_length=2)
+
+
+class ManufactureAction(BaseModel):
+    type: Literal["manufacture"]
+    factory: str = Field(min_length=2, max_length=2)
+    piece: Literal["pawn", "knight", "bishop", "rook", "queen"]
+
+
+class ActionRequest(BaseModel):
+    revision: int
+    action: MoveAction | BuildAction | ManufactureAction = Field(discriminator="type")
+
+
+class RevisionRequest(BaseModel):
+    revision: int
+
+
+def _run(fn, *args):
+    try:
+        return fn(*args)
+    except ControllerError as exc:
+        raise HTTPException(STATUS[exc.code], {"code": exc.code, "message": exc.message}) from exc
+
+
+@app.get("/api/presets")
+def presets() -> dict:
+    return {"default": DEFAULT_AI, "presets": AI_PRESETS}
+
+
+@app.post("/api/games")
+def create_game(body: NewGame) -> dict:
+    return snapshot(_run(registry.create, body.seed, body.human, body.ai))
+
+
+@app.get("/api/games/{game_id}")
+def get_game(game_id: str) -> dict:
+    return snapshot(_run(registry.get, game_id))
+
+
+@app.post("/api/games/{game_id}/actions")
+def post_action(game_id: str, body: ActionRequest) -> dict:
+    game = _run(registry.get, game_id)
+    _run(submit_human_action, game, body.revision, body.action.model_dump(by_alias=True))
+    return snapshot(game)
+
+
+@app.post("/api/games/{game_id}/ai-move")
+def post_ai_move(game_id: str, body: RevisionRequest) -> dict:
+    game = _run(registry.get, game_id)
+    _run(play_ai_turn, game, body.revision)
+    return snapshot(game)
+
+
+@app.post("/api/games/{game_id}/resign")
+def post_resign(game_id: str, body: RevisionRequest) -> dict:
+    game = _run(registry.get, game_id)
+    _run(resign, game, body.revision)
+    return snapshot(game)
+
+
+DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if DIST.is_dir():
+    app.mount("/", StaticFiles(directory=DIST, html=True), name="frontend")

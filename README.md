@@ -166,15 +166,32 @@ Test attack versus movement semantics, blocked rays, pins, king safety, promotio
 
 ## Running the project
 
-Milestones 1–3 are implemented: the rules core in `core/` (chess without castling or en passant, economy and territorial income, factories with a two-factory cap, manufacturing, weather, king heating, automatic turn phase) and the Boreas engine in `engine/` (evaluation, random and greedy baselines, bounded expectiminimax with weather chance nodes). UI, API and deployment are not implemented yet; optional features (water, technology, procedural maps) are not implemented. Experimental results are recorded in `EXPERIMENTS.md` and `benchmarks/results/`.
+Milestones 1–4 are implemented:
 
-Verified test setup (Python 3.11+):
+- **Rules core** in `core/`: chess without castling or en passant, economy and territorial income, factories with a two-factory cap, manufacturing, weather, king heating and the automatic turn phase.
+- **Boreas engine** in `engine/`: evaluation, random and greedy baselines, and bounded expectiminimax with weather chance nodes.
+- **FastAPI game service** in `api/`.
+- **React browser game** in `frontend/`.
+
+AWS deployment is not done yet. Optional features (water, technology, procedural maps) are not implemented. Experimental results are recorded in `EXPERIMENTS.md` and `benchmarks/results/`.
+
+Verified setup and tests (Python 3.11+, Node 20+):
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install pytest
+.venv/bin/pip install -r requirements.txt pytest httpx
 .venv/bin/python -m pytest
 ```
+
+Play in the browser (production build, one server, same origin):
+
+```bash
+cd frontend && npm install && npm run build && cd ..
+.venv/bin/uvicorn api.app:app --port 8000
+# open http://127.0.0.1:8000/
+```
+
+Frontend development with hot reload: run the uvicorn command above, then `cd frontend && npm run dev` and open http://localhost:5173/; Vite proxies `/api` to port 8000. Games are held in server memory and are lost when the server restarts.
 
 Verified benchmark commands:
 

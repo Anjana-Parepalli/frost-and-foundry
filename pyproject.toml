@@ -3,9 +3,10 @@ name = "frost-and-foundry"
 version = "0.1.0"
 description = "Winter-themed chess, industry and weather strategy game with a search-based opponent."
 requires-python = ">=3.11"
+dependencies = ["fastapi>=0.115", "uvicorn>=0.30"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "httpx"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

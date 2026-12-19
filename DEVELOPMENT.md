@@ -4,9 +4,9 @@ This document maintains implementation continuity across development sessions. I
 
 ## Current Status
 
-- Current milestone: 3 (Boreas: bounded stochastic search) complete, not yet committed. The next planned milestone is 4 (browser UI and API).
-- Commits: milestone 1 is `ee9dc09` (branch `milestone-1-game-core`), milestone 2 is `25da4e9` (branch `milestone-2-economy-industry-winter`, where milestone 3 work is in progress).
-- Last verified test results: **113 passed** (`.venv/bin/python -m pytest`, Python 3.12, pytest 9.2.0, about 9 s), 2026-12-19.
+- Current milestone: 4 (browser game and API) complete, not yet committed. Next: AWS deployment (not started; no cloud resources provisioned).
+- Commits: milestone 1 `ee9dc09`, milestone 2 `25da4e9`, milestone 3 `95e8466` (branch `milestone-3-boreas`, where milestone 4 work sits uncommitted). `main` is still at the initial commit.
+- Last verified test results: **128 passed** (`.venv/bin/python -m pytest`, about 11 s), frontend `npm run build` (tsc + Vite) clean, 2026-12-19.
 
 ## Implementation Progress
 
@@ -38,6 +38,32 @@ This document maintains implementation continuity across development sessions. I
   - `benchmarks/search_budget.py`, `benchmarks/transitions.py` and `benchmarks/factory_cap.py` are the measurement scripts.
   - `benchmarks/records.py` handles run metadata and result files that are never overwritten.
   - `EXPERIMENTS.md` records every run.
+
+### Milestone 4 — Browser Game and API (done)
+
+- **`api/controller.py`** (framework-free session layer):
+  - `Game` holds the true `GameState`, a controller-owned `Random(seed)` used only for weather, the agent, a revision counter, history and a non-blocking lock.
+  - `GameRegistry` is in memory and capped at 200 games, evicting the oldest.
+  - `submit_human_action`, `play_ai_turn` and `resign` all run `_guard` (game over, then stale revision, then wrong side) and `_commit`: `apply_action`, then weather sampled only if `weather_outcomes(after)` is non-empty, then `advance_turn`.
+  - History events are derived by diffing real states before and after: weather change, turn-start inventory delta, deployments, paused production, destroyed factories, frozen king.
+- **`api/serialize.py`:** `snapshot(game)` is the observation boundary. It exposes the board, factories with orders, deposits and their controller, influence, inventories and income, current weather and the transition row as a forecast, legal actions (only on the human's turn), Boreas stats, history and the rule config. RNG state and future weather are never serialized.
+- **`api/app.py`** (FastAPI):
+  - `GET /api/presets`
+  - `POST /api/games` `{seed?, human: white|black, ai: preset}`
+  - `GET /api/games/{id}`
+  - `POST /api/games/{id}/actions` `{revision, action}`, where `action` is a discriminated union on `type`: `move {from,to,promotion?}`, `build {square,deploy}`, `manufacture {factory,piece}`
+  - `POST /api/games/{id}/ai-move` `{revision}`
+  - `POST /api/games/{id}/resign` `{revision}`
+  - Errors are `{"detail": {"code", "message"}}`: 404 not_found; 422 malformed or illegal; 409 stale, not_your_turn, game_over or busy.
+  - Endpoints are sync `def`, so FastAPI runs them in its threadpool and a 1 s search never blocks the event loop.
+  - `frontend/dist` is served at `/` when present, so production is a single origin.
+- **AI presets:** `boreas-1s` (default, stochastic weather model), `boreas-0.5s`, `boreas-2s`, `greedy`. Clients choose a preset name only; search settings are not client-controlled.
+- **`frontend/`** (Vite + React 19 + TypeScript):
+  - `Board.tsx`: board, deposits, factories with production pips, influence overlay, flipped for Black.
+  - `Panels.tsx`: weather band and forecast, ledgers, action modes, Boreas readout, history, result, new-game form, rules.
+  - `App.tsx`: state, mode click handlers, the automatic AI turn when `awaiting === "ai"` (guarded per revision against StrictMode double effects), and the game id kept in `localStorage` for reloads.
+  - The dev server proxies `/api` to port 8000.
+- **Tests:** `tests/test_api.py` (15 tests).
 
 ## Technical Decisions
 
@@ -81,6 +107,15 @@ This document maintains implementation continuity across development sessions. I
 - **Benchmarks:** paired seeds with colours swapped. Weather comes from `Random(seed)`, separate from the agent RNGs (white `2*seed`, black `2*seed+1`). The harness validates every agent action with `apply_action`.
 - **No `core/weather.py`:** weather parameters live in `GameConfig`, and the transition logic is two small functions in `rules.py`. A separate module was unnecessary.
 
+### Milestone 4 decisions
+
+- **Weather RNG lives in the controller** and is consumed only after a valid Black action. Rejected requests (malformed, illegal, stale, out of turn, busy) never touch state, revision, history or RNG; tests assert this with `getstate()`.
+- **The client drives the AI turn** with a separate `ai-move` request instead of the server chaining it. The human's move appears immediately, the "thinking" state is honest, and each request stays bounded at about the budget. A revision guard makes repeated triggers harmless.
+- **Optimistic concurrency** through `revision`, plus a non-blocking per-game lock that returns 409 `busy`. Two tabs cannot double-apply an action.
+- **Promotion is part of the move action.** The UI shows a picker when several legal moves share a from/to pair.
+- **The board uses Unicode chess glyphs** (with U+FE0E for text presentation) instead of image assets: no licensing question and no extra requests.
+- **Seeds:** an explicit seed makes the weather sequence reproducible for given actions. Boreas's wall-clock search is not reproducible (EXPERIMENTS.md E3), so whole games are not.
+
 ## Assumptions and Specification Clarifications
 
 - **Initial income:** the initial state runs White's automatic phase, as the spec requires. White therefore starts its first decision with (55, 35, 35): passive income, c3 iron and g3 coal, minus 1 coal for king heating. Black's first decision state is (55, 35, 35) by symmetry (f6, b6).
@@ -108,14 +143,42 @@ This document maintains implementation continuity across development sessions. I
 - **Weather ablation:** in the E4 smoke games the weather-blind search did not lose to the weather-aware one: 2-0-2 in the saved run and 3-0-1 in the earlier run whose results weren't saved. It completes about 1 more ply within the same time. This is inconclusive at 4 games per run, and the default model has not been changed.
 - **Colour depth asymmetry:** Boreas completes about 1 ply less as Black, because the weather chance node falls directly after its own root action. Cheaper chance handling would be the first search improvement to try.
 
+- **Milestone 4 limitations:**
+  - Game sessions live in process memory. They vanish on restart, are not shared between workers or instances, and are evicted beyond 200 games. Run one worker process.
+  - No authentication: anyone holding a game id can act in that game.
+  - Under Lambda the in-memory registry breaks, because consecutive requests can land in different execution environments. A Lambda deployment needs games persisted (for example DynamoDB, storing the state, RNG state, revision and history), and the AI request must fit the function and API timeouts.
+  - The browser test was manual through Playwright: move, build, manufacture and deployment, weather change, influence overlay, resignation, playing as Black, a reload restoring the game, and a mobile layout. There is no automated end-to-end test in the repository.
+  - oxlint reports two fast-refresh warnings (`Board.tsx` exports helpers alongside components). They are harmless.
+  - The checkmate and king-frozen result banners were exercised through API tests, not through the browser.
+  - The deprecation warning from Starlette's `TestClient` about httpx is harmless.
+
 - Castling and en passant are deferred by the spec and must be disclosed in the UI.
-- Not implemented (out of scope): water, technology, procedural maps, resignation and the observation function (both belong in the milestone 4 controller), and individual piece heating.
+- Not implemented (out of scope): water, technology, procedural maps and individual piece heating.
 - (Milestone 2 note, now partly addressed by the factory cap and selective search.) **Branching factor is large.** At the initial position there are 78 legal actions (20 moves and 58 factory builds). In seeded random play (10 games, 1000 plies, 30% bias toward economic actions) the mean was 65.5 and the maximum 184. Build actions (square × 8 deploy squares) dominate. Milestone 3 search will likely need action ordering or pruning of build and deploy variants. This is a measurement, not a rule change.
 - `apply_action` still validates by regenerating all legal actions. Internal callers use `apply_trusted_action` instead.
 - `GameState.factory_at` is a linear scan, which is fine with at most 4 factories. The search ordering computes two attack maps per expanded node.
 - `advance_turn` cannot tell an intermediate state from a decision state; callers must alternate the two or use `step`.
 
 ## Testing and Performance
+
+- **Milestone 4: 128 tests pass** (113 earlier + 15 in `tests/test_api.py`). They cover:
+  - Snapshot contents and the absence of RNG data.
+  - The human playing Black.
+  - Move, build and manufacture through HTTP, including deployment.
+  - Promotion: missing piece rejected, underpromotion works.
+  - Six rejected-action cases leaving state, revision, history and RNG unchanged.
+  - Stale, out-of-turn, busy and not-found errors.
+  - Weather sampled only at the round boundary and matching `Random(seed)`.
+  - The Boreas preset reply and its stats.
+  - Checkmate ending the game and later requests being rejected.
+  - Resignation and restart.
+  - Production-pause history.
+- **Frontend checks:** `npm run build` (`tsc -b` plus `vite build`) is clean. The bundle is 239 kB JS (75 kB gzip) and 12 kB CSS.
+- **Browser session** (Playwright, built frontend served by uvicorn):
+  - At 1440×900 and 1366×768: e2e4, building a factory on e3 deploying to d4, ordering a pawn, the pawn deploying on d4, scripted play to round 13 where snowfall arrived, the influence overlay, and resignation.
+  - At 414×896: a new game as Black, where Boreas moved first.
+  - No console errors or warnings.
+  - Boreas 1 s replies measured 1.00 s at depth 3 (from the snapshot readout).
 
 - **Milestone 3: 113 tests pass.** New test files:
   - `test_factory_cap.py`: cap, ownership, destroy and rebuild, unlimited and zero caps, invalid values.
@@ -148,6 +211,16 @@ This document maintains implementation continuity across development sessions. I
 - The demo time budget: 0.5 s gives depth about 3 and feels interactive; 1 s gives depth 3–4.
 
 ## Handoff
+
+- **Run locally:**
+  - Install: `.venv/bin/pip install -r requirements.txt pytest httpx` (`pyproject.toml` lists the same dependencies but is not an installable package).
+  - API: `.venv/bin/uvicorn api.app:app --port 8000`.
+  - Development UI: `cd frontend && npm install && npm run dev` (Vite at 5173, proxying `/api`).
+  - Production: `cd frontend && npm run build`, then uvicorn alone serves UI and API at http://127.0.0.1:8000/.
+- **Shortest AWS path (recommended, not provisioned):** one container (Python 3.12, built `frontend/dist`, `uvicorn api.app:app --host 0.0.0.0 --port 8080`) on **AWS App Runner**, with min and max instances both 1 so the in-memory registry stays consistent. A single EC2 or Lightsail instance is the equivalent fallback.
+  - A Dockerfile is not written yet.
+  - Lambda needs the persistence work listed under limitations.
+  - No credentials are stored in the repository.
 
 - **Engine integration for milestone 4:**
   - `BoreasAgent(SearchConfig(time_budget_s=...)).choose(state)` returns a legal action, and `agent.last_info` holds depth, nodes, value and elapsed time.

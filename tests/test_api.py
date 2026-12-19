@@ -1,0 +1,165 @@
+import random
+import warnings
+
+import pytest
+
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+from fastapi.testclient import TestClient  # noqa: E402
+
+from api.app import app, registry  # noqa: E402
+from core.board import PieceType, Player, parse_square  # noqa: E402
+from core.config import Weather  # noqa: E402
+from core.state import Factory, ProductionOrder  # noqa: E402
+from tests.helpers import make_state  # noqa: E402
+
+client = TestClient(app)
+
+
+def new_game(**kw):
+    r = client.post("/api/games", json={"seed": 7, "ai": "greedy", **kw})
+    assert r.status_code == 200
+    return r.json()
+
+
+def act(game, action, revision=None):
+    return client.post(f"/api/games/{game['id']}/actions",
+                       json={"revision": game["revision"] if revision is None else revision, "action": action})
+
+
+def ai(game, revision=None):
+    return client.post(f"/api/games/{game['id']}/ai-move",
+                       json={"revision": game["revision"] if revision is None else revision})
+
+
+def session(game):
+    return registry.get(game["id"])
+
+
+def test_create_game_snapshot_contents_and_no_rng_leak():
+    g = new_game()
+    assert g["human"] == "white" and g["active"] == "white" and g["awaiting"] == "human"
+    assert len(g["legal_actions"]) == 78 and g["revision"] == 0
+    assert g["players"]["white"]["inventory"] == {"gold": 55, "iron": 35, "coal": 35}
+    assert g["config"]["max_factories_per_player"] == 2 and len(g["deposits"]) == 6
+    assert {f["weather"] for f in g["forecast"]} == {"clear", "snowfall"}
+    assert len(g["influence"]["white"]) == 64
+    text = repr(g).lower()
+    assert "rng" not in text and "getstate" not in text
+    black = new_game(human="black")
+    assert black["awaiting"] == "ai" and black["legal_actions"] == []
+
+
+def test_move_build_and_manufacture_through_api():
+    g = new_game()
+    g = act(g, {"type": "build", "square": "e3", "deploy": "e4"}).json()
+    assert g["factories"][0] == {"square": "e3", "owner": "white", "deploy": "e4", "order": None}
+    g = ai(g).json()
+    assert g["last_ai"]["agent"] == "greedy" and g["awaiting"] == "human"
+    g = act(g, {"type": "manufacture", "factory": "e3", "piece": "pawn"}).json()
+    assert g["factories"][0]["order"]["piece"] == "pawn"
+    g = ai(g).json()
+    # Automatic deployment at White's next turn start (unless e4 is occupied).
+    assert any(p == {"square": "e4", "owner": "white", "kind": "pawn"} for p in g["pieces"]) or any(
+        "waits" in e for e in g["history"][-1]["events"])
+    g = act(g, {"type": "move", "from": "d2", "to": "d4"}).json()
+    assert g["history"][-1]["action"] == "Pawn d2–d4"
+
+
+def test_promotion_through_api():
+    g = new_game()
+    session(g).state = make_state({"a7": "P", "e1": "K", "h3": "k"})
+    g = client.get(f"/api/games/{g['id']}").json()
+    r = act(g, {"type": "move", "from": "a7", "to": "a8"})
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "illegal"
+    g = act(g, {"type": "move", "from": "a7", "to": "a8", "promotion": "knight"}).json()
+    assert {"square": "a8", "owner": "white", "kind": "knight"} in g["pieces"]
+
+
+@pytest.mark.parametrize("action", [
+    {"type": "move", "from": "e2", "to": "e5"},  # illegal
+    {"type": "move", "from": "z9", "to": "e4"},  # malformed square
+    {"type": "teleport", "from": "e2"},  # unknown type
+    {"type": "build", "square": "e3"},  # missing deploy
+    {"type": "manufacture", "factory": "e3", "piece": "king"},  # no king production
+    {"type": "move", "from": "e7", "to": "e5"},  # opponent's piece
+])
+def test_rejected_actions_do_not_mutate_or_consume_rng(action):
+    g = new_game()
+    game = session(g)
+    before = (game.state, game.revision, game.weather_rng.getstate(), len(game.history))
+    r = act(g, action)
+    assert r.status_code == 422
+    assert (game.state, game.revision, game.weather_rng.getstate(), len(game.history)) == before
+
+
+def test_stale_out_of_turn_and_busy_requests_rejected():
+    g = new_game()
+    assert ai(g).status_code == 409  # AI cannot move on the human's turn
+    g1 = act(g, {"type": "move", "from": "e2", "to": "e4"}).json()
+    dup = act(g, {"type": "move", "from": "d2", "to": "d4"})  # stale revision 0
+    assert dup.status_code == 409 and dup.json()["detail"]["code"] == "stale"
+    out = act(g1, {"type": "move", "from": "e7", "to": "e5"})
+    assert out.status_code == 409 and out.json()["detail"]["code"] == "not_your_turn"
+    game = session(g1)
+    game.lock.acquire()
+    try:
+        assert ai(g1).json()["detail"]["code"] == "busy"
+    finally:
+        game.lock.release()
+    assert client.get("/api/games/nope").status_code == 404
+
+
+def test_weather_sampled_only_at_round_boundary_from_controller_rng():
+    g = new_game(seed=123)
+    game = session(g)
+    rng_state = game.weather_rng.getstate()
+    g = act(g, {"type": "move", "from": "e2", "to": "e4"}).json()
+    assert game.weather_rng.getstate() == rng_state  # White's action: no round boundary
+    expected_rng = random.Random(123)
+    g = ai(g).json()  # Black's action ends the round
+    expected = expected_rng.choices([Weather.CLEAR, Weather.SNOWFALL], [0.75, 0.25])[0]
+    assert g["weather"] == expected.value and g["completed_rounds"] == 1
+    assert game.weather_rng.getstate() == expected_rng.getstate()
+
+
+def test_boreas_response_reports_search_statistics():
+    g = client.post("/api/games", json={"seed": 1, "ai": "boreas-0.5s"}).json()
+    g = act(g, {"type": "move", "from": "e2", "to": "e4"}).json()
+    g = ai(g).json()
+    stats = g["last_ai"]
+    assert stats["agent"] == "boreas-0.5s" and stats["completed_depth"] >= 1 and stats["nodes"] > 0
+    assert stats["elapsed_s"] < 1.5
+    assert g["history"][-1]["action"] == stats["description"]  # the reported action was applied
+
+
+def test_terminal_outcome_stops_further_actions():
+    g = new_game()
+    session(g).state = make_state({"a1": "R", "e1": "K", "g8": "k", "f7": "p", "g7": "p", "h7": "p"})
+    g = client.get(f"/api/games/{g['id']}").json()
+    g = act(g, {"type": "move", "from": "a1", "to": "a8"}).json()
+    assert g["result"] == {"winner": "white", "reason": "checkmate"} and g["awaiting"] is None
+    assert g["legal_actions"] == []
+    assert ai(g).json()["detail"]["code"] == "game_over"
+
+
+def test_resignation_and_restart():
+    g = new_game()
+    g = client.post(f"/api/games/{g['id']}/resign", json={"revision": 0}).json()
+    assert g["result"] == {"winner": "black", "reason": "resignation"}
+    assert act(g, {"type": "move", "from": "e2", "to": "e4"}).json()["detail"]["code"] == "game_over"
+    again = new_game()
+    assert again["id"] != g["id"] and again["revision"] == 0 and again["result"] is None
+
+
+def test_history_reports_production_pause_from_actual_state():
+    g = new_game()
+    game = session(g)
+    game.state = make_state(
+        {"a1": "K", "h8": "k"}, active=Player.BLACK, weather=Weather.SNOWFALL,
+        inventories=((50, 30, 0), (50, 30, 30)),
+        factories=(Factory(parse_square("e3"), Player.WHITE, parse_square("e4"), ProductionOrder(PieceType.KNIGHT, 1)),),
+    )
+    game.human = Player.BLACK
+    g = client.get(f"/api/games/{g['id']}").json()
+    g = act(g, {"type": "move", "from": "h8", "to": "g8"}).json()
+    assert any("paused" in e for e in g["history"][-1]["events"])

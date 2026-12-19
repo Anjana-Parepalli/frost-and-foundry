@@ -1,0 +1,95 @@
+export type Colour = 'white' | 'black'
+export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king'
+export type Resource = 'gold' | 'iron' | 'coal'
+export type WeatherName = 'clear' | 'snowfall' | 'blizzard'
+export type Resources = Record<Resource, number>
+
+export type MoveAction = { type: 'move'; from: string; to: string; promotion: PieceKind | null }
+export type BuildAction = { type: 'build'; square: string; deploy: string }
+export type ManufactureAction = { type: 'manufacture'; factory: string; piece: PieceKind }
+export type GameAction = MoveAction | BuildAction | ManufactureAction
+
+export interface Factory {
+  square: string
+  owner: Colour
+  deploy: string
+  order: { piece: PieceKind; remaining: number; total: number } | null
+}
+
+export interface PlayerInfo {
+  inventory: Resources
+  income_per_turn: Resources
+  factories: number
+  in_check: boolean
+}
+
+export interface AiInfo {
+  agent: string
+  player: Colour
+  action: GameAction
+  description: string
+  value?: number | null
+  completed_depth?: number
+  nodes?: number
+  evaluations?: number
+  chance_outcomes?: number
+  elapsed_s?: number
+  timed_out?: boolean
+  fallback?: boolean
+  root_candidates?: number
+  legal_actions?: number
+  candidates?: number
+}
+
+export interface HistoryEntry {
+  ply: number
+  actor: 'human' | 'ai' | null
+  player?: Colour
+  action: string
+  events: string[]
+}
+
+export interface Config {
+  round_limit: number
+  passive_income: Resources
+  deposit_yield: Resources
+  capture_reward_gold: Partial<Record<PieceKind, number>>
+  factory_cost: Resources
+  max_factories_per_player: number | null
+  production: Partial<Record<PieceKind, { cost: Resources; ticks: number }>>
+  king_upkeep: Record<WeatherName, number>
+  factory_upkeep: Record<WeatherName, number>
+  max_slide_range: Record<WeatherName, number>
+  weather_transitions: Record<WeatherName, Partial<Record<WeatherName, number>>>
+}
+
+export interface Snapshot {
+  id: string
+  seed: number
+  revision: number
+  human: Colour
+  ai: { preset: string; label: string }
+  active: Colour
+  completed_rounds: number
+  weather: WeatherName
+  max_slide_range: number
+  forecast: { weather: WeatherName; probability: number }[]
+  forecast_after_this_turn: boolean
+  pieces: { square: string; owner: Colour; kind: PieceKind }[]
+  factories: Factory[]
+  deposits: { square: string; resource: Resource; controller: Colour | null }[]
+  influence: Record<Colour, number[]>
+  players: Record<Colour, PlayerInfo>
+  result: { winner: Colour | null; reason: string } | null
+  legal_actions: GameAction[]
+  awaiting: 'human' | 'ai' | null
+  last_ai: AiInfo | null
+  history: HistoryEntry[]
+  config: Config
+}
+
+export interface NewGameOptions {
+  human: Colour
+  ai: string
+  seed: number | null
+}
