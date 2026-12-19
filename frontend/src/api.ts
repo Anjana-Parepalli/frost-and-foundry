@@ -25,7 +25,13 @@ async function request(path: string, body?: unknown): Promise<Snapshot> {
 
 export const api = {
   create: (options: NewGameOptions) =>
-    request('/api/games', { human: options.human, ai: options.ai, seed: options.seed ?? undefined }),
+    request('/api/games', {
+      mode: options.mode,
+      human: options.human,
+      ai: options.ai,
+      black_ai: options.mode === 'spectate' ? options.black_ai : undefined,
+      seed: options.seed ?? undefined,
+    }),
   get: (id: string) => request(`/api/games/${id}`),
   act: (id: string, revision: number, action: GameAction) =>
     request(`/api/games/${id}/actions`, { revision, action }),

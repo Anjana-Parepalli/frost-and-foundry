@@ -4,11 +4,12 @@ This document maintains implementation continuity across development sessions. I
 
 ## Current Status
 
-- Current milestone: 5 (visual identity, atmosphere and game recording) is complete but not committed. AWS deployment has not started, and no cloud resources are provisioned.
-- Commits: milestones 1–4 are on `main` (milestone 4 is `a6e879a`), and milestone 5 sits uncommitted on `main`.
+- Current milestone: 4B (gameplay expansion and product polish) is complete but not committed. AWS deployment has not started, and no cloud resources are provisioned.
+- Commits: milestones 1–5 are committed; milestone 5 is `d510f2a` on branch `milestone-5-identity-and-records`. Milestone 4B sits uncommitted on that branch. `CLAUDE_CODE_PROMPT.md` is deliberately never committed.
 - Last verified results, 2026-12-19:
-  - **144 tests passed** (`.venv/bin/python -m pytest`, about 12 s).
+  - **177 tests passed** (`.venv/bin/python -m pytest`, about 18 s).
   - `npm run build` (tsc and Vite) and `npm run lint` (oxlint) are clean, with no warnings.
+  - Browser-tested in Playwright at 1440×900, 1920×1080, 1280×720 and 390×844. The console showed no errors or warnings, apart from the expected 404 when a stored game id no longer exists after a server restart.
 
 ## Implementation Progress
 
@@ -88,6 +89,44 @@ This document maintains implementation continuity across development sessions. I
   - `App.tsx`: a single `receive()` path that diffs plies to trigger one-off effects.
 - **Tests:** `tests/test_notation.py` (11 tests) and `tests/test_record.py` (5 tests). The history assertions in `tests/test_api.py` now check the structured fields.
 
+### Milestone 4B — Gameplay expansion and product polish (done)
+
+All six checkpoints are implemented; nothing in the prompt was skipped.
+- **A. Full-viewport layout (`index.css`, `App.tsx`):**
+  - On desktop (at least 1101×600) the app is exactly the viewport height. The side columns scroll independently, the history list fills the remaining height, and the page itself never scrolls.
+  - The board stays square and scales with the centre column through container queries (`--sq` from `min(100cqw, 100cqh)`).
+  - Phones stack board, then actions, then ledgers.
+  - An optional "Full screen" button uses the Fullscreen API.
+- **B. Usability:**
+  - The last move is highlighted, and a king in check is marked.
+  - Each ledger shows captured pieces and the material balance, plus the turn-start and last-action resource changes (`action_delta`, recorded per ply by the controller).
+  - Each ledger also lists factories with their deployment squares and status, and warns about coal: a frozen king next turn, production pausing, or low stock (`derive.ts: coalOutlook`).
+  - Tooltips (`Tip.tsx`) explain resources, weather, technologies and factories.
+  - Production orders and research show why they are unavailable.
+  - Also added: a board flip, a five-step quick-start guide (dismissible and remembered), and a warning in the new-game dialog before abandoning a game.
+- **C. Technology tree:**
+  - Rules: `Technology` and `research_cost` live in `core/config.py`, ownership in `GameState.technologies`, the `Research` action in `core/state.py`, and the effects in `core/technology.py` and `core/movement.py`.
+  - Engine: `technology_value` in `engine/evaluation.py` and research ordering in `engine/search.py`.
+  - API and notation: `T:XX` tokens, FFN-2 notation, record version 2.
+  - Frontend: the Research panel.
+- **D. Sound (`sound.ts`, `SoundControls.tsx`):**
+  - Web Audio synthesis only, with no audio files.
+  - The audio context is created on the first pointer or key press.
+  - Cues come only from plies that are new to the same game, through the same `receive()` path as smoke and weather effects.
+  - Optional wind follows the weather.
+  - Mute, volume and wind settings persist in `localStorage`.
+  - Wind is off by default under reduced motion.
+- **E. Game modes:**
+  - Three modes: `versus` (default), `local` (two humans on one device) and `spectate` (engine against engine).
+  - `Game.seats` maps each colour to an AI preset or `None` for a human. Each AI seat has its own agent.
+  - One controller, simulation, weather RNG, revision check and per-game lock serve all modes.
+  - The spectator controls have Play/Pause, a single step and a 0–3 s delay between actions.
+- **F. Engine laboratory (`api/lab.py`, `Lab.tsx`):**
+  - Five sections: factory-cap branching, simulation optimizations before and after, depth per budget, the weather-model ablation, and agent matches.
+  - Every number is computed at request time from `benchmarks/results/*.json`.
+  - Each section links its raw files, and pre-technology runs are labelled as such.
+- **Tests:** new `tests/test_technology.py` (19), `tests/test_modes.py` (6) and `tests/test_lab.py` (3). Existing count assertions were updated for the research actions now legal at the start.
+
 ## Technical Decisions
 
 - **Coordinates:** square = `rank * 8 + file`, a1 = 0, h8 = 63; White moves toward increasing rank.
@@ -150,6 +189,35 @@ This document maintains implementation continuity across development sessions. I
 - **The announcement does not shift the layout on desktop.** It reuses the band's spare forecast space and annotates the existing effect lines. On phones the stacked band grows by one line.
 - **Hand-drawn SVG pieces** keep the conventional silhouettes (plinth, collar, rivets, seams) with no external assets or licences. White pieces are enamel with steel rivets; black pieces are blackened iron with pale outlines and amber rivets, so they stay readable on both square colours and under every weather tint.
 - **No new dependencies.** Textures are inline SVG noise; animations use CSS and one `requestAnimationFrame` loop.
+
+### Milestone 4B decisions
+
+- **Research legality is checked on the resulting state** (`_safe_research`), not with the economic-action "not in check" shortcut. The prompt asked for this. Research moves no piece, so in practice it is legal only when the researcher is not in check. Research can still give check (Mechanized Rooks or Mobile Cavalry can extend an existing piece's attack), and the notation marks that check.
+- **Technology effects reuse the attack machinery.** The extra rook and knight steps are added in `piece_attacks`, so legal moves, captures, check detection, influence, deposit income and construction eligibility all change together. `may_reach` stays a valid conservative over-approximation: every new step is a one-square step, and the exhaustive test across all three weathers confirms it.
+- **The upkeep reduction never goes below 1** unless the base is 0: `max(min(base, 1), base - 1)`. Efficient Furnaces and Royal Insulation therefore matter in Snowfall and Blizzard but not in Clear (base 1).
+- **Winter Logistics** adds 1 to the weather's slide range, capped at the largest configured range (7). It has no effect in Clear.
+- **Boreas values technologies modestly:**
+  - Mechanized Rooks and Mobile Cavalry: 0.2 per owned rook or knight.
+  - Efficient Furnaces: 0.1 plus 0.15 per factory.
+  - Winter Logistics: 0.08 per slider.
+  - Royal Insulation: 0.4.
+  - Research that gives check gets the same +50 ordering bonus as checking moves; without it, a mating research was pruned at the root. These weights are untuned.
+- **Seats replace the single `human` field.** `Game.human` is now derived: the human's side against an AI, otherwise White. It stays in the snapshot for compatibility, and the frontend uses it as the default bottom side.
+  - Against an AI, only the human resigns. Between two humans, the side to move resigns. A spectated game cannot be resigned.
+  - The versus agent keeps the game seed, so earlier games stay reproducible. Spectated engines get the seed and the seed + 1.
+- **Spectating is client-paced but cannot overlap.** The client sends at most one `/ai-move` per revision, and each request waits for the previous answer.
+  - Responses for any game other than the one on screen are ignored (`activeId`).
+  - Spectating starts paused. It pauses on errors, on a new game and on opening the lab.
+  - The server still rejects concurrent searches with `busy` (409).
+- **Sound levels are set for laptop and phone speakers.** The first version peaked at only −21 dBFS for a move, and most of that energy was a 90–150 Hz thump that small speakers barely reproduce, so the user heard nothing.
+  - Knocks now sit above 260 Hz with a harmonic.
+  - Effects are about 9.5 dB louder, behind a compressor that acts as a limiter.
+  - Measured at the limiter output: a move now peaks at −11 dBFS and the test sound at −2 dBFS.
+  - The sound panel has a "Play test sound" button and says when the browser is holding audio back.
+  - Not verified by ear, because the test browser is headless.
+- **No `beforeunload` prompt.** Reloading resumes the stored game. Abandonment happens only through New game, which now warns first, or Resign, which asks for confirmation.
+- **The lab serves only an allowlist of evidence files** (`api/lab.EVIDENCE`), so the endpoint cannot read arbitrary paths. E0 has no raw file and is not shown.
+- **Chart colours:** the default categorical slots (blue, orange, aqua) passed the palette validator on the panel colour `#1b1f23`. The "before" series is neutral grey, and the depth table uses a single-hue ramp. Values are printed on the marks, and tooltips give exact figures.
 
 ## Assumptions and Specification Clarifications
 
@@ -274,6 +342,9 @@ This document maintains implementation continuity across development sessions. I
 
 ## Open Questions
 
+- **Research costs and technology strength are provisional.** E5 only shows that the agents use research. Balancing needs real playtests or larger engine matches.
+- **Historical benchmarks predate research.** Rerunning E1–E4 with today's default config includes research actions. Reproducing their rules needs `GameConfig(research_cost={})`, which the benchmark CLIs don't expose yet.
+
 - Which search default the demo should use: weather-aware (`stochastic`, faithful to the design) or `persist` (deeper; it was unbeaten in the 4-game smoke ablations)? A larger paired run is needed before changing the default.
 - The demo time budget: 0.5 s gives depth about 3 and feels interactive; 1 s gives depth 3–4.
 
@@ -293,7 +364,11 @@ This document maintains implementation continuity across development sessions. I
   - `BoreasAgent(SearchConfig(time_budget_s=...)).choose(state)` returns a legal action, and `agent.last_info` holds depth, nodes, value and elapsed time.
   - The controller should validate human actions with `apply_action`, sample weather with its own seeded RNG from `weather_outcomes(after)`, then call `advance_turn`.
   - Agents never see future weather.
-- **Benchmarks:** `python -m benchmarks.match A B --pairs N --budget S --round-limit R` saves to `benchmarks/results/`. Record every run in `EXPERIMENTS.md`.
+- **Benchmarks:** `python -m benchmarks.match A B --pairs N --budget S --round-limit R` saves to `benchmarks/results/`. Record every run in `EXPERIMENTS.md`. To show a new run in the Engine lab, add its file to `MATCHES` in `api/lab.py` with the right label: before or with technologies.
+- **API additions (4B):**
+  - `POST /api/games` accepts `mode` (`versus`, `local` or `spectate`) and `black_ai`.
+  - Snapshots include `mode` and `seats`; `ai` is `null` when two humans play.
+  - New endpoints: `GET /api/lab` and `GET /api/lab/evidence/{file}`.
 
 ### Core API (from milestone 2, still valid)
 

@@ -33,9 +33,11 @@ from core.state import (
     GameState,
     Manufacture,
     Move,
+    Research,
     TerminalReason,
     standard_board,
 )
+from core.technology import apply_research, king_upkeep, research_actions
 
 
 class IllegalActionError(ValueError):
@@ -75,7 +77,17 @@ def _apply_unchecked(state: GameState, action: Action) -> GameState:
         return apply_build(state, action)
     if isinstance(action, Manufacture):
         return apply_manufacture(state, action)
+    if isinstance(action, Research):
+        return apply_research(state, action)
     raise TypeError(f"unknown action: {action!r}")
+
+
+def _safe_research(state: GameState) -> list[Research]:
+    # Research changes the researcher's own geometry, which could in principle
+    # matter for king safety, so each one is checked on its resulting state
+    # rather than assumed safe like the board-neutral economic actions.
+    player = state.active
+    return [a for a in research_actions(state) if not is_in_check(apply_research(state, a), player)]
 
 
 def _has_legal_action(state: GameState) -> bool:
@@ -84,6 +96,8 @@ def _has_legal_action(state: GameState) -> bool:
     for move in pseudo_legal_moves(state, player):
         if not is_in_check(_apply_unchecked(state, move), player):
             return True
+    if _safe_research(state):
+        return True
     if is_in_check(state, player):
         return False
     return bool(manufacture_actions(state)) or bool(build_actions(state))
@@ -102,6 +116,7 @@ def _legal_actions(state: GameState) -> list[Action]:
     if not is_in_check(state, player):
         actions.extend(build_actions(state))
         actions.extend(manufacture_actions(state))
+    actions.extend(_safe_research(state))
     return actions
 
 
@@ -160,7 +175,7 @@ def weather_outcomes(state: GameState) -> list[tuple[Weather, float]]:
 def _heat_king(state: GameState) -> GameState:
     """Pay king coal upkeep; the king freezes (the player loses) if unaffordable."""
     player = state.active
-    upkeep = single(Resource.COAL, state.config.king_upkeep[state.weather])
+    upkeep = single(Resource.COAL, king_upkeep(state, player))
     inventory = state.inventories[player.value]
     if not can_afford(inventory, upkeep):
         return replace(state, result=GameResult(player.opponent, TerminalReason.KING_FROZEN))

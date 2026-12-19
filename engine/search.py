@@ -23,6 +23,7 @@ import time
 from dataclasses import dataclass, field
 
 from core.board import PieceType, Resource, file_of, rank_of
+from core.config import Weather
 from core.movement import may_reach, attack_map, piece_attacks
 from core.rules import (
     advance_turn,
@@ -32,8 +33,9 @@ from core.rules import (
     legal_actions,
     weather_outcomes,
 )
-from core.state import Action, BuildFactory, GameState, Manufacture, Move
-from engine.evaluation import DEFAULT_WEIGHTS, PIECE_VALUES, EvalWeights, evaluate
+from core.state import Action, BuildFactory, GameState, Manufacture, Move, Research
+from core.technology import king_upkeep
+from engine.evaluation import DEFAULT_WEIGHTS, PIECE_VALUES, EvalWeights, evaluate, technology_value
 
 WEATHER_MODELS = ("stochastic", "persist")
 
@@ -93,7 +95,7 @@ def _order(state: GameState, actions: list[Action], config: SearchConfig, width:
     mine = attack_map(state, player)
     forward = player.forward
     coal = state.inventories[player.value][Resource.COAL.value]
-    worst_upkeep = max(state.config.king_upkeep.values())
+    worst_upkeep = max(king_upkeep(state, player, w) for w in Weather)
     coal_scarce = coal < 3 * worst_upkeep
     deposits = [sq for sq, t in enumerate(state.board_map.tiles) if t.deposit is not None]
     enemy_king = find_king(state, player.opponent)
@@ -136,6 +138,13 @@ def _order(state: GameState, actions: list[Action], config: SearchConfig, width:
         elif isinstance(action, Manufacture):
             score = 20 + 2 * PIECE_VALUES[action.kind] - (15 if coal_scarce else 0)
             scored.append((score, index, action))
+        elif isinstance(action, Research):
+            # Ranked with the economic actions: above quiet moves, below captures.
+            score = 10 + 10 * technology_value(state, player, action.tech) - (10 if coal_scarce else 0)
+            # Research changes attack geometry, so it can give check like a move.
+            if is_in_check(apply_trusted_action(state, action), player.opponent):
+                score += 50
+            scored.append((score, index, action))
         elif isinstance(action, BuildFactory):
             site = action.square
             deploy = action.deploy_sq
@@ -144,6 +153,8 @@ def _order(state: GameState, actions: list[Action], config: SearchConfig, width:
             deploy_score = (rank_of(deploy) - rank_of(site)) * forward + (2 if state.board[deploy] is None else -2)
             deploy_score += 0.5 * centrality(deploy) - (5 if theirs[deploy] > mine[deploy] else 0)
             builds_by_site.setdefault(site, []).append((site_score + 0.1 * deploy_score, index, action))
+        else:
+            raise TypeError(f"no ordering rule for action: {action!r}")
         check()
 
     if config.selective:

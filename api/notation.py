@@ -29,11 +29,17 @@ Automatic events follow in square brackets, in the order they happened:
 from __future__ import annotations
 
 from core.board import PieceType, Player, Resource, square_name
-from core.config import Weather
+from core.config import Technology, Weather
 from core.rules import find_king, is_in_check, legal_actions
-from core.state import Action, BuildFactory, GameState, Move, TerminalReason
+from core.state import Action, BuildFactory, GameState, Move, Research, TerminalReason
+from core.technology import TECH_INFO
 
-NOTATION = "FFN-1"
+NOTATION = "FFN-2"  # FFN-1 plus the research token T:XX
+
+
+def tech_code(tech: Technology) -> str:
+    """Initials of the technology's name, e.g. ``MR`` for Mechanized Rooks."""
+    return "".join(word[0] for word in TECH_INFO[tech].name.split())
 
 
 def letter(kind: PieceType) -> str:
@@ -81,6 +87,8 @@ def action_token(before: GameState, action: Action) -> str:
         return move_token(before, action)
     if isinstance(action, BuildFactory):
         return f"F@{square_name(action.square)}>{square_name(action.deploy_sq)}"
+    if isinstance(action, Research):
+        return f"T:{tech_code(action.tech)}"
     return f"F@{square_name(action.factory_sq)}:{letter(action.kind)}"
 
 

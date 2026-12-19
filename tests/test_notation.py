@@ -2,9 +2,9 @@
 
 from api.notation import action_token, check_marker, ply_text, result_score, termination_text, transition_events
 from core.board import PieceType, Player, parse_square as sq
-from core.config import Weather
+from core.config import Technology, Weather
 from core.rules import advance_turn, apply_action, initial_state
-from core.state import BuildFactory, Factory, Manufacture, Move, ProductionOrder
+from core.state import BuildFactory, Factory, Manufacture, Move, ProductionOrder, Research
 from tests.helpers import make_state
 
 W, B = Player.WHITE, Player.BLACK
@@ -120,3 +120,11 @@ def test_ply_text_and_results():
     assert result_score({"winner": "black", "reason": "king_frozen"}) == "0-1"
     assert termination_text({"winner": "black", "reason": "king_frozen"}) == "White's king froze"
     assert termination_text({"winner": "white", "reason": "resignation"}) == "Black resigned"
+
+
+def test_research_tokens_and_check_from_upgraded_geometry():
+    notation, events, _ = ply(initial_state(), Research(Technology.EFFICIENT_FURNACES))
+    assert notation == "T:EF" and [e for e in events if e["phase"] == "action"] == []
+    # Mechanized Rooks makes the d4 rook attack e5 diagonally: the research gives check.
+    notation, _, _ = ply(make_state({"a1": "K", "d4": "R", "e5": "k"}), Research(Technology.MECHANIZED_ROOKS))
+    assert notation == "T:MR+"

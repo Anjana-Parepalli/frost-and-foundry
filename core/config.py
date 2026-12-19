@@ -20,6 +20,17 @@ class Weather(Enum):
     BLIZZARD = "blizzard"
 
 
+class Technology(Enum):
+    """Player-wide upgrades bought with the research action; effects live in
+    ``core.movement`` (geometry) and ``core.technology`` (upkeep)."""
+
+    MECHANIZED_ROOKS = "mechanized_rooks"
+    MOBILE_CAVALRY = "mobile_cavalry"
+    EFFICIENT_FURNACES = "efficient_furnaces"
+    WINTER_LOGISTICS = "winter_logistics"
+    ROYAL_INSULATION = "royal_insulation"
+
+
 def _frozen(mapping: dict) -> Mapping:
     return MappingProxyType(mapping)
 
@@ -73,6 +84,19 @@ class GameConfig:
     factory_upkeep: Mapping[Weather, int] = field(
         default_factory=lambda: _frozen({Weather.CLEAR: 1, Weather.SNOWFALL: 2, Weather.BLIZZARD: 3})
     )
+    # Research costs (provisional, not balanced). A technology missing here cannot
+    # be researched, so an empty mapping disables research entirely.
+    research_cost: Mapping[Technology, Inventory] = field(
+        default_factory=lambda: _frozen(
+            {
+                Technology.MECHANIZED_ROOKS: (40, 0, 0),
+                Technology.MOBILE_CAVALRY: (35, 0, 0),
+                Technology.EFFICIENT_FURNACES: (30, 0, 0),
+                Technology.WINTER_LOGISTICS: (45, 0, 0),
+                Technology.ROYAL_INSULATION: (40, 0, 0),
+            }
+        )
+    )
     # weather_transitions[current][next] = probability; rows sum to 1.
     weather_transitions: Mapping[Weather, Mapping[Weather, float]] = field(
         default_factory=lambda: _frozen(
@@ -90,6 +114,8 @@ class GameConfig:
             raise ValueError("max_factories_per_player must be None or a nonnegative integer")
         if len(self.initial_stock) != len(Resource) or len(self.passive_income) != len(Resource):
             raise ValueError("resource quantities need one entry per resource")
+        if any(len(cost) != len(Resource) for cost in self.research_cost.values()):
+            raise ValueError("research costs need one entry per resource")
         if PieceType.KING in self.production:
             raise ValueError("kings cannot be manufactured")
         for current in Weather:

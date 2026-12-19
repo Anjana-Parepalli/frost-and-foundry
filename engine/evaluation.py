@@ -13,8 +13,10 @@ import math
 from dataclasses import dataclass
 
 from core.board import NUM_SQUARES, PieceType, Player, Resource, Square
+from core.config import Technology
 from core.movement import KING_STEPS, attack_map, step_targets
 from core.rules import find_king
+from core.technology import king_upkeep
 from core.state import GameState
 
 PIECE_VALUES = {
@@ -41,6 +43,7 @@ class EvalWeights:
     production_discount: float = 0.85  # ... discounted per remaining tick
     deposit_control: float = 0.25  # per unit of per-turn deposit yield controlled
     heating_risk: float = 40.0  # times probability the king cannot be heated next phase
+    technology: float = 1.0  # multiplies technology_value for each owned technology
 
 
 DEFAULT_WEIGHTS = EvalWeights()
@@ -51,6 +54,31 @@ def terminal_value(state: GameState, player: Player, weights: EvalWeights = DEFA
     if winner is None:
         return 0.0
     return weights.win if winner is player else -weights.win
+
+
+def technology_value(state: GameState, player: Player, tech: Technology) -> float:
+    """Modest heuristic worth of owning ``tech`` in this position, in pawn units.
+
+    Most of a technology's effect already shows up elsewhere in the evaluation
+    (extra attacks raise deposit control and king pressure; cheaper upkeep keeps
+    coal and lowers heating risk), so this only rewards the lasting option value,
+    scaled by how many pieces or factories benefit.
+    """
+    count = sum(1 for _, piece in state.pieces(player) if piece.kind is _BENEFITS.get(tech))
+    if tech is Technology.MECHANIZED_ROOKS or tech is Technology.MOBILE_CAVALRY:
+        return 0.2 * count
+    if tech is Technology.EFFICIENT_FURNACES:
+        return 0.1 + 0.15 * sum(1 for f in state.factories if f.owner is player)
+    if tech is Technology.WINTER_LOGISTICS:
+        sliders = sum(1 for _, piece in state.pieces(player) if piece.kind in _SLIDERS)
+        return 0.08 * sliders
+    if tech is Technology.ROYAL_INSULATION:
+        return 0.4
+    return 0.0
+
+
+_BENEFITS = {Technology.MECHANIZED_ROOKS: PieceType.ROOK, Technology.MOBILE_CAVALRY: PieceType.KNIGHT}
+_SLIDERS = (PieceType.ROOK, PieceType.BISHOP, PieceType.QUEEN)
 
 
 def _king_zone(state: GameState, king_sq: Square) -> set[Square]:
@@ -69,7 +97,7 @@ def _heating_risk(state: GameState, player: Player, coal_income: int) -> float:
         outcomes = [(state.weather, 1.0)]
     else:
         outcomes = config.weather_transitions[state.weather].items()
-    return sum(p for w, p in outcomes if config.king_upkeep[w] > available)
+    return sum(p for w, p in outcomes if king_upkeep(state, player, w) > available)
 
 
 def _side_score(
@@ -112,6 +140,7 @@ def _side_score(
             if tile.deposit is Resource.COAL:
                 coal_income += yield_
     score -= weights.heating_risk * _heating_risk(state, player, coal_income)
+    score += weights.technology * sum(technology_value(state, player, t) for t in state.technologies[player.value])
     return score
 
 

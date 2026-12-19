@@ -19,7 +19,9 @@ from datetime import datetime, timezone
 from api.notation import action_token, check_marker, transition_events
 from core.board import PieceType, Player, Resource, parse_square, square_name
 from core.rules import advance_turn, apply_action, initial_state, legal_actions, weather_outcomes
-from core.state import Action, BuildFactory, GameResult, GameState, Manufacture, Move
+from core.config import Technology
+from core.state import Action, BuildFactory, GameResult, GameState, Manufacture, Move, Research
+from core.technology import TECH_INFO
 from engine.agents import BoreasAgent, GreedyAgent
 from engine.search import SearchConfig
 
@@ -38,6 +40,7 @@ ENGINE_SETTINGS = {
     "greedy": {"engine": "greedy", "time_budget_s": None, "weather_model": None},
 }
 DEFAULT_AI = "boreas-1s"
+MODES = ("versus", "local", "spectate")  # human v AI, two humans on one device, AI v AI
 MAX_GAMES = 200  # in-memory registry bound; oldest games are evicted
 
 
@@ -73,6 +76,8 @@ def action_to_dict(action: Action) -> dict:
         }
     if isinstance(action, BuildFactory):
         return {"type": "build", "square": square_name(action.square), "deploy": square_name(action.deploy_sq)}
+    if isinstance(action, Research):
+        return {"type": "research", "tech": action.tech.value}
     return {"type": "manufacture", "factory": square_name(action.factory_sq), "piece": PIECE_NAMES[action.kind]}
 
 
@@ -86,6 +91,8 @@ def action_from_dict(data: dict) -> Action:
             return BuildFactory(parse_square(data["square"]), parse_square(data["deploy"]))
         if kind == "manufacture":
             return Manufacture(parse_square(data["factory"]), PIECE_BY_NAME[data["piece"]])
+        if kind == "research":
+            return Research(Technology(data["tech"]))
     except (KeyError, TypeError, ValueError) as exc:
         raise ControllerError("malformed", f"malformed action: {exc}") from exc
     raise ControllerError("malformed", f"unknown action type {data.get('type')!r}")
@@ -103,6 +110,9 @@ def describe_action(state: GameState, action: Action) -> str:
         return text
     if isinstance(action, BuildFactory):
         return f"Builds a factory on {square_name(action.square)} (deploys to {square_name(action.deploy_sq)})"
+    if isinstance(action, Research):
+        gold = state.config.research_cost[action.tech][Resource.GOLD.value]
+        return f"Researches {TECH_INFO[action.tech].name} ({gold} gold)"
     spec = state.config.production[action.kind]
     return (
         f"Orders a {PIECE_NAMES[action.kind]} at {square_name(action.factory_sq)} "
@@ -117,11 +127,11 @@ def describe_action(state: GameState, action: Action) -> str:
 class Game:
     id: str
     seed: int
-    human: Player
-    ai_preset: str
+    # Who plays each side: an AI preset name, or None for a human at this device.
+    seats: dict[Player, str | None]
     state: GameState
     weather_rng: random.Random
-    agent: object
+    agents: dict[Player, object]  # one agent per AI seat
     start: GameState | None = None  # initial position, for game records
     created: str = ""
     revision: int = 0
@@ -131,8 +141,25 @@ class Game:
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     @property
-    def ai(self) -> Player:
-        return self.human.opponent
+    def mode(self) -> str:
+        humans = sum(preset is None for preset in self.seats.values())
+        return ("spectate", "versus", "local")[humans]
+
+    def is_human(self, player: Player) -> bool:
+        return self.seats[player] is None
+
+    @property
+    def human(self) -> Player:
+        """The side shown at the bottom by default: the human's side against an
+        AI, otherwise White."""
+        if self.mode == "versus":
+            return next(p for p in Player if self.is_human(p))
+        return Player.WHITE
+
+    @property
+    def ai_preset(self) -> str | None:
+        """The preset of the (first) AI seat, or None when two humans play."""
+        return next((self.seats[p] for p in Player if not self.is_human(p)), None)
 
     @property
     def result(self) -> dict | None:
@@ -152,20 +179,40 @@ class GameRegistry:
         self.max_games = max_games
         self.lock = threading.Lock()
 
-    def create(self, seed: int | None = None, human: str = "white", ai_preset: str = DEFAULT_AI) -> Game:
+    def create(
+        self,
+        seed: int | None = None,
+        human: str = "white",
+        ai_preset: str = DEFAULT_AI,
+        mode: str = "versus",
+        black_ai: str | None = None,
+    ) -> Game:
+        """``versus``: ``human`` plays ``ai_preset``. ``local``: two humans share the
+        device. ``spectate``: ``ai_preset`` (White) plays ``black_ai`` (default: the same)."""
+        if mode not in MODES:
+            raise ControllerError("malformed", f"mode must be one of {MODES}")
         if human not in ("white", "black"):
             raise ControllerError("malformed", "human colour must be 'white' or 'black'")
-        if ai_preset not in AI_PRESETS:
-            raise ControllerError("malformed", f"unknown AI preset {ai_preset!r}")
+        for preset in (ai_preset, black_ai):
+            if preset is not None and preset not in AI_PRESETS:
+                raise ControllerError("malformed", f"unknown AI preset {preset!r}")
+        if mode == "versus":
+            seats = {p: None if p is Player[human.upper()] else ai_preset for p in Player}
+        elif mode == "local":
+            seats = {p: None for p in Player}
+        else:
+            seats = {Player.WHITE: ai_preset, Player.BLACK: black_ai or ai_preset}
         seed = secrets.randbelow(2**31) if seed is None else seed
+        # Agent seeds: the single opponent keeps the game seed; a second engine gets seed + 1.
+        agents = {p: make_agent(preset, seed + (p.value if mode == "spectate" else 0))
+                  for p, preset in seats.items() if preset is not None}
         game = Game(
             id=uuid.uuid4().hex,
             seed=seed,
-            human=Player[human.upper()],
-            ai_preset=ai_preset,
+            seats=seats,
             state=initial_state(),
             weather_rng=random.Random(seed),
-            agent=make_agent(ai_preset, seed),
+            agents=agents,
             created=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         )
         game.start = game.state
@@ -182,13 +229,17 @@ class GameRegistry:
         return game
 
 
-def _guard(game: Game, revision: int, actor: Player) -> None:
+def _guard(game: Game, revision: int, human: bool) -> None:
+    """Reject finished games, stale revisions, and requests for the wrong kind of
+    seat: humans act only for human seats, the AI endpoint only for AI seats."""
     if game.result is not None:
         raise ControllerError("game_over", "the game is over")
     if revision != game.revision:
         raise ControllerError("stale", f"stale revision {revision}; current is {game.revision}")
-    if game.state.active is not actor:
-        raise ControllerError("not_your_turn", f"it is {game.state.active.name.lower()}'s turn")
+    active = game.state.active
+    if game.is_human(active) is not human:
+        whose = "a human player's" if game.is_human(active) else "the engine's"
+        raise ControllerError("not_your_turn", f"it is {whose} turn ({active.name.lower()})")
 
 
 def _commit(game: Game, action: Action, actor: str, engine: dict | None = None) -> None:
@@ -213,6 +264,12 @@ def _commit(game: Game, action: Action, actor: str, engine: dict | None = None) 
         "check": marker == "+",
         "checkmate": marker == "#",
         "events": transition_events(before, after, nxt, weather),
+        # The acting player's own resource change caused by the action itself:
+        # costs are negative, capture rewards positive.
+        "action_delta": {
+            r.name.lower(): b - a
+            for r, a, b in zip(Resource, before.inventories[before.active.value], after.inventories[before.active.value])
+        },
     }
     if engine is not None:
         entry["engine"] = engine
@@ -231,7 +288,7 @@ def submit_human_action(game: Game, revision: int, action_data: dict) -> None:
     action = action_from_dict(action_data)
     lock = _locked(game)
     try:
-        _guard(game, revision, game.human)
+        _guard(game, revision, human=True)
         if action not in legal_actions(game.state):
             raise ControllerError("illegal", "illegal action")
         _commit(game, action, "human")
@@ -242,12 +299,14 @@ def submit_human_action(game: Game, revision: int, action_data: dict) -> None:
 def play_ai_turn(game: Game, revision: int) -> None:
     lock = _locked(game)
     try:
-        _guard(game, revision, game.ai)
+        _guard(game, revision, human=False)
         state = game.state
-        action = game.agent.choose(state)
-        info = dict(game.agent.last_info)
+        preset = game.seats[state.active]
+        agent = game.agents[state.active]
+        action = agent.choose(state)
+        info = dict(agent.last_info)
         game.last_ai = {
-            "agent": game.ai_preset,
+            "agent": preset,
             "player": state.active.name.lower(),
             "action": action_to_dict(action),
             "description": describe_action(state, action),
@@ -257,7 +316,7 @@ def play_ai_turn(game: Game, revision: int) -> None:
             ) if k in info},
         }
         _commit(game, action, "ai", engine={
-            "preset": game.ai_preset,
+            "preset": preset,
             **{k: info.get(k) for k in ("completed_depth", "nodes", "chance_outcomes", "value", "elapsed_s", "timed_out", "fallback")
                if k in info},
         })
@@ -272,7 +331,10 @@ def resign(game: Game, revision: int) -> None:
             raise ControllerError("game_over", "the game is over")
         if revision != game.revision:
             raise ControllerError("stale", f"stale revision {revision}; current is {game.revision}")
-        game.resigned = game.human
+        if game.mode == "spectate":
+            raise ControllerError("not_your_turn", "only a human player can resign")
+        # Against an AI the human resigns; between two humans, the side to move does.
+        game.resigned = game.human if game.mode == "versus" else game.state.active
         game.revision += 1
     finally:
         lock.release()

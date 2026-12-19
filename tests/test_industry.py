@@ -12,7 +12,7 @@ from core.rules import (
     legal_actions,
     terminal_result,
 )
-from core.state import BuildFactory, Factory, Manufacture, Move, ProductionOrder, TerminalReason
+from core.state import BuildFactory, Factory, Manufacture, Move, ProductionOrder, Research, TerminalReason
 from tests.helpers import legal_moves, make_state, play
 
 sq = parse_square
@@ -204,9 +204,10 @@ def test_economic_action_avoids_stalemate():
     # Black has no piece moves (king boxed in, pawn h3 blocked) but controls g2.
     pieces = {"a8": "k", "b6": "Q", "e1": "K", "h3": "p", "h2": "P"}
     state = make_state(pieces, active=B)
-    actions = legal_actions(state)
+    actions = [a for a in legal_actions(state) if not isinstance(a, Research)]
     assert actions and all(isinstance(a, BuildFactory) and a.square == sq("g2") for a in actions)
     assert terminal_result(state) is None
+    # 24 gold affords neither a factory (25) nor any technology (30 or more).
     broke = make_state(pieces, active=B, inventories=((50, 30, 30), (24, 30, 30)))
     assert terminal_result(broke).reason is TerminalReason.STALEMATE
 

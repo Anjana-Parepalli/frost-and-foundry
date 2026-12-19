@@ -24,6 +24,8 @@ export function Board({
   onSquare,
   disabled,
   puffs,
+  flipped,
+  lastMove,
 }: {
   snapshot: Snapshot
   marks: Marks
@@ -31,6 +33,10 @@ export function Board({
   onSquare: (square: string) => void
   disabled: boolean
   puffs: Puff[]
+  /** Black at the bottom. */
+  flipped: boolean
+  /** The most recent move by either side. */
+  lastMove: { from: string; to: string } | null
 }) {
   const pieces = new Map(snapshot.pieces.map((p) => [p.square, p]))
   const factories = new Map<string, Factory>(snapshot.factories.map((f) => [f.square, f]))
@@ -38,7 +44,6 @@ export function Board({
   const deposits = new Map(snapshot.deposits.map((d) => [d.square, d]))
   const smoke = new Map(puffs.map((p) => [p.square, p.key]))
   const checkedKing = (['white', 'black'] as Colour[]).filter((c) => snapshot.players[c].in_check)
-  const flipped = snapshot.human === 'black'
   const ranks = flipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1]
   const files = flipped ? [...FILES].reverse() : [...FILES]
 
@@ -66,6 +71,8 @@ export function Board({
                 marks.selected === name && 'selected',
                 target && `target-${target}`,
                 marks.deployPreview === name && 'deploy-preview',
+                lastMove?.from === name && 'last-from',
+                lastMove?.to === name && 'last-to',
                 inCheck && 'in-check',
                 showInfluence && control && `control-${control}`,
               ]
@@ -74,6 +81,8 @@ export function Board({
               const label = [
                 name,
                 piece && `${piece.owner} ${piece.kind}`,
+                inCheck && 'in check',
+                lastMove?.to === name && 'moved last',
                 factory && `${factory.owner} factory`,
                 feeds && `deployment square of the ${feeds.owner} factory on ${feeds.square}`,
                 deposit && `${deposit.resource} deposit`,

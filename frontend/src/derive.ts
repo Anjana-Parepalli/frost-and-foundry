@@ -1,0 +1,53 @@
+// Display-only readings of a snapshot, shared by panels and sound cues. They use
+// the server's per-player, technology-adjusted costs and never decide legality.
+
+import type { Cue } from './sound'
+import type { Colour, HistoryEntry, Snapshot, WeatherName } from './types'
+
+export const other = (c: Colour): Colour => (c === 'white' ? 'black' : 'white')
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
+
+/** The side whose controls are shown: the human against an AI, the side to move between two humans. */
+export function actingColour(s: Snapshot): Colour {
+  return s.mode === 'local' ? s.active : s.human
+}
+
+export function engineName(preset: string): string {
+  return preset.startsWith('boreas') ? 'Boreas' : 'Greedy'
+}
+
+/** How a side is named: "You" against an AI, colours between humans, engine names when spectating. */
+export function seatName(s: Snapshot, colour: Colour): string {
+  const seat = s.seats[colour]
+  if (seat.type === 'ai') return engineName(seat.preset)
+  return s.mode === 'versus' ? 'You' : cap(colour)
+}
+
+/** Whether this side's coal covers its next turn start, in the worst forecast weather. */
+export function coalOutlook(s: Snapshot, colour: Colour) {
+  const p = s.players[colour]
+  const next = [...new Set<WeatherName>([s.weather, ...s.forecast.map((f) => f.weather)])]
+  const worstHeating = Math.max(...next.map((w) => p.heating[w]))
+  const producing = s.factories.filter((f) => f.owner === colour && f.order && f.order.remaining > 0).length
+  const worstProduction = producing * Math.max(...next.map((w) => p.production_upkeep[w]))
+  const available = p.inventory.coal + p.income_per_turn.coal
+  const freeze = available < worstHeating
+  const pause = !freeze && producing > 0 && available < worstHeating + worstProduction
+  const low = !freeze && !pause && p.inventory.coal < 3 * Math.max(...Object.values(p.heating))
+  return { worstHeating, freeze, pause, low }
+}
+
+/** Sound cues for plies the client has not seen yet, in order. */
+export function plyCues(plies: HistoryEntry[]): Cue[][] {
+  return plies.map((h) => {
+    const cues: Cue[] = []
+    const a = h.action
+    if (a.type === 'move') cues.push(h.events.some((e) => e.type === 'capture') ? 'capture' : 'move')
+    else if (a.type === 'build') cues.push('build')
+    else if (a.type === 'manufacture') cues.push('order')
+    else cues.push('research')
+    if (h.events.some((e) => e.type === 'deployed')) cues.push('steam')
+    if (h.check) cues.push('check')
+    return cues
+  })
+}

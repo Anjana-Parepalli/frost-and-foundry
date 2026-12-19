@@ -17,7 +17,7 @@ from core.board import Player, Resource, square_name
 from core.state import GameState
 
 RECORD_FORMAT = "frost-and-foundry/game-record"
-RECORD_VERSION = 1
+RECORD_VERSION = 2  # 2: research plies, FFN-2 and per-player technologies
 
 
 def placement(state: GameState) -> str:
@@ -50,6 +50,7 @@ def _start(state: GameState) -> dict:
             for p, inv in zip(("white", "black"), state.inventories)
         },
         "factories": [],
+        "technologies": {p: sorted(t.value for t in techs) for p, techs in zip(("white", "black"), state.technologies)},
     }
 
 
@@ -57,10 +58,10 @@ def game_record(game: Game) -> dict:
     start = game.start or game.state
     config = config_dict(start)
     rules_hash = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:16]
-    engine = {"preset": game.ai_preset, "label": AI_PRESETS[game.ai_preset], **ENGINE_SETTINGS[game.ai_preset]}
     players = {
-        game.human.name.lower(): {"type": "human"},
-        game.ai.name.lower(): {"type": "engine", "preset": game.ai_preset},
+        p.name.lower(): {"type": "human"} if preset is None
+        else {"type": "engine", "preset": preset, "label": AI_PRESETS[preset], **ENGINE_SETTINGS[preset]}
+        for p, preset in game.seats.items()
     }
     weather = [{"round": 1, "weather": start.weather.value}] + [
         {"round": e["round"], "weather": e["to"]}
@@ -73,8 +74,8 @@ def game_record(game: Game) -> dict:
         "notation": NOTATION,
         "game_id": game.id,
         "created": game.created,
+        "mode": game.mode,
         "players": players,
-        "engine": engine,
         "seed": game.seed if result is not None else None,
         "rules": {"fingerprint": f"sha256:{rules_hash}", "config": config},
         "start": _start(start),
@@ -85,6 +86,9 @@ def game_record(game: Game) -> dict:
             "completed_rounds": game.state.completed_rounds,
             "weather": game.state.weather.value,
             "position": placement(game.state),
+            "technologies": {
+                p: sorted(t.value for t in techs) for p, techs in zip(("white", "black"), game.state.technologies)
+            },
         },
     }
 
@@ -96,7 +100,7 @@ def _player_name(record: dict, colour: str) -> str:
 
 def record_text(record: dict) -> str:
     result = record["result"]
-    engine = record["engine"]
+    engines = [f"{c}: {p['preset']} ({p['label']})" for c, p in record["players"].items() if p["type"] == "engine"]
     tags = [
         ("Event", "Frost & Foundry"),
         ("Notation", record["notation"]),
@@ -104,7 +108,8 @@ def record_text(record: dict) -> str:
         ("Date", record["created"][:10]),
         ("White", _player_name(record, "white")),
         ("Black", _player_name(record, "black")),
-        ("Engine", f"{engine['preset']}: {engine['label']}"),
+        ("Mode", record["mode"]),
+        ("Engine", "; ".join(engines) or "none"),
         ("Rules", record["rules"]["fingerprint"]),
         ("Position", record["start"]["position"]),
         ("Deposits", " ".join(f"{d['square']}:{d['resource']}" for d in record["start"]["deposits"])),
@@ -117,7 +122,7 @@ def record_text(record: dict) -> str:
     lines = [f'[{k} "{v}"]' for k, v in tags]
     lines += [
         "",
-        "; FFN-1: SAN moves; F@sq>dep builds a factory; F@sq:X orders piece X there.",
+        "; FFN-2: SAN moves; F@sq>dep builds a factory; F@sq:X orders piece X there; T:XX researches a technology.",
         "; +/# describe the player to move after weather and turn-start events.",
         "; [..] automatic events: ~Weather change, X@sq deployment, xF@sq factory destroyed.",
         "",

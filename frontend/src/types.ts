@@ -7,7 +7,16 @@ export type Resources = Record<Resource, number>
 export type MoveAction = { type: 'move'; from: string; to: string; promotion: PieceKind | null }
 export type BuildAction = { type: 'build'; square: string; deploy: string }
 export type ManufactureAction = { type: 'manufacture'; factory: string; piece: PieceKind }
-export type GameAction = MoveAction | BuildAction | ManufactureAction
+export type ResearchAction = { type: 'research'; tech: string }
+export type GameAction = MoveAction | BuildAction | ManufactureAction | ResearchAction
+
+export interface TechSpec {
+  id: string
+  name: string
+  category: string
+  effect: string
+  cost: Resources
+}
 
 export interface Factory {
   square: string
@@ -21,6 +30,12 @@ export interface PlayerInfo {
   income_per_turn: Resources
   factories: number
   in_check: boolean
+  captured: PieceKind[]
+  material: number
+  technologies: string[]
+  slide_range: number
+  heating: Record<WeatherName, number>
+  production_upkeep: Record<WeatherName, number>
 }
 
 export interface AiInfo {
@@ -57,6 +72,9 @@ export interface HistoryEvent {
   square?: string
   from?: WeatherName
   to?: WeatherName
+  player?: Colour
+  piece?: PieceKind
+  delta?: Resources
 }
 
 export interface HistoryEntry {
@@ -70,6 +88,7 @@ export interface HistoryEntry {
   check: boolean
   checkmate: boolean
   events: HistoryEvent[]
+  action_delta: Resources
   engine?: { preset: string; completed_depth?: number; nodes?: number; elapsed_s?: number; value?: number | null }
 }
 
@@ -84,15 +103,22 @@ export interface Config {
   king_upkeep: Record<WeatherName, number>
   factory_upkeep: Record<WeatherName, number>
   max_slide_range: Record<WeatherName, number>
+  research: TechSpec[]
   weather_transitions: Record<WeatherName, Partial<Record<WeatherName, number>>>
 }
+
+export type GameMode = 'versus' | 'local' | 'spectate'
+export type Seat = { type: 'human' } | { type: 'ai'; preset: string; label: string }
 
 export interface Snapshot {
   id: string
   seed: number | null
   revision: number
+  mode: GameMode
+  seats: Record<Colour, Seat>
+  /** The side shown at the bottom by default: the human's side against an AI, otherwise White. */
   human: Colour
-  ai: { preset: string; label: string }
+  ai: { preset: string; label: string } | null
   active: Colour
   completed_rounds: number
   weather: WeatherName
@@ -113,7 +139,9 @@ export interface Snapshot {
 }
 
 export interface NewGameOptions {
+  mode: GameMode
   human: Colour
   ai: string
+  black_ai: string
   seed: number | null
 }

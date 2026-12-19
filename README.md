@@ -86,9 +86,19 @@ Pawns, knights and kings retain their normal movement. Sliding range affects att
 
 Optional water: impassable in Clear and Snowfall, traversable in Blizzard. Sliding rays cannot cross unfrozen water; knights can jump over it but cannot land there. A non-king stranded by a thaw cannot move or attack until refrozen. To avoid unresolved king-stranding semantics, kings may not enter water tiles in this initial extension. This is a provisional simplification, not a required feature.
 
-### Technology (optional)
+### Technology
 
-Player-wide research purchased with gold as one action. Store unlocked technology identifiers, with definitions for cost, prerequisites and effects. Start with independent technologies: rook modernization (one-square diagonal steps), knight modernization (one-square orthogonal steps), and thermal efficiency (factory upkeep reduced by one, minimum one). New pieces inherit the owner's technology. Do not implement a generic scripting or effect framework.
+Research is a voluntary action paid in gold. A technology is player-wide and permanent, applies to pieces built later too, and can be researched only once. Research must leave the researcher's king safe, so it is unavailable while in check. It can give check: a newly gained step may attack the enemy king. The two categories have no prerequisites. Costs are provisional and live in `GameConfig.research_cost`; an empty mapping disables research.
+
+| Technology | Category | Cost | Effect |
+| --- | --- | ---: | --- |
+| Mechanized Rooks | Military Engineering | 40 gold | Rooks may also move or capture one square diagonally. |
+| Mobile Cavalry | Military Engineering | 35 gold | Knights may also move or capture one square orthogonally. |
+| Winter Logistics | Military Engineering | 45 gold | Sliding range +1 in Snowfall and Blizzard, never above the Clear range. |
+| Efficient Furnaces | Thermal Engineering | 30 gold | Each active factory burns 1 coal less per turn, never below 1. |
+| Royal Insulation | Thermal Engineering | 40 gold | The king burns 1 coal less per turn, never below 1. |
+
+The new steps also count as attacks. They affect check, influence over deposits and squares, and where factories may be built. Technology is a small fixed set of rule modifiers, not a generic effect framework.
 
 ### Turn lifecycle and terminal states
 
@@ -107,19 +117,20 @@ Automatic events may put either or both kings in check. Only the active player's
 
 ## Game notation and records
 
-Games are recorded in **Frost & Foundry Notation, version FFN-1**. Every token is derived on the server from the authoritative transition, never re-derived by the browser:
+Games are recorded in **Frost & Foundry Notation, version FFN-2**. Every token is derived on the server from the authoritative transition, never re-derived by the browser:
 - the state before the action, which is used for SAN disambiguation
 - the state after it
 - the weather that was actually drawn
 - the next decision state
 
-FFN-1 keeps SAN where the rules agree with chess. It is **not** SAN-compatible: there is no castling or en passant, and check markers are evaluated differently (see below).
+FFN-2 is FFN-1 plus a research token. It keeps SAN where the rules agree with chess. It is **not** SAN-compatible: there is no castling or en passant, and check markers are evaluated differently (see below).
 
 | Voluntary action | Token | Notes |
 | --- | --- | --- |
 | Move | `e4`, `Nbd2`, `R1a3`, `Qa1b2`, `exd5`, `e8=Q` | SAN piece letters, `x` for captures, file/rank/square disambiguation, `=` promotion |
 | Build a factory | `F@e3>d4` | factory on e3, pieces deploy to d4 |
 | Order a piece | `F@e3:N` | knight ordered at the factory on e3 |
+| Research | `T:MR` | the technology's initials: `MR`, `MC`, `WL`, `EF` or `RI` |
 
 **Check markers.** `+` or `#` is appended to the action token and evaluated once, at the **next decision point**: after the action, any weather change and the opponent's turn-start phase.
 - It means the player who must decide next is in check (`+`) or checkmated (`#`).
@@ -142,7 +153,7 @@ FFN-1 keeps SAN where the rules agree with chess. It is **not** SAN-compatible: 
 
 ```
 [Event "Frost & Foundry"]
-[Notation "FFN-1"]
+[Notation "FFN-2"]
 [White "Human"]
 [Black "Boreas (boreas-1s)"]
 [Position "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"]
@@ -155,10 +166,10 @@ FFN-1 keeps SAN where the rules agree with chess. It is **not** SAN-compatible: 
 *
 ```
 
-**The JSON record** (`frost-and-foundry/game-record`, version 1) holds enough structured data for a future replay:
-- game id, players and engine preset with its settings
+**The JSON record** (`frost-and-foundry/game-record`, version 2) holds enough structured data for a future replay:
+- game id, mode, and each player: a human, or an engine preset with its settings
 - the full rule configuration and a short `sha256` fingerprint of it
-- the starting position, deposit map and inventories
+- the starting position, deposit map, inventories and technologies
 - every ply: structured action, description, notation, check flags, events with their phase, and Boreas's search statistics for its own moves
 - the realized weather of each round, the final position and the result
 
@@ -225,15 +236,28 @@ Test attack versus movement semantics, blocked rays, pins, king safety, promotio
 
 ## Running the project
 
-Milestones 1–4 are implemented:
+Milestones 1–5 and 4B are implemented:
 
 - **Rules core** in `core/`: chess without castling or en passant, economy and territorial income, factories with a two-factory cap, manufacturing, weather, king heating and the automatic turn phase.
 - **Boreas engine** in `engine/`: evaluation, random and greedy baselines, and bounded expectiminimax with weather chance nodes.
 - **FastAPI game service** in `api/`.
 - **React browser game** in `frontend/`: a winter-industrial interface with riveted SVG pieces, factory smoke, animated snowfall, blizzard frost and freeze and thaw transitions. The weather effects are cosmetic and respect reduced-motion settings.
-- **Game notation and records:** FFN-1 notation and text and JSON exports, described under "Game notation and records".
+- **Game notation and records:** FFN-2 notation and text and JSON exports, described under "Game notation and records".
+- **Technology tree:** five researchable technologies (see "Technology"), with a Research tab in the browser.
+- **Three ways to play:**
+  - against Boreas (the default)
+  - two people taking turns on one device
+  - watching two engines play, with play, pause, single-step and a pace control
+- **Usability:**
+  - full-window layout with independently scrolling panels, a square board that scales, and an optional full-screen mode
+  - last-move and check highlights, and a board flip
+  - captured pieces and material balance, resource changes per turn and action, and factory status
+  - coal warnings, explanations for unavailable actions, and tooltips
+  - a dismissible quick-start guide
+- **Sound:** synthesized in the browser with Web Audio. Cues play only for actions that actually happened. Optional wind follows the weather. Mute and volume settings are remembered.
+- **Engine laboratory:** a tab with charts and tables of the measured experiments. Every figure is read live from `benchmarks/results/`, and each section links its raw files.
 
-AWS deployment is not done yet. Optional features (water, technology, procedural maps) are not implemented. Experimental results are recorded in `EXPERIMENTS.md` and `benchmarks/results/`.
+AWS deployment is not done yet. Optional features (water, procedural maps) are not implemented. Experimental results are recorded in `EXPERIMENTS.md` and `benchmarks/results/`.
 
 Verified setup and tests (Python 3.11+, Node 20+):
 

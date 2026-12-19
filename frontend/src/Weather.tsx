@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { WeatherName } from './types'
 
 // Cosmetic weather: snow on a canvas behind the board, frost creeping in from the
@@ -133,48 +133,114 @@ export function WeatherLayer({ weather }: { weather: WeatherName }) {
       <div className="chill" />
       <canvas ref={canvasRef} className="snow" />
       <div className="frost-edge" />
-      <FrostCorners />
+      <FrostBorder />
     </div>
   )
 }
 
-// Deterministic frost ferns growing from the four screen corners (shown in blizzards).
-function fern(seed: number): string {
+// Deterministic frost along all four screen edges: sprigs grow inward from the
+// border, longer towards the corners, with loose six-armed crystals among them.
+// Snowfall shows the first frost; a blizzard grows it fully.
+
+function seeded(seed: number) {
   let s = seed
-  const rand = () => {
+  return () => {
     s = (s * 16807) % 2147483647
     return s / 2147483647
   }
-  const parts: string[] = []
-  for (let b = 0; b < 7; b++) {
-    const angle = (b / 6) * (Math.PI / 2) + (rand() - 0.5) * 0.2
-    const length = 55 + rand() * 45
-    const ex = Math.cos(angle) * length
-    const ey = Math.sin(angle) * length
-    parts.push(`M0 0L${ex.toFixed(1)} ${ey.toFixed(1)}`)
-    for (let t = 0.2; t < 0.95; t += 0.13 + rand() * 0.08) {
-      const px = Math.cos(angle) * length * t
-      const py = Math.sin(angle) * length * t
-      const twig = (1 - t) * (14 + rand() * 10)
-      for (const side of [-1, 1]) {
-        const a = angle + side * (Math.PI / 3)
-        parts.push(`M${px.toFixed(1)} ${py.toFixed(1)}l${(Math.cos(a) * twig).toFixed(1)} ${(Math.sin(a) * twig).toFixed(1)}`)
+}
+
+const f = (n: number) => n.toFixed(1)
+
+/** A branch from (x, y) along `angle`, with paired side twigs, as path data (main, twigs). */
+function sprig(x: number, y: number, angle: number, length: number, rand: () => number): [string, string] {
+  const ex = x + Math.cos(angle) * length
+  const ey = y + Math.sin(angle) * length
+  let twigs = ''
+  for (let t = 0.18; t < 0.92; t += 0.14 + rand() * 0.1) {
+    const px = x + Math.cos(angle) * length * t
+    const py = y + Math.sin(angle) * length * t
+    const twig = (1 - t) * length * (0.28 + rand() * 0.16)
+    for (const side of [-1, 1]) {
+      const a = angle + side * (Math.PI / 3)
+      twigs += `M${f(px)} ${f(py)}l${f(Math.cos(a) * twig)} ${f(Math.sin(a) * twig)}`
+    }
+  }
+  return [`M${f(x)} ${f(y)}L${f(ex)} ${f(ey)}`, twigs]
+}
+
+/** A small six-armed dendrite centred on (x, y). */
+function crystal(x: number, y: number, r: number, rand: () => number): [string, string] {
+  let main = ''
+  let twigs = ''
+  const turn = rand() * Math.PI
+  for (let k = 0; k < 6; k++) {
+    const [m, t] = sprig(x, y, turn + (k * Math.PI) / 3, r, rand)
+    main += m
+    twigs += t
+  }
+  return [main, twigs]
+}
+
+function frostBorder(width: number, height: number): [string, string] {
+  const rand = seeded(7)
+  const scale = Math.min(1.15, Math.max(0.55, Math.min(width, height) / 850))
+  const reach = Math.min(width, height) * 0.3 // distance over which corner frost fades out
+  let main = ''
+  let twigs = ''
+  const add = ([m, t]: [string, string]) => {
+    main += m
+    twigs += t
+  }
+  // Each edge: start point, direction along it, and inward normal.
+  const edges: [number, number, number, number, number, number][] = [
+    [0, 0, 1, 0, 0, 1], // top
+    [width, height, -1, 0, 0, -1], // bottom
+    [0, height, 0, -1, 1, 0], // left
+    [width, 0, 0, 1, -1, 0], // right
+  ]
+  for (const [sx, sy, dx, dy, nx, ny] of edges) {
+    const length = Math.abs(dx) * width + Math.abs(dy) * height
+    const inward = Math.atan2(ny, nx)
+    for (let d = rand() * 30; d < length; d += (34 + rand() * 46) * scale) {
+      const corner = Math.max(0, 1 - Math.min(d, length - d) / reach)
+      const x = sx + dx * d - nx * 3
+      const y = sy + dy * d - ny * 3
+      const size = (16 + rand() * 26) * scale * (1 + 1.6 * corner * corner)
+      const branches = 2 + Math.floor(rand() * 3)
+      for (let b = 0; b < branches; b++) {
+        const angle = inward + (rand() - 0.5) * (Math.PI * 0.85)
+        add(sprig(x, y, angle, size * (0.6 + rand() * 0.6), rand))
+      }
+      if (rand() < 0.28) {
+        const depth = size * (1.1 + rand() * 0.9)
+        add(crystal(x + nx * depth + dx * (rand() - 0.5) * 20, y + ny * depth + dy * (rand() - 0.5) * 20, (5 + rand() * 6) * scale, rand))
       }
     }
   }
-  return parts.join('')
+  return [main, twigs]
 }
 
-const FERNS = [fern(11), fern(29), fern(47), fern(83)]
-
-function FrostCorners() {
+function FrostBorder() {
+  const [size, setSize] = useState(() => [window.innerWidth, window.innerHeight])
+  useEffect(() => {
+    let timer = 0
+    const onResize = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => setSize([window.innerWidth, window.innerHeight]), 150)
+    }
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [])
+  const [width, height] = size
+  const [main, twigs] = useMemo(() => frostBorder(width, height), [width, height])
   return (
-    <div className="frost-corners">
-      {['tl', 'tr', 'bl', 'br'].map((corner, i) => (
-        <svg key={corner} className={`frost-fern fern-${corner}`} viewBox="0 0 110 110">
-          <path d={FERNS[i]} />
-        </svg>
-      ))}
-    </div>
+    <svg className="frost-border" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
+      <path className="frost-main" d={main} />
+      <path className="frost-twigs" d={twigs} />
+    </svg>
   )
 }

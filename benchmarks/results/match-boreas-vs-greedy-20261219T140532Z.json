@@ -1,0 +1,478 @@
+{
+ "experiment": "match",
+ "metadata": {
+  "timestamp_utc": "2026-12-19T14:05:32+00:00",
+  "git_revision": "d510f2abf0befe184367ae1804a1af9f190cc901",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "agents": [
+  "boreas",
+  "greedy"
+ ],
+ "pairs": 2,
+ "seeds": [
+  0,
+  1
+ ],
+ "rng": {
+  "weather": "Random(seed)",
+  "agents": "white 2*seed, black 2*seed+1"
+ },
+ "game_config": {
+  "round_limit": 30,
+  "initial_stock": [
+   50,
+   30,
+   30
+  ],
+  "passive_income": [
+   5,
+   2,
+   2
+  ],
+  "deposit_yield": {
+   "GOLD": 3,
+   "IRON": 3,
+   "COAL": 4
+  },
+  "capture_reward": {
+   "PAWN": [
+    1,
+    0,
+    0
+   ],
+   "KNIGHT": [
+    3,
+    0,
+    0
+   ],
+   "BISHOP": [
+    3,
+    0,
+    0
+   ],
+   "ROOK": [
+    5,
+    0,
+    0
+   ],
+   "QUEEN": [
+    9,
+    0,
+    0
+   ]
+  },
+  "factory_cost": [
+   25,
+   0,
+   0
+  ],
+  "max_factories_per_player": 2,
+  "production": {
+   "PAWN": {
+    "cost": [
+     0,
+     5,
+     0
+    ],
+    "ticks": 1
+   },
+   "KNIGHT": {
+    "cost": [
+     0,
+     15,
+     0
+    ],
+    "ticks": 2
+   },
+   "BISHOP": {
+    "cost": [
+     0,
+     15,
+     0
+    ],
+    "ticks": 2
+   },
+   "ROOK": {
+    "cost": [
+     0,
+     25,
+     0
+    ],
+    "ticks": 3
+   },
+   "QUEEN": {
+    "cost": [
+     0,
+     45,
+     0
+    ],
+    "ticks": 5
+   }
+  },
+  "max_slide_range": {
+   "CLEAR": 7,
+   "SNOWFALL": 4,
+   "BLIZZARD": 2
+  },
+  "king_upkeep": {
+   "CLEAR": 1,
+   "SNOWFALL": 2,
+   "BLIZZARD": 3
+  },
+  "factory_upkeep": {
+   "CLEAR": 1,
+   "SNOWFALL": 2,
+   "BLIZZARD": 3
+  },
+  "research_cost": {
+   "MECHANIZED_ROOKS": [
+    40,
+    0,
+    0
+   ],
+   "MOBILE_CAVALRY": [
+    35,
+    0,
+    0
+   ],
+   "EFFICIENT_FURNACES": [
+    30,
+    0,
+    0
+   ],
+   "WINTER_LOGISTICS": [
+    45,
+    0,
+    0
+   ],
+   "ROYAL_INSULATION": [
+    40,
+    0,
+    0
+   ]
+  },
+  "weather_transitions": {
+   "CLEAR": {
+    "CLEAR": 0.75,
+    "SNOWFALL": 0.25,
+    "BLIZZARD": 0.0
+   },
+   "SNOWFALL": {
+    "CLEAR": 0.2,
+    "SNOWFALL": 0.55,
+    "BLIZZARD": 0.25
+   },
+   "BLIZZARD": {
+    "CLEAR": 0.0,
+    "SNOWFALL": 0.35,
+    "BLIZZARD": 0.65
+   }
+  }
+ },
+ "search_config": {
+  "time_budget_s": null,
+  "max_nodes": 400,
+  "max_depth": 6,
+  "selective": true,
+  "root_width": 12,
+  "inner_width": 6,
+  "build_sites": 2,
+  "deploy_variants": 2,
+  "weather_model": "stochastic",
+  "weights": {
+   "win": 100000.0,
+   "material": 1.0,
+   "king_zone_pressure": 0.12,
+   "in_check": 0.5,
+   "gold": 0.12,
+   "iron": 0.12,
+   "coal": 0.2,
+   "factory": 1.2,
+   "production": 0.8,
+   "production_discount": 0.85,
+   "deposit_control": 0.25,
+   "heating_risk": 40.0,
+   "technology": 1.0
+  }
+ },
+ "elapsed_s": 44.29671623399918,
+ "summary": {
+  "0:boreas": {
+   "wins": 4,
+   "losses": 0,
+   "draws": 0,
+   "latency_mean_s": 0.3357066912397154,
+   "depth_mean": 2.2083333333333335
+  },
+  "1:greedy": {
+   "wins": 0,
+   "losses": 4,
+   "draws": 0,
+   "latency_mean_s": 0.06131196557103831,
+   "depth_mean": null
+  },
+  "reasons": {
+   "CHECKMATE": 4
+  },
+  "games": 4
+ },
+ "games": [
+  {
+   "seed": 0,
+   "white": "boreas",
+   "black": "greedy",
+   "winner_colour": "WHITE",
+   "winner_agent": "boreas",
+   "reason": "CHECKMATE",
+   "plies": 55,
+   "completed_rounds": 27,
+   "weather_decision_states": {
+    "CLEAR": 1,
+    "SNOWFALL": 26,
+    "BLIZZARD": 28
+   },
+   "players": {
+    "WHITE": {
+     "agent": "boreas",
+     "decisions": 28,
+     "latency_mean_s": 0.3634195327852337,
+     "latency_max_s": 0.49625342799845384,
+     "depth_mean": 2.5,
+     "depth_min": 1,
+     "nodes_mean": 386.14285714285717,
+     "fallbacks": 0,
+     "actions": {
+      "BuildFactory": 2,
+      "Manufacture": 7,
+      "Move": 17,
+      "Research": 2
+     },
+     "research": [
+      {
+       "round": 9,
+       "tech": "mechanized_rooks"
+      },
+      {
+       "round": 24,
+       "tech": "winter_logistics"
+      }
+     ]
+    },
+    "BLACK": {
+     "agent": "greedy",
+     "decisions": 27,
+     "latency_mean_s": 0.0941532020375167,
+     "latency_max_s": 0.22767631900205743,
+     "depth_mean": null,
+     "depth_min": null,
+     "nodes_mean": null,
+     "fallbacks": 0,
+     "actions": {
+      "Move": 17,
+      "BuildFactory": 5,
+      "Manufacture": 5
+     },
+     "research": []
+    }
+   }
+  },
+  {
+   "seed": 0,
+   "white": "greedy",
+   "black": "boreas",
+   "winner_colour": "BLACK",
+   "winner_agent": "boreas",
+   "reason": "CHECKMATE",
+   "plies": 52,
+   "completed_rounds": 26,
+   "weather_decision_states": {
+    "CLEAR": 1,
+    "SNOWFALL": 23,
+    "BLIZZARD": 28
+   },
+   "players": {
+    "WHITE": {
+     "agent": "greedy",
+     "decisions": 26,
+     "latency_mean_s": 0.04197910007636752,
+     "latency_max_s": 0.17921566400036681,
+     "depth_mean": null,
+     "depth_min": null,
+     "nodes_mean": null,
+     "fallbacks": 0,
+     "actions": {
+      "Move": 15,
+      "BuildFactory": 2,
+      "Manufacture": 6,
+      "Research": 3
+     },
+     "research": [
+      {
+       "round": 16,
+       "tech": "efficient_furnaces"
+      },
+      {
+       "round": 18,
+       "tech": "mobile_cavalry"
+      },
+      {
+       "round": 19,
+       "tech": "royal_insulation"
+      }
+     ]
+    },
+    "BLACK": {
+     "agent": "boreas",
+     "decisions": 26,
+     "latency_mean_s": 0.34508640972993676,
+     "latency_max_s": 0.921844388001773,
+     "depth_mean": 2,
+     "depth_min": 2,
+     "nodes_mean": 400,
+     "fallbacks": 0,
+     "actions": {
+      "BuildFactory": 3,
+      "Manufacture": 6,
+      "Move": 17
+     },
+     "research": []
+    }
+   }
+  },
+  {
+   "seed": 1,
+   "white": "boreas",
+   "black": "greedy",
+   "winner_colour": "WHITE",
+   "winner_agent": "boreas",
+   "reason": "CHECKMATE",
+   "plies": 53,
+   "completed_rounds": 26,
+   "weather_decision_states": {
+    "CLEAR": 9,
+    "SNOWFALL": 34,
+    "BLIZZARD": 10
+   },
+   "players": {
+    "WHITE": {
+     "agent": "boreas",
+     "decisions": 27,
+     "latency_mean_s": 0.32703626744424347,
+     "latency_max_s": 0.5261318159973598,
+     "depth_mean": 2.3333333333333335,
+     "depth_min": 1,
+     "nodes_mean": 385.6296296296296,
+     "fallbacks": 0,
+     "actions": {
+      "BuildFactory": 4,
+      "Manufacture": 5,
+      "Move": 17,
+      "Research": 1
+     },
+     "research": [
+      {
+       "round": 23,
+       "tech": "mobile_cavalry"
+      }
+     ]
+    },
+    "BLACK": {
+     "agent": "greedy",
+     "decisions": 26,
+     "latency_mean_s": 0.07303167526949367,
+     "latency_max_s": 0.2929140729975188,
+     "depth_mean": null,
+     "depth_min": null,
+     "nodes_mean": null,
+     "fallbacks": 0,
+     "actions": {
+      "Move": 14,
+      "BuildFactory": 3,
+      "Manufacture": 6,
+      "Research": 3
+     },
+     "research": [
+      {
+       "round": 18,
+       "tech": "efficient_furnaces"
+      },
+      {
+       "round": 23,
+       "tech": "mobile_cavalry"
+      },
+      {
+       "round": 26,
+       "tech": "royal_insulation"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "seed": 1,
+   "white": "greedy",
+   "black": "boreas",
+   "winner_colour": "BLACK",
+   "winner_agent": "boreas",
+   "reason": "CHECKMATE",
+   "plies": 60,
+   "completed_rounds": 30,
+   "weather_decision_states": {
+    "CLEAR": 16,
+    "SNOWFALL": 34,
+    "BLIZZARD": 10
+   },
+   "players": {
+    "WHITE": {
+     "agent": "greedy",
+     "decisions": 30,
+     "latency_mean_s": 0.03608388490077535,
+     "latency_max_s": 0.08051426200108835,
+     "depth_mean": null,
+     "depth_min": null,
+     "nodes_mean": null,
+     "fallbacks": 0,
+     "actions": {
+      "Move": 19,
+      "BuildFactory": 2,
+      "Manufacture": 8,
+      "Research": 1
+     },
+     "research": [
+      {
+       "round": 18,
+       "tech": "efficient_furnaces"
+      }
+     ]
+    },
+    "BLACK": {
+     "agent": "boreas",
+     "decisions": 30,
+     "latency_mean_s": 0.3072845549994478,
+     "latency_max_s": 0.6626132730016252,
+     "depth_mean": 2,
+     "depth_min": 1,
+     "nodes_mean": 387.46666666666664,
+     "fallbacks": 0,
+     "actions": {
+      "BuildFactory": 3,
+      "Manufacture": 7,
+      "Move": 19,
+      "Research": 1
+     },
+     "research": [
+      {
+       "round": 30,
+       "tech": "mechanized_rooks"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

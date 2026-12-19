@@ -19,7 +19,7 @@ from core.board import (
     parse_square,
     square_name,
 )
-from core.config import GameConfig, Weather
+from core.config import GameConfig, Technology, Weather
 
 
 class TerminalReason(Enum):
@@ -65,7 +65,12 @@ class Manufacture:
     kind: PieceType
 
 
-Action = Move | BuildFactory | Manufacture
+@dataclass(frozen=True, slots=True)
+class Research:
+    tech: Technology
+
+
+Action = Move | BuildFactory | Manufacture | Research
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,6 +98,12 @@ class GameState:
     completed_rounds: int
     factories: tuple[Factory, ...] = ()  # sorted by square (stable processing order)
     result: GameResult | None = None
+    # Researched technologies, indexed by Player.value; they apply to every
+    # current and future piece and factory of that player.
+    technologies: tuple[frozenset[Technology], frozenset[Technology]] = (frozenset(), frozenset())
+
+    def has_tech(self, player: Player, tech: Technology) -> bool:
+        return tech in self.technologies[player.value]
 
     def piece_at(self, sq: Square) -> Piece | None:
         return self.board[sq]

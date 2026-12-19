@@ -38,7 +38,8 @@ def session(game):
 def test_create_game_snapshot_contents_and_no_rng_leak():
     g = new_game()
     assert g["human"] == "white" and g["active"] == "white" and g["awaiting"] == "human"
-    assert len(g["legal_actions"]) == 78 and g["revision"] == 0
+    # 20 moves, 58 factory builds and one research action per technology.
+    assert len(g["legal_actions"]) == 78 + len(g["config"]["research"]) and g["revision"] == 0
     assert g["players"]["white"]["inventory"] == {"gold": 55, "iron": 35, "coal": 35}
     assert g["config"]["max_factories_per_player"] == 2 and len(g["deposits"]) == 6
     assert {f["weather"] for f in g["forecast"]} == {"clear", "snowfall"}
@@ -163,7 +164,7 @@ def test_history_reports_production_pause_from_actual_state():
         inventories=((50, 30, 0), (50, 30, 30)),
         factories=(Factory(parse_square("e3"), Player.WHITE, parse_square("e4"), ProductionOrder(PieceType.KNIGHT, 1)),),
     )
-    game.human = Player.BLACK
+    game.seats = {Player.WHITE: "greedy", Player.BLACK: None}  # the human plays Black
     g = client.get(f"/api/games/{g['id']}").json()
     g = act(g, {"type": "move", "from": "h8", "to": "g8"}).json()
     paused = [e for e in g["history"][-1]["events"] if e["type"] == "production_paused"]

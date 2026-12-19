@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './api'
 import { PieceIcon } from './pieces'
+import { Tip } from './Tip'
+import { actingColour, coalOutlook, engineName, other, seatName } from './derive'
 import type {
   Colour,
+  Factory,
   GameAction,
+  HistoryEntry,
   ManufactureAction,
   MoveAction,
+  ResearchAction,
+  GameMode,
   NewGameOptions,
   PieceKind,
   Resource,
+  Resources,
   Snapshot,
   WeatherName,
 } from './types'
@@ -32,6 +39,10 @@ export function WeatherBand({ s, change }: { s: Snapshot; change: WeatherChange 
   const was = (now: number, before: number) =>
     change && now !== before ? <span className="was"> (was {before})</span> : null
   const from = change?.from ?? s.weather
+  const me = s.players[actingColour(s)]
+  // Your own value when a technology changes it.
+  const yours = (mine: number, base: number) =>
+    mine !== base ? <span className="yours"> (yours {mine})</span> : null
   const tone = change ? (SEVERITY[change.to] > SEVERITY[change.from] ? 'freeze' : 'thaw') : ''
   return (
     <section className={`weather-band weather-${s.weather} ${change ? `changed ${tone}` : ''}`} aria-label="Weather">
@@ -39,18 +50,23 @@ export function WeatherBand({ s, change }: { s: Snapshot; change: WeatherChange 
         {change ? `${changeTitle(change.from, change.to)}.` : ''}
       </p>
       <div className="weather-now">
-        <span className="weather-name">{WEATHER_LABEL[s.weather]}</span>
+        <Tip text="Weather is drawn once per round, after Black moves, from the forecast odds. It is the same for both sides and changes how far long-range pieces move and how much coal everything burns.">
+          <span className="weather-name">{WEATHER_LABEL[s.weather]}</span>
+        </Tip>
         <ul className="weather-effects">
           <li>
             Rooks, bishops and queens reach <b>{s.max_slide_range}</b> {s.max_slide_range === 1 ? 'square' : 'squares'}
             {was(s.max_slide_range, c.max_slide_range[from])}
+            {yours(me.slide_range, s.max_slide_range)}
           </li>
           <li>
             King heating <b>{c.king_upkeep[s.weather]}</b> coal{was(c.king_upkeep[s.weather], c.king_upkeep[from])}
+            {yours(me.heating[s.weather], c.king_upkeep[s.weather])}
           </li>
           <li>
             Production <b>{c.factory_upkeep[s.weather]}</b> coal per factory turn
             {was(c.factory_upkeep[s.weather], c.factory_upkeep[from])}
+            {yours(me.production_upkeep[s.weather], c.factory_upkeep[s.weather])}
           </li>
         </ul>
       </div>
@@ -61,7 +77,10 @@ export function WeatherBand({ s, change }: { s: Snapshot; change: WeatherChange 
           </strong>
         )}
         <span className="forecast-label">
-          Forecast for round {s.completed_rounds + 2}
+          <Tip text="The chance of each weather next round. Only these odds are known; the actual draw happens at the round boundary.">
+            Forecast
+          </Tip>{' '}
+          for round {s.completed_rounds + 2}
           {s.forecast_after_this_turn ? ', drawn after this move' : ', drawn after Black moves'}
         </span>
         <div className="forecast-bar">
@@ -81,20 +100,55 @@ export function WeatherBand({ s, change }: { s: Snapshot; change: WeatherChange 
   )
 }
 
+const RESOURCE_TIP: Record<Resource, string> = {
+  gold: 'Gold pays for factories and research. It comes in every turn, from gold deposits you control and from captures.',
+  iron: 'Iron pays for manufacturing new pieces. It comes in every turn and from iron deposits you control.',
+  coal: 'Coal heats your king at each of your turn starts and runs production. A king that cannot be heated freezes and loses.',
+}
+
+function Delta({ delta }: { delta: Resources }) {
+  const changed = RESOURCES.filter((r) => delta[r] !== 0)
+  if (!changed.length) return <span className="delta-none">no change</span>
+  return (
+    <>
+      {changed.map((r) => (
+        <span key={r} className={delta[r] > 0 ? 'gain' : 'spend'}>
+          {delta[r] > 0 ? '+' : '−'}
+          {Math.abs(delta[r])} {r}
+        </span>
+      ))}
+    </>
+  )
+}
+
+/** The side's latest action and the turn-start phase before it, from recorded plies. */
+function lastChanges(s: Snapshot, colour: Colour): { action?: HistoryEntry; start?: Resources } {
+  const action = s.history.findLast((h) => h.player === colour)
+  const opponentPly = s.history.findLast((h) => h.player !== colour)
+  if (!opponentPly) return { action }
+  const event = opponentPly.events.find((e) => e.type === 'resources' && e.player === colour)
+  return { action, start: event?.delta ?? { gold: 0, iron: 0, coal: 0 } }
+}
+
+function factoryStatus(f: Factory): string {
+  if (!f.order) return 'idle'
+  if (f.order.remaining === 0) return `${f.order.piece} ready, waiting for ${f.deploy} to clear`
+  return `${f.order.piece}, ${f.order.total - f.order.remaining} of ${f.order.total} turns done`
+}
+
 export function Ledger({ s, colour }: { s: Snapshot; colour: Colour }) {
   const p = s.players[colour]
+  const other: Colour = colour === 'white' ? 'black' : 'white'
   const c = s.config
-  const isHuman = colour === s.human
-  const coal = p.inventory.coal
-  const nextWeathers = new Set<WeatherName>([s.weather, ...s.forecast.map((f) => f.weather)])
-  const worstHeating = Math.max(...[...nextWeathers].map((w) => c.king_upkeep[w]))
-  const shortfall = coal + p.income_per_turn.coal < worstHeating
-  const low = !shortfall && coal < 3 * Math.max(...Object.values(c.king_upkeep))
+  const factories = s.factories.filter((f) => f.owner === colour)
+  const { worstHeating, freeze: freezeRisk, pause: pauseRisk, low } = coalOutlook(s, colour)
+  const advantage = p.material - s.players[other].material
+  const { action, start } = lastChanges(s, colour)
   return (
     <section className={`ledger ledger-${colour} ${s.active === colour && !s.result ? 'ledger-active' : ''}`}>
       <header>
         <span className={`swatch swatch-${colour}`} aria-hidden />
-        <h2>{isHuman ? 'You' : 'Boreas'}</h2>
+        <h2>{seatName(s, colour)}</h2>
         <span className="ledger-colour">{cap(colour)}</span>
         {p.in_check && <span className="badge badge-danger">In check</span>}
       </header>
@@ -103,8 +157,10 @@ export function Ledger({ s, colour }: { s: Snapshot; colour: Colour }) {
           {RESOURCES.map((r) => (
             <tr key={r} className={`res-${r}`}>
               <th scope="row">
-                <span className={`res-dot res-dot-${r}`} aria-hidden />
-                {cap(r)}
+                <Tip text={RESOURCE_TIP[r]}>
+                  <span className={`res-dot res-dot-${r}`} aria-hidden />
+                  {cap(r)}
+                </Tip>
               </th>
               <td className="num">{p.inventory[r]}</td>
               <td className="num income">+{p.income_per_turn[r]}/turn</td>
@@ -112,26 +168,111 @@ export function Ledger({ s, colour }: { s: Snapshot; colour: Colour }) {
           ))}
         </tbody>
       </table>
-      <p className="ledger-meta">
-        <span>
+      {(action || start) && (
+        <div className="changes">
+          {start && (
+            <p>
+              <Tip text="Collected and paid automatically at this side's last turn start: income, then king heating, then production.">
+                Turn start
+              </Tip>{' '}
+              <Delta delta={start} />
+            </p>
+          )}
+          {action && (
+            <p>
+              <span className="changes-what">{action.description}</span> <Delta delta={action.action_delta} />
+            </p>
+          )}
+        </div>
+      )}
+      <div className="spoils">
+        <Tip text="Enemy pieces this side has captured. Each capture paid gold.">Captured</Tip>
+        <span className="captured">
+          {p.captured.length === 0
+            ? 'none'
+            : p.captured.map((k, i) => <PieceIcon key={i} kind={k} owner={other} className="mini-piece" />)}
+        </span>
+      </div>
+      <p className="material">
+        <Tip text="Value of this side's pieces now on the board: pawn 1, knight and bishop 3, rook 5, queen 9. Manufacturing adds material, so this can differ from what was captured.">
+          Material on board
+        </Tip>{' '}
+        <b>{p.material}</b>
+        {advantage !== 0 && <span className={advantage > 0 ? 'ahead' : 'behind'}>{advantage > 0 ? `+${advantage}` : `−${-advantage}`}</span>}
+      </p>
+      <div className="factory-list">
+        <Tip text="Factories turn iron into new pieces over several turns. Each producing factory burns coal every turn; finished pieces appear on its deployment square.">
           Factories {p.factories}
           {c.max_factories_per_player !== null && ` of ${c.max_factories_per_player}`}
-        </span>
-        <span>
-          Heating {c.king_upkeep[s.weather]} coal now, up to {worstHeating} next round
-        </span>
+        </Tip>
+        {factories.length > 0 && (
+          <ul>
+            {factories.map((f) => (
+              <li key={f.square}>
+                <b>{f.square}</b> to {f.deploy}: {factoryStatus(f)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {p.technologies.length > 0 && (
+        <div className="tech-chips">
+          {s.config.research
+            .filter((t) => p.technologies.includes(t.id))
+            .map((t) => (
+              <Tip key={t.id} text={t.effect} className="tech-chip">
+                {t.name}
+              </Tip>
+            ))}
+        </div>
+      )}
+      <p className="ledger-meta">
+        <Tip text="Coal burned at this side's turn start to keep the king warm. Worse weather costs more.">
+          Heating {p.heating[s.weather]} coal now, up to {worstHeating} next round
+        </Tip>
       </p>
-      {shortfall && (
-        <p className="warning warning-danger">
+      {freezeRisk && (
+        <p className="warning warning-danger" role="alert">
           Coal is short: if the weather worsens, this king cannot be heated next turn and freezes.
         </p>
       )}
+      {pauseRisk && <p className="warning">Coal may not cover production next turn: factories would pause.</p>}
       {low && <p className="warning">Coal reserves are low for a long winter.</p>}
     </section>
   )
 }
 
-export type Mode = 'move' | 'build' | 'manufacture'
+const GUIDE_STEPS = [
+  ['One action per turn', 'Move a piece, build a factory or order a piece at one of your factories. Each uses your whole turn.'],
+  ['Captures and territory pay', 'Captures pay gold. Each deposit pays its resource every turn to the side with more pieces bearing on it.'],
+  ['Factories make pieces', 'A factory turns iron into a new piece over a few turns, burning coal as it works. The piece appears on its deployment square.'],
+  ['Weather bites', 'Snowfall and blizzards shorten rook, bishop and queen moves and raise coal costs. The forecast shows the odds for the next round.'],
+  ['Two ways to lose', 'Checkmate, or a king you cannot heat: with too little coal at your turn start, your king freezes.'],
+]
+
+export function QuickStart({ onClose }: { onClose: () => void }) {
+  return (
+    <section className="quick-start" aria-label="Quick start">
+      <header>
+        <h2>Quick start</h2>
+        <button type="button" onClick={onClose}>
+          Got it
+        </button>
+      </header>
+      <ol>
+        {GUIDE_STEPS.map(([title, text]) => (
+          <li key={title}>
+            <b>{title}.</b> {text}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+export type Mode = 'move' | 'build' | 'manufacture' | 'research'
+
+const MODE_LABEL: Record<Mode, string> = { move: 'Move', build: 'Build factory', manufacture: 'Manufacture', research: 'Research' }
 
 export function ActionPanel({
   s,
@@ -141,6 +282,7 @@ export function ActionPanel({
   promotion,
   onPromote,
   onManufacture,
+  onResearch,
   onSelectFactory,
   pending,
   aiThinking,
@@ -152,6 +294,7 @@ export function ActionPanel({
   promotion: MoveAction[] | null
   onPromote: (a: MoveAction) => void
   onManufacture: (a: ManufactureAction) => void
+  onResearch: (a: ResearchAction) => void
   onSelectFactory: (square: string) => void
   pending: boolean
   aiThinking: boolean
@@ -160,16 +303,19 @@ export function ActionPanel({
   const legal = s.legal_actions
   const builds = legal.filter((a) => a.type === 'build')
   const orders = legal.filter((a): a is ManufactureAction => a.type === 'manufacture')
-  const me = s.players[s.human]
-  const myFactories = s.factories.filter((f) => f.owner === s.human)
+  const acting = actingColour(s)
+  const me = s.players[acting]
+  const myFactories = s.factories.filter((f) => f.owner === acting)
   const yourTurn = s.awaiting === 'human'
+  const who = s.mode === 'local' ? `${cap(acting)} to move` : 'Your turn'
 
   let status: string
   if (s.result) status = 'Game over. Start a new game to play again.'
-  else if (aiThinking) status = 'Boreas is thinking…'
-  else if (pending) status = 'Sending your action…'
-  else if (yourTurn) status = me.in_check ? 'Your turn. You are in check: only moves that end the check are allowed.' : 'Your turn: take one action.'
-  else status = "Boreas's turn."
+  else if (aiThinking) status = `${seatName(s, s.active)} is thinking…`
+  else if (pending) status = 'Sending the action…'
+  else if (yourTurn)
+    status = me.in_check ? `${who}. In check: only moves that end the check are allowed.` : `${who}: take one action.`
+  else status = `${seatName(s, s.active)}'s turn.`
 
   return (
     <section className="actions" aria-label="Your action">
@@ -179,7 +325,7 @@ export function ActionPanel({
       {!s.result && (
       <>
       <div className="mode-tabs" role="tablist">
-        {(['move', 'build', 'manufacture'] as Mode[]).map((m) => (
+        {(['move', 'build', 'manufacture', 'research'] as Mode[]).map((m) => (
           <button
             key={m}
             role="tab"
@@ -188,7 +334,7 @@ export function ActionPanel({
             onClick={() => setMode(m)}
             type="button"
           >
-            {m === 'move' ? 'Move' : m === 'build' ? 'Build factory' : 'Manufacture'}
+            {MODE_LABEL[m]}
           </button>
         ))}
       </div>
@@ -201,7 +347,7 @@ export function ActionPanel({
               <div className="promotion">
                 {promotion.map((a) => (
                   <button key={a.promotion} type="button" onClick={() => onPromote(a)} disabled={pending}>
-                    <PieceIcon kind={a.promotion as PieceKind} owner={s.human} />
+                    <PieceIcon kind={a.promotion as PieceKind} owner={acting} />
                     {cap(a.promotion as string)}
                   </button>
                 ))}
@@ -217,7 +363,7 @@ export function ActionPanel({
         <div className="mode-body">
           <p>
             A factory costs {c.factory_cost.gold} gold. Build on an empty square where you have more influence than
-            Boreas, then choose the adjacent square where its pieces will appear.
+            your opponent, then choose the adjacent square where its pieces will appear.
           </p>
           {yourTurn && builds.length === 0 && <p className="hint">{buildBlocker(s)}</p>}
           {yourTurn && builds.length > 0 && (
@@ -247,17 +393,33 @@ export function ActionPanel({
                     {(Object.entries(c.production) as [PieceKind, { cost: Record<Resource, number>; ticks: number }][]).map(
                       ([piece, spec]) => {
                         const action = orders.find((o) => o.factory === f.square && o.piece === piece)
+                        const short = RESOURCES.filter((r) => spec.cost[r] > me.inventory[r])
+                        const reason = action
+                          ? null
+                          : me.in_check
+                            ? 'Not while in check'
+                            : short.length
+                              ? `Needs ${short.map((r) => `${spec.cost[r]} ${r}`).join(', ')}`
+                              : 'Not from this factory'
                         return (
                           <tr key={piece}>
                             <td>
-                              <PieceIcon kind={piece} owner={s.human} /> {cap(piece)}
+                              <PieceIcon kind={piece} owner={acting} /> {cap(piece)}
                             </td>
-                            <td className="num">{spec.cost.iron} iron</td>
+                            <td className="num">
+                              {RESOURCES.filter((r) => spec.cost[r] > 0)
+                                .map((r) => `${spec.cost[r]} ${r}`)
+                                .join(', ')}
+                            </td>
                             <td className="num">{spec.ticks} turn{spec.ticks > 1 ? 's' : ''}</td>
                             <td>
-                              <button type="button" disabled={!action || pending} onClick={() => action && onManufacture(action)}>
-                                Order
-                              </button>
+                              {reason ? (
+                                <span className="unavailable">{reason}</span>
+                              ) : (
+                                <button type="button" disabled={pending} onClick={() => action && onManufacture(action)}>
+                                  Order
+                                </button>
+                              )}
                             </td>
                           </tr>
                         )
@@ -269,34 +431,118 @@ export function ActionPanel({
             </div>
           ))}
           <p className="hint">
-            Each production turn costs {c.factory_upkeep[s.weather]} coal in {WEATHER_LABEL[s.weather].toLowerCase()}; without
+            Each production turn costs {me.production_upkeep[s.weather]} coal in {WEATHER_LABEL[s.weather].toLowerCase()}; without
             coal, production pauses. Pawns cannot be ordered at factories that deploy onto a back rank.
           </p>
         </div>
       )}
+
+      {mode === 'research' && <ResearchPanel s={s} yourTurn={yourTurn} pending={pending} onResearch={onResearch} />}
       </>
       )}
     </section>
   )
 }
 
+function ResearchPanel({
+  s,
+  yourTurn,
+  pending,
+  onResearch,
+}: {
+  s: Snapshot
+  yourTurn: boolean
+  pending: boolean
+  onResearch: (a: ResearchAction) => void
+}) {
+  const me = s.players[actingColour(s)]
+  const rival = other(actingColour(s))
+  const categories = [...new Set(s.config.research.map((t) => t.category))]
+  return (
+    <div className="mode-body research">
+      {categories.map((category) => (
+        <section key={category} className="tech-category">
+          <h3>{category}</h3>
+          <ul className="tech-list">
+            {s.config.research
+              .filter((t) => t.category === category)
+              .map((t) => {
+                const owned = me.technologies.includes(t.id)
+                const action = s.legal_actions.find((a): a is ResearchAction => a.type === 'research' && a.tech === t.id)
+                const short = RESOURCES.filter((r) => t.cost[r] > me.inventory[r])
+                const reason = owned
+                  ? null
+                  : !yourTurn
+                    ? null
+                    : action
+                      ? null
+                      : me.in_check
+                        ? 'Not while in check'
+                        : short.length
+                          ? `Needs ${short.map((r) => `${t.cost[r]} ${r}`).join(', ')}`
+                          : 'Not available'
+                return (
+                  <li key={t.id} className={`tech ${owned ? 'tech-owned' : ''}`}>
+                    <div className="tech-head">
+                      <b>{t.name}</b>
+                      <span className="tech-cost">
+                        {RESOURCES.filter((r) => t.cost[r] > 0)
+                          .map((r) => `${t.cost[r]} ${r}`)
+                          .join(', ')}
+                      </span>
+                    </div>
+                    <p>{t.effect}</p>
+                    <div className="tech-foot">
+                      {owned ? (
+                        <span className="tech-status">Unlocked</span>
+                      ) : reason ? (
+                        <span className="unavailable">{reason}</span>
+                      ) : (
+                        <button type="button" disabled={!action || pending} onClick={() => action && onResearch(action)}>
+                          Research
+                        </button>
+                      )}
+                      {s.players[rival].technologies.includes(t.id) && (
+                        <span className="tech-rival">{seatName(s, rival)} has it</span>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+          </ul>
+        </section>
+      ))}
+      <p className="hint">
+        Research uses your whole turn and lasts for the rest of the game. It applies to every piece and factory you
+        have now or get later. A technology can be researched once.
+      </p>
+    </div>
+  )
+}
+
 function buildBlocker(s: Snapshot): string {
   const c = s.config
-  const me = s.players[s.human]
+  const me = s.players[actingColour(s)]
   if (me.in_check) return 'You cannot build while in check.'
   if (c.max_factories_per_player !== null && me.factories >= c.max_factories_per_player)
     return `You already have ${me.factories} factories, the most allowed.`
   if (me.inventory.gold < c.factory_cost.gold) return `You need ${c.factory_cost.gold} gold.`
-  return 'No empty square where you have more influence than Boreas.'
+  return 'No empty square where you have more influence than your opponent.'
 }
 
 export function BoreasReadout({ s }: { s: Snapshot }) {
   const ai = s.last_ai
-  if (!ai) return <section className="readout"><h2>Boreas</h2><p>{s.ai.label}. No move yet.</p></section>
+  if (!s.ai) return null
+  if (!ai) return <section className="readout"><h2>{engineName(s.ai.preset)}</h2><p>{s.ai.label}. No move yet.</p></section>
   const value = ai.value
+  const name = engineName(ai.agent)
+  const seat = s.seats[ai.player]
   return (
-    <section className="readout" aria-label="Boreas's last decision">
-      <h2>Boreas</h2>
+    <section className="readout" aria-label="The engine's last decision">
+      <h2>
+        {name}
+        {s.mode === 'spectate' && <span className="ledger-colour"> {cap(ai.player)}</span>}
+      </h2>
       <p className="readout-move">{ai.description}</p>
       <dl>
         {ai.completed_depth !== undefined && (
@@ -315,9 +561,9 @@ export function BoreasReadout({ s }: { s: Snapshot }) {
             <dd>
               {Math.abs(value) >= 50000
                 ? value > 0
-                  ? 'Boreas sees a winning line (selective search, not a proof)'
-                  : 'Boreas sees a losing line (selective search, not a proof)'
-                : `${value > 0 ? '+' : ''}${value.toFixed(2)} from Boreas's side (heuristic, about pawn units)`}
+                  ? `${name} sees a winning line (selective search, not a proof)`
+                  : `${name} sees a losing line (selective search, not a proof)`
+                : `${value > 0 ? '+' : ''}${value.toFixed(2)} from ${name}'s side (heuristic, about pawn units)`}
             </dd>
           </>
         )}
@@ -328,7 +574,7 @@ export function BoreasReadout({ s }: { s: Snapshot }) {
           </>
         )}
       </dl>
-      <p className="readout-foot">{s.ai.label}</p>
+      <p className="readout-foot">{seat.type === 'ai' ? seat.label : ''}</p>
     </section>
   )
 }
@@ -410,7 +656,7 @@ export function History({ s }: { s: Snapshot }) {
                 {h.notation}
               </span>
               <span className="ply-desc">
-                {h.actor === 'human' ? 'You' : 'Boreas'}: {h.description}
+                {seatName(s, h.player)}: {h.description}
               </span>
               {h.events
                 .filter((e) => SHOWN.has(e.type) || (e.type === 'weather' && e.token))
@@ -468,15 +714,17 @@ function resultText(s: Snapshot): string {
 export function ResultBanner({ s, onNewGame }: { s: Snapshot; onNewGame: () => void }) {
   if (!s.result) return null
   const { winner, reason } = s.result
-  const headline = winner === null ? 'Draw' : winner === s.human ? 'You win' : 'Boreas wins'
-  const detail =
-    winner === null
-      ? REASON[reason]
-      : reason === 'king_frozen'
-        ? `${winner === s.human ? "Boreas's" : 'Your'} ${REASON[reason].replace('the ', '')}`
-        : REASON[reason] ?? reason
+  const versus = s.mode === 'versus'
+  const named = (c: Colour) => (s.mode === 'spectate' ? `${cap(c)} (${seatName(s, c)})` : seatName(s, c))
+  const headline = winner === null ? 'Draw' : versus && winner === s.human ? 'You win' : `${named(winner)} wins`
+  let detail = REASON[reason] ?? reason
+  if (winner !== null && reason === 'king_frozen') {
+    const loser = other(winner)
+    detail = `${versus && loser === s.human ? 'Your' : `${named(loser)}'s`} king froze for lack of coal`
+  }
+  const tone = winner === null ? 'draw' : versus ? (winner === s.human ? 'win' : 'loss') : 'win'
   return (
-    <div className={`result result-${winner === s.human ? 'win' : winner === null ? 'draw' : 'loss'}`} role="status">
+    <div className={`result result-${tone}`} role="status">
       <strong>{headline}</strong>
       <span>{detail}</span>
       <button type="button" onClick={onNewGame}>
@@ -486,17 +734,50 @@ export function ResultBanner({ s, onNewGame }: { s: Snapshot; onNewGame: () => v
   )
 }
 
+const PRESET_OPTIONS = [
+  ['boreas-1s', 'Boreas, 1 second per move'],
+  ['boreas-0.5s', 'Boreas, half a second per move'],
+  ['boreas-2s', 'Boreas, 2 seconds per move'],
+  ['greedy', 'Greedy baseline (looks one action ahead)'],
+]
+
+const MODE_OPTIONS: [GameMode, string][] = [
+  ['versus', 'Play against Boreas'],
+  ['local', 'Two players on this device'],
+  ['spectate', 'Watch two engines play'],
+]
+
+function PresetSelect({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label>
+      {label}
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        {PRESET_OPTIONS.map(([v, text]) => (
+          <option key={v} value={v}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 export function NewGameForm({
   initial,
   onStart,
   onCancel,
+  abandoning,
 }: {
   initial: NewGameOptions
   onStart: (o: NewGameOptions) => void
   onCancel?: () => void
+  /** Round of a game in progress that starting a new one would abandon. */
+  abandoning?: number
 }) {
+  const [mode, setMode] = useState<GameMode>(initial.mode)
   const [human, setHuman] = useState<Colour>(initial.human)
   const [ai, setAi] = useState(initial.ai)
+  const [blackAi, setBlackAi] = useState(initial.black_ai)
   const [seed, setSeed] = useState('')
   return (
     <form
@@ -504,34 +785,51 @@ export function NewGameForm({
       onSubmit={(e) => {
         e.preventDefault()
         const n = seed.trim() === '' ? null : Number(seed)
-        onStart({ human, ai, seed: n !== null && Number.isInteger(n) && n >= 0 ? n : null })
+        onStart({ mode, human, ai, black_ai: blackAi, seed: n !== null && Number.isInteger(n) && n >= 0 ? n : null })
       }}
     >
       <fieldset>
-        <legend>Play as</legend>
-        {(['white', 'black'] as Colour[]).map((c) => (
-          <label key={c}>
-            <input type="radio" name="colour" checked={human === c} onChange={() => setHuman(c)} /> {cap(c)}
-            {c === 'white' ? ' (moves first)' : ''}
+        <legend>Game</legend>
+        {MODE_OPTIONS.map(([m, text]) => (
+          <label key={m}>
+            <input type="radio" name="mode" checked={mode === m} onChange={() => setMode(m)} /> {text}
           </label>
         ))}
       </fieldset>
-      <label>
-        Opponent
-        <select value={ai} onChange={(e) => setAi(e.target.value)}>
-          <option value="boreas-1s">Boreas, 1 second per move</option>
-          <option value="boreas-0.5s">Boreas, half a second per move</option>
-          <option value="boreas-2s">Boreas, 2 seconds per move</option>
-          <option value="greedy">Greedy baseline (looks one action ahead)</option>
-        </select>
-      </label>
+      {mode === 'versus' && (
+        <>
+          <fieldset>
+            <legend>Play as</legend>
+            {(['white', 'black'] as Colour[]).map((c) => (
+              <label key={c}>
+                <input type="radio" name="colour" checked={human === c} onChange={() => setHuman(c)} /> {cap(c)}
+                {c === 'white' ? ' (moves first)' : ''}
+              </label>
+            ))}
+          </fieldset>
+          <PresetSelect label="Opponent" value={ai} onChange={setAi} />
+        </>
+      )}
+      {mode === 'local' && (
+        <p className="hint">Two players take turns at this screen, White first. The board can be flipped at any time.</p>
+      )}
+      {mode === 'spectate' && (
+        <>
+          <PresetSelect label="White engine" value={ai} onChange={setAi} />
+          <PresetSelect label="Black engine" value={blackAi} onChange={setBlackAi} />
+          <p className="hint">You control the pace: play, pause, or step one action at a time.</p>
+        </>
+      )}
       <label>
         Weather seed (optional)
         <input inputMode="numeric" pattern="[0-9]*" value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="Random" />
       </label>
+      {abandoning !== undefined && (
+        <p className="warning">Your game in progress (round {abandoning}) will be abandoned and cannot be resumed.</p>
+      )}
       <div className="form-actions">
         <button type="submit" className="primary">
-          Start game
+          {abandoning !== undefined ? 'Abandon it and start' : 'Start game'}
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel}>
@@ -540,6 +838,51 @@ export function NewGameForm({
         )}
       </div>
     </form>
+  )
+}
+
+export function SpectatorControls({
+  s,
+  playing,
+  onPlay,
+  onStep,
+  delay,
+  onDelay,
+  thinking,
+}: {
+  s: Snapshot
+  playing: boolean
+  onPlay: (play: boolean) => void
+  onStep: () => void
+  delay: number
+  onDelay: (ms: number) => void
+  thinking: boolean
+}) {
+  const over = !!s.result
+  const status = over
+    ? 'Game over.'
+    : thinking
+      ? `${cap(s.active)} (${seatName(s, s.active)}) is thinking…`
+      : `${cap(s.active)} (${seatName(s, s.active)}) to move${playing ? '' : ' (paused)'}.`
+  return (
+    <section className="actions spectator" aria-label="Playback">
+      <p className={`turn-status ${thinking ? 'thinking' : ''}`} aria-live="polite">
+        {status}
+      </p>
+      <div className="form-actions">
+        <button type="button" className="primary" disabled={over} onClick={() => onPlay(!playing)}>
+          {playing ? 'Pause' : 'Play'}
+        </button>
+        <button type="button" disabled={over || playing || thinking} onClick={onStep}>
+          Step one action
+        </button>
+      </div>
+      <label className="volume">
+        Pause between actions: {(delay / 1000).toFixed(1)} s
+        <input type="range" min={0} max={3000} step={100} value={delay} onChange={(e) => onDelay(Number(e.target.value))} />
+      </label>
+      <p className="hint">Each action waits for the previous search to finish, so engine searches never overlap.</p>
+    </section>
   )
 }
 

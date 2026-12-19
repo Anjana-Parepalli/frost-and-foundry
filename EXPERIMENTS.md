@@ -142,3 +142,47 @@ No search fell back to the cheap action. Elapsed times stayed within about 1 ms 
 - Untuned evaluation weights.
 - These results do not establish engine strength.
 - **Possible follow-ups (not run):** a fixed-work comparison (`--max-nodes`), more pairs, and cheaper chance handling (for example, sampling or skipping chance nodes at the deepest ply).
+
+---
+
+## E5. Technology-enabled smoke matches
+
+**Files** (dirty tree at revision `d510f2a`, with the uncommitted technology tree):
+- `benchmarks/results/match-greedy-vs-random-20261219T140447Z.json`
+- `benchmarks/results/match-boreas-vs-greedy-20261219T140532Z.json`
+
+**Question:** With the five research actions in the rules, do all agents still finish games with legal actions? Do the greedy agent and Boreas ever choose to research?
+
+**Hypothesis:** Games still finish legally and within budget. Both agents choose research in at least some games, because the evaluation gives each owned technology a small positive value.
+
+**Method:**
+- Run 1: `python -m benchmarks.match greedy random --pairs 2 --round-limit 60`.
+- Run 2: `python -m benchmarks.match boreas greedy --pairs 2 --max-nodes 400 --round-limit 30`.
+- Seeds 0–1, each played twice with colours swapped. Weather comes from `Random(seed)`; agent RNGs are `2*seed` and `2*seed+1`.
+- Research costs as configured: 40 / 35 / 30 / 45 / 40 gold for Mechanized Rooks, Mobile Cavalry, Efficient Furnaces, Winter Logistics and Royal Insulation.
+- Boreas uses a fixed work limit of 400 decision nodes rather than a time budget, so its choices are reproducible from the seed. Run 2 uses a 30-round limit to keep it short.
+
+**Results:**
+
+| Match (seeds) | Games | First agent W-L-D | Endings | Mean latency | Research actions (first / second agent) |
+| --- | ---: | --- | --- | --- | --- |
+| greedy vs random (0–1) | 4 | 4-0-0 | 4 checkmate (46–114 plies) | greedy 55 ms, random 0.9 ms | 11 / 7 |
+| boreas vs greedy (0–1) | 4 | 4-0-0 | 4 checkmate (52–60 plies) | boreas 336 ms, greedy 61 ms | 4 / 7 |
+
+- **Every technology was researched at least once.** Across the 16 player-games, the number researching each technology was: Efficient Furnaces 10, Mobile Cavalry 6, Mechanized Rooks 6, Royal Insulation 4 and Winter Logistics 3.
+- **Boreas** researched in 3 of its 4 games: Mechanized Rooks with Winter Logistics, Mobile Cavalry, and Mechanized Rooks. It also built 2–4 factories and placed 5–7 production orders per game.
+- **Search depth:** Boreas's mean completed depth was 2.21, with a minimum of 1. There were no fallbacks.
+- **Latency with a node limit:** latency varies with the position, from a mean of 0.34 s to a slowest decision of 0.92 s. A time budget would bound latency instead.
+
+**Interpretation:** the technology actions integrate with every agent. Both search-based agents choose research some of the time, and nothing illegal or stuck occurred. This is a smoke test only. It says nothing about whether the costs are balanced or which technology is strongest.
+
+**Limitations:**
+- 8 games in total, short round limits, and two seeds.
+- The two runs use different budgets and round limits, so they are not comparable with each other or with E4.
+- Historical runs E0–E4 predate research. Rerunning them with today's default config would include research actions. To reproduce their rules, pass `GameConfig(research_cost={})`, which disables research. The benchmark CLIs don't expose that option.
+
+---
+
+## Engine laboratory (in-app view)
+
+The game's "Engine lab" view (`GET /api/lab`, `api/lab.py`) shows E1–E5 as charts and tables. It computes every figure at request time from the result files named above and links each file through `GET /api/lab/evidence/{file}`, which serves only those files. Runs E1–E4 are labelled "Before technologies". E0 has no raw file, so it is not shown.

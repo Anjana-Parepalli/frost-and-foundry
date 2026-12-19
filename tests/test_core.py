@@ -65,8 +65,10 @@ def test_initial_twenty_legal_moves():
     assert len(legal_moves(state)) == 20
     black = play(state, ["e2e4"])
     assert len(legal_moves(black)) == 20
-    # Plus factory construction on each rank-3 square (6 x 8 + 2 x 5 deploy squares).
-    assert len(legal_actions(state)) == 20 + 58
+    # Plus factory construction on each rank-3 square (6 x 8 + 2 x 5 deploy squares)
+    # and every technology, all affordable with the starting 50 gold.
+    assert max(cost[0] for cost in state.config.research_cost.values()) <= 50
+    assert len(legal_actions(state)) == 20 + 58 + len(state.config.research_cost)
 
 
 # --- attacks and influence ----------------------------------------------------------
@@ -227,7 +229,8 @@ def test_fools_mate_via_driver():
 
 
 def test_stalemate():
-    state = make_state({"a8": "k", "b6": "Q", "h1": "K"}, active=Player.BLACK)
+    # Black cannot afford any technology, so it has no action of any kind.
+    state = make_state({"a8": "k", "b6": "Q", "h1": "K"}, active=Player.BLACK, inventories=((50, 30, 30), (0, 30, 30)))
     assert not is_in_check(state, Player.BLACK)
     result = terminal_result(state)
     assert result.reason is TerminalReason.STALEMATE and result.winner is None
