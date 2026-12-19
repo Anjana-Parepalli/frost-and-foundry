@@ -14,9 +14,10 @@ import secrets
 import threading
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
+from api.notation import action_token, check_marker, transition_events
 from core.board import PieceType, Player, Resource, parse_square, square_name
-from core.config import Weather
 from core.rules import advance_turn, apply_action, initial_state, legal_actions, weather_outcomes
 from core.state import Action, BuildFactory, GameResult, GameState, Manufacture, Move
 from engine.agents import BoreasAgent, GreedyAgent
@@ -28,6 +29,13 @@ AI_PRESETS = {
     "boreas-0.5s": "Boreas, 0.5 s search",
     "boreas-2s": "Boreas, 2 s search",
     "greedy": "Greedy one-step baseline",
+}
+# Engine settings behind each preset, recorded in game records.
+ENGINE_SETTINGS = {
+    "boreas-1s": {"engine": "boreas", "time_budget_s": 1.0, "weather_model": "stochastic"},
+    "boreas-0.5s": {"engine": "boreas", "time_budget_s": 0.5, "weather_model": "stochastic"},
+    "boreas-2s": {"engine": "boreas", "time_budget_s": 2.0, "weather_model": "stochastic"},
+    "greedy": {"engine": "greedy", "time_budget_s": None, "weather_model": None},
 }
 DEFAULT_AI = "boreas-1s"
 MAX_GAMES = 200  # in-memory registry bound; oldest games are evicted
@@ -41,12 +49,12 @@ class ControllerError(Exception):
 
 
 def make_agent(preset: str, seed: int):
-    if preset == "greedy":
-        return GreedyAgent(seed)
-    budgets = {"boreas-1s": 1.0, "boreas-0.5s": 0.5, "boreas-2s": 2.0}
-    if preset not in budgets:
+    settings = ENGINE_SETTINGS.get(preset)
+    if settings is None:
         raise ControllerError("malformed", f"unknown AI preset {preset!r}")
-    return BoreasAgent(SearchConfig(time_budget_s=budgets[preset]))
+    if settings["engine"] == "greedy":
+        return GreedyAgent(seed)
+    return BoreasAgent(SearchConfig(time_budget_s=settings["time_budget_s"], weather_model=settings["weather_model"]))
 
 
 # --- action (de)serialization -------------------------------------------------------------
@@ -114,6 +122,8 @@ class Game:
     state: GameState
     weather_rng: random.Random
     agent: object
+    start: GameState | None = None  # initial position, for game records
+    created: str = ""
     revision: int = 0
     history: list[dict] = field(default_factory=list)
     last_ai: dict | None = None
@@ -132,37 +142,6 @@ class Game:
         if r is None:
             return None
         return {"winner": r.winner.name.lower() if r.winner else None, "reason": r.reason.value}
-
-
-def _events(before: GameState, action: Action, after: GameState, nxt: GameState, weather: Weather | None) -> list[str]:
-    """Describe what actually changed during one action and the following automatic phase."""
-    events = []
-    destroyed = {f.square for f in before.factories} - {f.square for f in after.factories}
-    for sq in sorted(destroyed):
-        events.append(f"Factory on {square_name(sq)} destroyed")
-    if weather is not None:
-        if weather is before.weather:
-            events.append(f"New round: weather stays {weather.value}")
-        else:
-            events.append(f"New round: weather turns from {before.weather.value} to {weather.value}")
-    if nxt.result is not None and nxt.result.reason.value == "king_frozen":
-        events.append(f"{nxt.active.name.capitalize()}'s king froze: not enough coal for heating")
-        return events
-    player = nxt.active
-    delta = [b - a for a, b in zip(after.inventories[player.value], nxt.inventories[player.value])]
-    parts = [f"{d:+d} {r.name.lower()}" for r, d in zip(Resource, delta) if d]
-    if parts:
-        events.append(f"{player.name.capitalize()} turn start (income, heating, production): {', '.join(parts)}")
-    for sq in range(64):
-        if after.board[sq] is None and nxt.board[sq] is not None:
-            events.append(f"{player.name.capitalize()} {PIECE_NAMES[nxt.board[sq].kind]} deployed on {square_name(sq)}")
-    for f in nxt.factories:
-        prev = after.factory_at(f.square)
-        if f.owner is player and f.order and prev and prev.order == f.order and f.order.remaining > 0:
-            events.append(f"Production at {square_name(f.square)} paused: not enough coal")
-        if f.owner is player and f.order and f.order.remaining == 0 and nxt.board[f.deploy_sq] is not None:
-            events.append(f"Completed {PIECE_NAMES[f.order.kind]} at {square_name(f.square)} waits: {square_name(f.deploy_sq)} is blocked")
-    return events
 
 
 class GameRegistry:
@@ -187,8 +166,9 @@ class GameRegistry:
             state=initial_state(),
             weather_rng=random.Random(seed),
             agent=make_agent(ai_preset, seed),
+            created=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         )
-        game.history.append({"ply": 0, "actor": None, "action": "Game started", "events": []})
+        game.start = game.state
         with self.lock:
             while len(self.games) >= self.max_games:
                 self.games.pop(next(iter(self.games)))
@@ -211,8 +191,9 @@ def _guard(game: Game, revision: int, actor: Player) -> None:
         raise ControllerError("not_your_turn", f"it is {game.state.active.name.lower()}'s turn")
 
 
-def _commit(game: Game, action: Action, actor: str) -> None:
-    """Apply a validated action, sample weather if a round ends, advance the turn."""
+def _commit(game: Game, action: Action, actor: str, engine: dict | None = None) -> None:
+    """Apply a validated action, sample weather if a round ends, advance the turn,
+    and record the ply from the states that actually occurred."""
     before = game.state
     after = apply_action(before, action)  # authoritative validation; raises before any change
     outcomes = weather_outcomes(after)
@@ -220,14 +201,23 @@ def _commit(game: Game, action: Action, actor: str) -> None:
     if outcomes:
         weather = game.weather_rng.choices([w for w, _ in outcomes], [p for _, p in outcomes])[0]
     nxt = advance_turn(after, weather)
-    game.history.append({
-        "ply": len(game.history),
-        "actor": actor,
+    marker = check_marker(nxt)
+    entry = {
+        "ply": len(game.history) + 1,
+        "round": before.completed_rounds + 1,
         "player": before.active.name.lower(),
-        "action": describe_action(before, action),
-        "events": _events(before, action, after, nxt, weather),
-    })
+        "actor": actor,
+        "action": action_to_dict(action),
+        "description": describe_action(before, action),
+        "notation": action_token(before, action) + marker,
+        "check": marker == "+",
+        "checkmate": marker == "#",
+        "events": transition_events(before, after, nxt, weather),
+    }
+    if engine is not None:
+        entry["engine"] = engine
     game.state = nxt
+    game.history.append(entry)
     game.revision += 1
 
 
@@ -266,7 +256,11 @@ def play_ai_turn(game: Game, revision: int) -> None:
                 "elapsed_s", "timed_out", "fallback", "root_candidates", "legal_actions", "candidates",
             ) if k in info},
         }
-        _commit(game, action, "ai")
+        _commit(game, action, "ai", engine={
+            "preset": game.ai_preset,
+            **{k: info.get(k) for k in ("completed_depth", "nodes", "chance_outcomes", "value", "elapsed_s", "timed_out", "fallback")
+               if k in info},
+        })
     finally:
         lock.release()
 
@@ -279,8 +273,6 @@ def resign(game: Game, revision: int) -> None:
         if revision != game.revision:
             raise ControllerError("stale", f"stale revision {revision}; current is {game.revision}")
         game.resigned = game.human
-        game.history.append({"ply": len(game.history), "actor": "human", "player": game.human.name.lower(),
-                             "action": "Resigns", "events": []})
         game.revision += 1
     finally:
         lock.release()

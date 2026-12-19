@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError } from './api'
-import { Board, type Marks } from './Board'
+import { Board, type Marks, type Puff } from './Board'
 import {
   ActionPanel,
   BoreasReadout,
@@ -11,8 +11,10 @@ import {
   Rules,
   WeatherBand,
   type Mode,
+  type WeatherChange,
 } from './Panels'
 import type { GameAction, ManufactureAction, MoveAction, NewGameOptions, Snapshot } from './types'
+import { WeatherLayer } from './Weather'
 
 const STORAGE_KEY = 'frost-foundry-game'
 const DEFAULT_OPTIONS: NewGameOptions = { human: 'white', ai: 'boreas-1s', seed: null }
@@ -37,16 +39,49 @@ export default function App() {
   const [dialog, setDialog] = useState<'rules' | 'new' | null>(() => (localStorage.getItem(STORAGE_KEY) ? null : 'new'))
   const [options, setOptions] = useState<NewGameOptions>(DEFAULT_OPTIONS)
   const aiRequested = useRef<string | null>(null)
+  const [puffs, setPuffs] = useState<Puff[]>([])
+  const [weatherChange, setWeatherChange] = useState<WeatherChange | null>(null)
+  const previous = useRef<Snapshot | null>(null)
+
+  // Every snapshot passes through here. Plies that are new relative to the
+  // previous snapshot of the same game trigger the one-off effects (factory
+  // smoke, weather announcement); a reload or a new game starts with none.
+  const receive = useCallback((s: Snapshot) => {
+    const prev = previous.current
+    previous.current = s
+    setSnapshot(s)
+    if (!prev || prev.id !== s.id) {
+      setPuffs([])
+      setWeatherChange(null)
+      return
+    }
+    const seen = prev.history.length ? prev.history[prev.history.length - 1].ply : 0
+    const fresh = s.history.filter((h) => h.ply > seen)
+    const built: Puff[] = fresh.flatMap((h) => (h.action.type === 'build' ? [{ square: h.action.square, key: `${s.id}:${h.ply}` }] : []))
+    if (built.length) {
+      setPuffs((p) => [...p, ...built])
+      window.setTimeout(() => setPuffs((p) => p.filter((x) => !built.some((b) => b.key === x.key))), 2400)
+    }
+    const turned = fresh.flatMap((h) => h.events).filter((e) => e.type === 'weather' && e.from !== e.to).at(-1)
+    if (turned?.from && turned.to) {
+      const key = Date.now()
+      setWeatherChange({ from: turned.from, to: turned.to, key })
+      window.setTimeout(() => setWeatherChange((c) => (c && c.key === key ? null : c)), 9000)
+    }
+  }, [])
 
   const clearSelection = () => {
     setSelected(null)
     setPromotion(null)
   }
 
-  const load = useCallback(async (s: Snapshot) => {
-    setSnapshot(s)
-    localStorage.setItem(STORAGE_KEY, s.id)
-  }, [])
+  const load = useCallback(
+    async (s: Snapshot) => {
+      receive(s)
+      localStorage.setItem(STORAGE_KEY, s.id)
+    },
+    [receive],
+  )
 
   // Restore the last game after a reload, if the server still has it.
   useEffect(() => {
@@ -74,20 +109,23 @@ export default function App() {
     }
   }
 
-  const refresh = async (id: string) => {
-    try {
-      setSnapshot(await api.get(id))
-    } catch {
-      /* keep the error already shown */
-    }
-  }
+  const refresh = useCallback(
+    async (id: string) => {
+      try {
+        receive(await api.get(id))
+      } catch {
+        /* keep the error already shown */
+      }
+    },
+    [receive],
+  )
 
   const submit = async (action: GameAction) => {
     if (!snapshot || pending) return
     setPending(true)
     setError(null)
     try {
-      setSnapshot(await api.act(snapshot.id, snapshot.revision, action))
+      receive(await api.act(snapshot.id, snapshot.revision, action))
       clearSelection()
     } catch (e) {
       setError(errorMessage(e))
@@ -106,19 +144,19 @@ export default function App() {
     setAiThinking(true)
     api
       .aiMove(snapshot.id, snapshot.revision)
-      .then(setSnapshot)
+      .then(receive)
       .catch(async (e) => {
         setError(errorMessage(e))
         await refresh(snapshot.id)
       })
       .finally(() => setAiThinking(false))
-  }, [snapshot])
+  }, [snapshot, receive, refresh])
 
   const resign = async () => {
     if (!snapshot || snapshot.result || !window.confirm('Resign this game?')) return
     setPending(true)
     try {
-      setSnapshot(await api.resign(snapshot.id, snapshot.revision))
+      receive(await api.resign(snapshot.id, snapshot.revision))
     } catch (e) {
       setError(errorMessage(e))
     } finally {
@@ -181,6 +219,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <WeatherLayer weather={snapshot?.weather ?? 'clear'} />
       <header className="topbar">
         <h1>
           Frost <span className="amp">&amp;</span> Foundry
@@ -229,7 +268,7 @@ export default function App() {
             </p>
           </aside>
           <section className="centre">
-            <WeatherBand s={snapshot} />
+            <WeatherBand s={snapshot} change={weatherChange} />
             <ResultBanner s={snapshot} onNewGame={() => setDialog('new')} />
             <Board
               snapshot={snapshot}
@@ -237,6 +276,7 @@ export default function App() {
               showInfluence={showInfluence}
               onSquare={onSquare}
               disabled={!yourTurn}
+              puffs={puffs}
             />
           </section>
           <aside className="side">

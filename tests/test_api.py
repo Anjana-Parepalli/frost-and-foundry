@@ -60,9 +60,11 @@ def test_move_build_and_manufacture_through_api():
     g = ai(g).json()
     # Automatic deployment at White's next turn start (unless e4 is occupied).
     assert any(p == {"square": "e4", "owner": "white", "kind": "pawn"} for p in g["pieces"]) or any(
-        "waits" in e for e in g["history"][-1]["events"])
+        e["type"] == "deployment_blocked" for e in g["history"][-1]["events"])
     g = act(g, {"type": "move", "from": "d2", "to": "d4"}).json()
-    assert g["history"][-1]["action"] == "Pawn d2–d4"
+    last = g["history"][-1]
+    assert last["description"] == "Pawn d2–d4" and last["notation"] == "d4"
+    assert last["action"] == {"type": "move", "from": "d2", "to": "d4", "promotion": None}
 
 
 def test_promotion_through_api():
@@ -129,7 +131,9 @@ def test_boreas_response_reports_search_statistics():
     stats = g["last_ai"]
     assert stats["agent"] == "boreas-0.5s" and stats["completed_depth"] >= 1 and stats["nodes"] > 0
     assert stats["elapsed_s"] < 1.5
-    assert g["history"][-1]["action"] == stats["description"]  # the reported action was applied
+    last = g["history"][-1]  # the reported action was applied and recorded with its search statistics
+    assert last["description"] == stats["description"] and last["action"] == stats["action"]
+    assert last["engine"]["completed_depth"] == stats["completed_depth"] and last["engine"]["nodes"] == stats["nodes"]
 
 
 def test_terminal_outcome_stops_further_actions():
@@ -162,4 +166,5 @@ def test_history_reports_production_pause_from_actual_state():
     game.human = Player.BLACK
     g = client.get(f"/api/games/{g['id']}").json()
     g = act(g, {"type": "move", "from": "h8", "to": "g8"}).json()
-    assert any("paused" in e for e in g["history"][-1]["events"])
+    paused = [e for e in g["history"][-1]["events"] if e["type"] == "production_paused"]
+    assert paused and paused[0]["token"] == "F@e3 paused" and paused[0]["factory"] == "e3"

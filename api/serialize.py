@@ -18,7 +18,7 @@ def _resources(values) -> dict:
     return {r.name.lower(): values[r.value] for r in Resource}
 
 
-def _config(state) -> dict:
+def config_dict(state) -> dict:
     c = state.config
     return {
         "round_limit": c.round_limit,
@@ -64,7 +64,9 @@ def snapshot(game: Game) -> dict:
     ]
     return {
         "id": game.id,
-        "seed": game.seed,
+        # The seed determines every future weather draw, so it is revealed only
+        # once the game is over.
+        "seed": game.seed if result is not None else None,
         "revision": game.revision,
         "human": game.human.name.lower(),
         "ai": {"preset": game.ai_preset, "label": AI_PRESETS[game.ai_preset]},
@@ -98,8 +100,8 @@ def snapshot(game: Game) -> dict:
         "legal_actions": [action_to_dict(a) for a in legal_actions(state)] if human_to_move else [],
         "awaiting": None if result else ("human" if human_to_move else "ai"),
         "last_ai": game.last_ai,
-        "history": game.history[-60:],
-        "config": _config(state),
+        "history": game.history,  # bounded by the round limit
+        "config": config_dict(state),
     }
 
 

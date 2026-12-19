@@ -31,4 +31,9 @@ export const api = {
     request(`/api/games/${id}/actions`, { revision, action }),
   aiMove: (id: string, revision: number) => request(`/api/games/${id}/ai-move`, { revision }),
   resign: (id: string, revision: number) => request(`/api/games/${id}/resign`, { revision }),
+  record: async (id: string, format: 'txt' | 'json'): Promise<string> => {
+    const response = await fetch(`/api/games/${id}/${format === 'txt' ? 'record.txt' : 'record'}`)
+    if (!response.ok) throw new ApiError('http', `Could not load the game record (${response.status}).`)
+    return format === 'txt' ? response.text() : JSON.stringify(await response.json(), null, 2)
+  },
 }

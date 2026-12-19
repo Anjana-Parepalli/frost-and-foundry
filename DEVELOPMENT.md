@@ -4,9 +4,11 @@ This document maintains implementation continuity across development sessions. I
 
 ## Current Status
 
-- Current milestone: 4 (browser game and API) complete, not yet committed. Next: AWS deployment (not started; no cloud resources provisioned).
-- Commits: milestone 1 `ee9dc09`, milestone 2 `25da4e9`, milestone 3 `95e8466` (branch `milestone-3-boreas`, where milestone 4 work sits uncommitted). `main` is still at the initial commit.
-- Last verified test results: **128 passed** (`.venv/bin/python -m pytest`, about 11 s), frontend `npm run build` (tsc + Vite) clean, 2026-12-19.
+- Current milestone: 5 (visual identity, atmosphere and game recording) is complete but not committed. AWS deployment has not started, and no cloud resources are provisioned.
+- Commits: milestones 1–4 are on `main` (milestone 4 is `a6e879a`), and milestone 5 sits uncommitted on `main`.
+- Last verified results, 2026-12-19:
+  - **144 tests passed** (`.venv/bin/python -m pytest`, about 12 s).
+  - `npm run build` (tsc and Vite) and `npm run lint` (oxlint) are clean, with no warnings.
 
 ## Implementation Progress
 
@@ -65,6 +67,27 @@ This document maintains implementation continuity across development sessions. I
   - The dev server proxies `/api` to port 8000.
 - **Tests:** `tests/test_api.py` (15 tests).
 
+### Milestone 5 — Visual identity, atmosphere and game recording (done)
+
+- **Notation (`api/notation.py`):** FFN-1 tokens are built from the actual transition. The inputs are the state before the action, the state after it, the realized weather and the next decision state:
+  - `action_token` handles SAN moves, using `legal_actions(before)` for disambiguation, plus `F@sq>dep` builds and `F@sq:X` orders.
+  - `check_marker` evaluates the next decision state.
+  - `transition_events` produces structured events with `phase` set to `action`, `round` or `turn_start`, plus a `token` and `text`.
+  - The README documents the convention.
+- **Records (`api/record.py`):** `game_record(game)` builds the JSON record, and `record_text(record)` builds the FFN text from that same JSON. They are served at `GET /api/games/{id}/record` and `/record.txt`.
+- **Controller:** `_commit` now stores one structured entry per ply:
+  - Fields: ply, round, player, actor, action dict, description, notation, check and checkmate flags, events, and `engine` statistics on AI plies.
+  - `Game` gains `start` (the initial state) and `created`.
+  - `ENGINE_SETTINGS` records each preset's engine, budget and weather model, and `make_agent` uses it.
+  - Removed: the placeholder "Game started" entry and the "Resigns" history entry. Resignation appears only in the result.
+- **Frontend:**
+  - `pieces.tsx`: SVG piece set, coloured by CSS custom properties.
+  - `Weather.tsx`: canvas snow, a cold tint, frost at the screen edges and frost ferns in blizzards.
+  - `Board.tsx`: board frame, factory icon with chimney, deployment-square markers, smoke puffs.
+  - `Panels.tsx`: weather-change headline with "(was …)" values, chronological notation record with copy and download.
+  - `App.tsx`: a single `receive()` path that diffs plies to trigger one-off effects.
+- **Tests:** `tests/test_notation.py` (11 tests) and `tests/test_record.py` (5 tests). The history assertions in `tests/test_api.py` now check the structured fields.
+
 ## Technical Decisions
 
 - **Coordinates:** square = `rank * 8 + file`, a1 = 0, h8 = 63; White moves toward increasing rank.
@@ -116,6 +139,18 @@ This document maintains implementation continuity across development sessions. I
 - **The board uses Unicode chess glyphs** (with U+FE0E for text presentation) instead of image assets: no licensing question and no extra requests.
 - **Seeds:** an explicit seed makes the weather sequence reproducible for given actions. Boreas's wall-clock search is not reproducible (EXPERIMENTS.md E3), so whole games are not.
 
+### Milestone 5 decisions
+
+- **Notation lives in the API layer, not the frontend or the core.** It reads core states but adds no rules. The browser only displays server strings, so there is one source of truth.
+- **Check markers are evaluated at the next decision point**, not immediately after the move. Weather and turn-start deployment can create or remove a check, and the core only judges checkmate at decision points. A marker that mirrors terminal evaluation cannot contradict the result. This is documented as a deliberate departure from SAN.
+- **Unchanged weather is omitted from the text but kept in JSON.** Each round's realized weather is listed in `record.weather` and in the ply events.
+- **Fix: the weather seed is now hidden until the game ends**, in both the snapshot and the record. Milestone 4 exposed `seed` in every snapshot, and the seed alone reproduces every future weather draw. Exposing it contradicted the rule against revealing unrevealed weather.
+- **One-off effects come from authoritative plies.** Smoke and weather announcements fire only for plies that are new relative to the previous snapshot of the same game. A reload, a new game or an unrelated refresh never replays them, and AI builds animate exactly like human ones.
+- **Cosmetic weather never covers the board or the controls.** The snow canvas and frost sit under the board column and the header, but above the background and side panels. Snow density ramps toward a target, so a freeze fills in from the top and a thaw lets flakes fall away. Under reduced motion the canvas stays empty, transitions are instant, and smoke becomes a short fade.
+- **The announcement does not shift the layout on desktop.** It reuses the band's spare forecast space and annotates the existing effect lines. On phones the stacked band grows by one line.
+- **Hand-drawn SVG pieces** keep the conventional silhouettes (plinth, collar, rivets, seams) with no external assets or licences. White pieces are enamel with steel rivets; black pieces are blackened iron with pale outlines and amber rivets, so they stay readable on both square colours and under every weather tint.
+- **No new dependencies.** Textures are inline SVG noise; animations use CSS and one `requestAnimationFrame` loop.
+
 ## Assumptions and Specification Clarifications
 
 - **Initial income:** the initial state runs White's automatic phase, as the spec requires. White therefore starts its first decision with (55, 35, 35): passive income, c3 iron and g3 coal, minus 1 coal for king heating. Black's first decision state is (55, 35, 35) by symmetry (f6, b6).
@@ -143,6 +178,15 @@ This document maintains implementation continuity across development sessions. I
 - **Weather ablation:** in the E4 smoke games the weather-blind search did not lose to the weather-aware one: 2-0-2 in the saved run and 3-0-1 in the earlier run whose results weren't saved. It completes about 1 more ply within the same time. This is inconclusive at 4 games per run, and the default model has not been changed.
 - **Colour depth asymmetry:** Boreas completes about 1 ply less as Black, because the weather chance node falls directly after its own root action. Cheaper chance handling would be the first search improvement to try.
 
+- **Milestone 5 limitations:**
+  - The record is in process memory like the rest of the session. It is lost on restart and is not a replay engine.
+  - Replaying a record needs the recorded weather; the seed alone also reproduces it once revealed.
+  - Engine statistics are stored, but Boreas is wall-clock bounded, so its choices are not reproducible from them.
+  - `navigator.clipboard` needs a secure context (HTTPS or localhost). Elsewhere a hidden-textarea fallback is used; that fallback was not exercised in the browser test.
+  - On phones the weather headline adds one line above the board while it is visible (9 s).
+  - The snow canvas runs one animation loop while the tab is visible, even in clear weather (14 faint motes). No performance problem was observed, but frame times were not measured.
+  - The history shown in the browser omits per-turn resource deltas and unchanged weather; the exports include both.
+
 - **Milestone 4 limitations:**
   - Game sessions live in process memory. They vanish on restart, are not shared between workers or instances, and are evicted beyond 200 games. Run one worker process.
   - No authentication: anyone holding a game id can act in that game.
@@ -160,6 +204,29 @@ This document maintains implementation continuity across development sessions. I
 - `advance_turn` cannot tell an intermediate state from a decision state; callers must alternate the two or use `step`.
 
 ## Testing and Performance
+
+- **Milestone 5: 144 tests pass.**
+  - `test_notation.py` covers:
+    - pawn pushes, captures, promotion and capture-promotion
+    - disambiguation by file, rank and full square
+    - build and order tokens
+    - checkmate, a check removed by weather, and a check created by deployment
+    - factory destruction with and without a capture
+    - paused and blocked production, king freezing
+    - unchanged weather
+    - result and termination text
+  - `test_record.py` covers:
+    - metadata while the game is in progress, with the seed hidden
+    - seed and result revealed after resignation
+    - no RNG state in records or snapshots
+    - identical records for the same seed and actions
+    - the human playing Black
+- **Frontend checks:** `npm run build` and `npm run lint` are clean. The bundle is 249 kB of JS (79 kB gzip) and 19.5 kB of CSS.
+- **Browser session (Playwright, built frontend served by uvicorn):**
+  - 1440×900 and 1366×768: human and AI moves; factory smoke for a human build and an AI build, each recorded exactly once by a DOM observer, with none on reload; manufacturing and automatic deployment; seed 2 weather (snowfall, blizzard, snowfall, clear) with the freeze and thaw headlines; the influence overlay; copy (status "Record copied"); text and JSON downloads, whose contents were checked.
+  - 390×844 with reduced motion: board and weather band first, the thaw announced, the snow canvas empty (0 lit pixels), frost transitions 0 s.
+  - No console errors or warnings.
+  - Reading the clipboard back from the test browser hung on a permission prompt, so copy was verified only by its status message.
 
 - **Milestone 4: 128 tests pass** (113 earlier + 15 in `tests/test_api.py`). They cover:
   - Snapshot contents and the absence of RNG data.

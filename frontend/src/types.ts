@@ -41,12 +41,36 @@ export interface AiInfo {
   candidates?: number
 }
 
+export interface HistoryEvent {
+  type:
+    | 'capture'
+    | 'factory_destroyed'
+    | 'weather'
+    | 'resources'
+    | 'king_frozen'
+    | 'deployed'
+    | 'production_paused'
+    | 'deployment_blocked'
+  phase: 'action' | 'round' | 'turn_start'
+  token: string | null
+  text: string
+  square?: string
+  from?: WeatherName
+  to?: WeatherName
+}
+
 export interface HistoryEntry {
   ply: number
-  actor: 'human' | 'ai' | null
-  player?: Colour
-  action: string
-  events: string[]
+  round: number
+  player: Colour
+  actor: 'human' | 'ai'
+  action: GameAction
+  description: string
+  notation: string
+  check: boolean
+  checkmate: boolean
+  events: HistoryEvent[]
+  engine?: { preset: string; completed_depth?: number; nodes?: number; elapsed_s?: number; value?: number | null }
 }
 
 export interface Config {
@@ -65,7 +89,7 @@ export interface Config {
 
 export interface Snapshot {
   id: string
-  seed: number
+  seed: number | null
   revision: number
   human: Colour
   ai: { preset: string; label: string }

@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { GLYPH } from './Board'
+import { useEffect, useRef, useState } from 'react'
+import { api } from './api'
+import { PieceIcon } from './pieces'
 import type {
   Colour,
   GameAction,
@@ -16,25 +17,49 @@ const RESOURCES: Resource[] = ['gold', 'iron', 'coal']
 const WEATHER_LABEL: Record<WeatherName, string> = { clear: 'Clear', snowfall: 'Snowfall', blizzard: 'Blizzard' }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 
-export function WeatherBand({ s }: { s: Snapshot }) {
+export type WeatherChange = { from: WeatherName; to: WeatherName; key: number }
+
+const SEVERITY: Record<WeatherName, number> = { clear: 0, snowfall: 1, blizzard: 2 }
+
+function changeTitle(from: WeatherName, to: WeatherName): string {
+  if (to === 'blizzard') return 'A blizzard sets in'
+  if (to === 'snowfall') return from === 'clear' ? 'Snow begins to fall' : 'The blizzard eases to snowfall'
+  return 'The snow stops: clear skies'
+}
+
+export function WeatherBand({ s, change }: { s: Snapshot; change: WeatherChange | null }) {
   const c = s.config
+  const was = (now: number, before: number) =>
+    change && now !== before ? <span className="was"> (was {before})</span> : null
+  const from = change?.from ?? s.weather
+  const tone = change ? (SEVERITY[change.to] > SEVERITY[change.from] ? 'freeze' : 'thaw') : ''
   return (
-    <section className={`weather-band weather-${s.weather}`} aria-label="Weather">
+    <section className={`weather-band weather-${s.weather} ${change ? `changed ${tone}` : ''}`} aria-label="Weather">
+      <p className="visually-hidden" aria-live="polite">
+        {change ? `${changeTitle(change.from, change.to)}.` : ''}
+      </p>
       <div className="weather-now">
         <span className="weather-name">{WEATHER_LABEL[s.weather]}</span>
         <ul className="weather-effects">
           <li>
             Rooks, bishops and queens reach <b>{s.max_slide_range}</b> {s.max_slide_range === 1 ? 'square' : 'squares'}
+            {was(s.max_slide_range, c.max_slide_range[from])}
           </li>
           <li>
-            King heating <b>{c.king_upkeep[s.weather]}</b> coal
+            King heating <b>{c.king_upkeep[s.weather]}</b> coal{was(c.king_upkeep[s.weather], c.king_upkeep[from])}
           </li>
           <li>
             Production <b>{c.factory_upkeep[s.weather]}</b> coal per factory turn
+            {was(c.factory_upkeep[s.weather], c.factory_upkeep[from])}
           </li>
         </ul>
       </div>
       <div className="forecast">
+        {change && (
+          <strong key={change.key} className="weather-headline">
+            {changeTitle(change.from, change.to)}
+          </strong>
+        )}
         <span className="forecast-label">
           Forecast for round {s.completed_rounds + 2}
           {s.forecast_after_this_turn ? ', drawn after this move' : ', drawn after Black moves'}
@@ -176,7 +201,7 @@ export function ActionPanel({
               <div className="promotion">
                 {promotion.map((a) => (
                   <button key={a.promotion} type="button" onClick={() => onPromote(a)} disabled={pending}>
-                    <span className={`piece piece-${s.human}`}>{GLYPH[a.promotion as PieceKind]}</span>
+                    <PieceIcon kind={a.promotion as PieceKind} owner={s.human} />
                     {cap(a.promotion as string)}
                   </button>
                 ))}
@@ -225,7 +250,7 @@ export function ActionPanel({
                         return (
                           <tr key={piece}>
                             <td>
-                              <span className={`piece piece-${s.human}`}>{GLYPH[piece]}</span> {cap(piece)}
+                              <PieceIcon kind={piece} owner={s.human} /> {cap(piece)}
                             </td>
                             <td className="num">{spec.cost.iron} iron</td>
                             <td className="num">{spec.ticks} turn{spec.ticks > 1 ? 's' : ''}</td>
@@ -308,26 +333,116 @@ export function BoreasReadout({ s }: { s: Snapshot }) {
   )
 }
 
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    // Clipboard API needs a secure context; fall back to a hidden selection.
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.opacity = '0'
+    document.body.appendChild(area)
+    area.select()
+    const ok = document.execCommand('copy')
+    area.remove()
+    return ok
+  }
+}
+
+function saveFile(text: string, name: string, type: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+const SHOWN = new Set(['capture', 'factory_destroyed', 'deployed', 'production_paused', 'deployment_blocked', 'king_frozen'])
+
 export function History({ s }: { s: Snapshot }) {
-  const entries = [...s.history].reverse()
+  const listRef = useRef<HTMLOListElement>(null)
+  const [status, setStatus] = useState<string | null>(null)
+  const count = s.history.length
+  useEffect(() => {
+    const list = listRef.current
+    if (list) list.scrollTop = list.scrollHeight
+  }, [count, s.result])
+
+  const run = async (label: string, job: () => Promise<void>) => {
+    try {
+      await job()
+      setStatus(label)
+    } catch {
+      setStatus('The record could not be loaded. Try again.')
+    }
+    setTimeout(() => setStatus(null), 2500)
+  }
+  const base = `frost-and-foundry-${s.id.slice(0, 8)}`
+  const copy = () =>
+    run('Record copied', async () => {
+      if (!(await copyText(await api.record(s.id, 'txt')))) throw new Error('copy failed')
+    })
+  const download = (format: 'txt' | 'json') =>
+    run(format === 'txt' ? 'Text record downloaded' : 'JSON record downloaded', async () =>
+      saveFile(await api.record(s.id, format), `${base}.${format}`, format === 'txt' ? 'text/plain' : 'application/json'),
+    )
+  const score = !s.result ? null : s.result.winner === null ? '½–½' : s.result.winner === 'white' ? '1–0' : '0–1'
+
   return (
-    <section className="history" aria-label="History">
-      <h2>History</h2>
-      <ol reversed>
-        {entries.map((e) => (
-          <li key={e.ply} className={e.actor ? `by-${e.actor}` : ''}>
-            <span className="history-action">
-              {e.player ? `${e.actor === 'human' ? 'You' : 'Boreas'}: ` : ''}
-              {e.action}
+    <section className="history" aria-label="Game record">
+      <h2>Game record</h2>
+      <ol ref={listRef} className="plies">
+        {count === 0 && <li className="ply-empty">No actions yet. White moves first.</li>}
+        {s.history.map((h) => (
+          <li key={h.ply} className={`ply by-${h.actor}`}>
+            <span className="ply-num">
+              {h.round}
+              {h.player === 'white' ? '.' : '…'}
             </span>
-            {e.events.map((ev, i) => (
-              <span key={i} className="history-event">
-                {ev}
+            <span className="ply-body">
+              <span className="ply-notation" title={h.description}>
+                {h.notation}
               </span>
-            ))}
+              <span className="ply-desc">
+                {h.actor === 'human' ? 'You' : 'Boreas'}: {h.description}
+              </span>
+              {h.events
+                .filter((e) => SHOWN.has(e.type) || (e.type === 'weather' && e.token))
+                .map((e, i) => (
+                  <span key={i} className={`ply-event ev-${e.type}`}>
+                    {e.token && <span className="token">[{e.token}]</span>} {e.text}
+                  </span>
+                ))}
+            </span>
           </li>
         ))}
+        {s.result && (
+          <li className="ply-result">
+            <span className="ply-num">{score}</span>
+            <span className="ply-body">{resultText(s)}</span>
+          </li>
+        )}
       </ol>
+      <div className="export">
+        <button type="button" onClick={copy} disabled={count === 0}>
+          Copy record
+        </button>
+        <button type="button" onClick={() => download('txt')} disabled={count === 0}>
+          Download text
+        </button>
+        <button type="button" onClick={() => download('json')} disabled={count === 0}>
+          Download JSON
+        </button>
+      </div>
+      <p className="export-status" role="status" aria-live="polite">
+        {status}
+      </p>
     </section>
   )
 }
@@ -338,6 +453,16 @@ const REASON: Record<string, string> = {
   round_limit: 'Draw: the round limit was reached',
   king_frozen: 'the king froze for lack of coal',
   resignation: 'by resignation',
+}
+
+function resultText(s: Snapshot): string {
+  if (!s.result) return ''
+  const { winner, reason } = s.result
+  if (winner === null) return REASON[reason] ?? reason
+  const loser = winner === 'white' ? 'Black' : 'White'
+  if (reason === 'resignation') return `${loser} resigned`
+  if (reason === 'king_frozen') return `${loser}'s king froze`
+  return `${cap(winner)} wins ${REASON[reason] ?? reason}`
 }
 
 export function ResultBanner({ s, onNewGame }: { s: Snapshot; onNewGame: () => void }) {

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -24,6 +25,7 @@ from api.controller import (
     resign,
     submit_human_action,
 )
+from api.record import game_record, record_text
 from api.serialize import snapshot
 
 STATUS = {"not_found": 404, "malformed": 422, "illegal": 422, "stale": 409, "not_your_turn": 409,
@@ -108,6 +110,16 @@ def post_resign(game_id: str, body: RevisionRequest) -> dict:
     game = _run(registry.get, game_id)
     _run(resign, game, body.revision)
     return snapshot(game)
+
+
+@app.get("/api/games/{game_id}/record")
+def get_record(game_id: str) -> dict:
+    return game_record(_run(registry.get, game_id))
+
+
+@app.get("/api/games/{game_id}/record.txt", response_class=PlainTextResponse)
+def get_record_text(game_id: str) -> str:
+    return record_text(game_record(_run(registry.get, game_id)))
 
 
 DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"

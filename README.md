@@ -105,6 +105,65 @@ A decision state is a state after all automatic turn-start operations. The initi
 
 Automatic events may put either or both kings in check. Only the active player's king must be safe after that player's voluntary action. Never reject a weather outcome because of check. Do not declare checkmate immediately after an opponent's action: automatic deployment or weather may resolve it. Kings cannot be captured, and king adjacency remains prohibited in voluntary moves. Evaluate terminal states before exposing a decision to an agent. Resignation is supported at the game-controller level. Use a configurable 100-completed-round draw limit initially. Conventional insufficient-material, fifty-move and repetition rules are deferred because resources and production alter their meaning.
 
+## Game notation and records
+
+Games are recorded in **Frost & Foundry Notation, version FFN-1**. Every token is derived on the server from the authoritative transition, never re-derived by the browser:
+- the state before the action, which is used for SAN disambiguation
+- the state after it
+- the weather that was actually drawn
+- the next decision state
+
+FFN-1 keeps SAN where the rules agree with chess. It is **not** SAN-compatible: there is no castling or en passant, and check markers are evaluated differently (see below).
+
+| Voluntary action | Token | Notes |
+| --- | --- | --- |
+| Move | `e4`, `Nbd2`, `R1a3`, `Qa1b2`, `exd5`, `e8=Q` | SAN piece letters, `x` for captures, file/rank/square disambiguation, `=` promotion |
+| Build a factory | `F@e3>d4` | factory on e3, pieces deploy to d4 |
+| Order a piece | `F@e3:N` | knight ordered at the factory on e3 |
+
+**Check markers.** `+` or `#` is appended to the action token and evaluated once, at the **next decision point**: after the action, any weather change and the opponent's turn-start phase.
+- It means the player who must decide next is in check (`+`) or checkmated (`#`).
+- A move that attacks the king carries no `+` if a weather change shortens the attacker's range first.
+- A quiet move carries `+` if a deployment, or an earlier automatic event, leaves the opponent in check at their decision.
+- A frozen king gets no marker; its event and the result say what happened.
+
+**Automatic events** follow the action in square brackets, in the order they happened, so they are never mistaken for choices:
+
+| Event | Token |
+| --- | --- |
+| Factory destroyed by the action | `[xF@e3]` |
+| Weather changed at the round boundary (unchanged weather is omitted from the text) | `[~Snowfall]` |
+| Manufactured piece deployed at its owner's turn start | `[N@d4]` |
+| Production paused for lack of coal | `[F@e3 paused]` |
+| Finished piece waiting because its deployment square is occupied | `[F@e3 blocked]` |
+| King could not be heated; its owner loses | `[K@e1 frozen]` |
+
+**Results** use `1-0`, `0-1`, `1/2-1/2` or `*` (in progress), followed by the reason in braces, for example `0-1 {White's king froze}`. Other reasons are checkmate, stalemate, round limit and resignation. The text record has one round per line:
+
+```
+[Event "Frost & Foundry"]
+[Notation "FFN-1"]
+[White "Human"]
+[Black "Boreas (boreas-1s)"]
+[Position "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"]
+[Deposits "c3:iron g3:coal f4:gold c5:gold b6:coal f6:iron"]
+[Seed "hidden until the game ends"]
+...
+1. F@e3>e4 e5 [~Snowfall]
+2. F@e3:N F@e7>d6 [~Blizzard]
+3. d4 F@e7:Q [~Snowfall] [N@e4]
+*
+```
+
+**The JSON record** (`frost-and-foundry/game-record`, version 1) holds enough structured data for a future replay:
+- game id, players and engine preset with its settings
+- the full rule configuration and a short `sha256` fingerprint of it
+- the starting position, deposit map and inventories
+- every ply: structured action, description, notation, check flags, events with their phase, and Boreas's search statistics for its own moves
+- the realized weather of each round, the final position and the result
+
+The weather seed fixes every future weather draw, so it appears only once the game has ended. The weather RNG state never appears at all. In the browser, the game record panel can copy the text record or download it as text or JSON. The same records are served at `GET /api/games/{id}/record.txt` and `GET /api/games/{id}/record`.
+
 ## Architecture
 
 Use Python initially for rapid implementation, pytest for tests, a lightweight HTTP API and React/TypeScript frontend (or a simpler browser UI if necessary). Keep the core independent of web frameworks, AWS, UI and search. Prefer a modular monolith, plain dataclasses, enums, functions and small modules. Avoid speculative interfaces, inheritance hierarchies, event buses and microservices.
@@ -171,7 +230,8 @@ Milestones 1–4 are implemented:
 - **Rules core** in `core/`: chess without castling or en passant, economy and territorial income, factories with a two-factory cap, manufacturing, weather, king heating and the automatic turn phase.
 - **Boreas engine** in `engine/`: evaluation, random and greedy baselines, and bounded expectiminimax with weather chance nodes.
 - **FastAPI game service** in `api/`.
-- **React browser game** in `frontend/`.
+- **React browser game** in `frontend/`: a winter-industrial interface with riveted SVG pieces, factory smoke, animated snowfall, blizzard frost and freeze and thaw transitions. The weather effects are cosmetic and respect reduced-motion settings.
+- **Game notation and records:** FFN-1 notation and text and JSON exports, described under "Game notation and records".
 
 AWS deployment is not done yet. Optional features (water, technology, procedural maps) are not implemented. Experimental results are recorded in `EXPERIMENTS.md` and `benchmarks/results/`.
 
@@ -203,3 +263,67 @@ Verified benchmark commands:
 ```
 
 Add further verified commands as milestones are completed. Do not publish placeholder commands as working instructions.
+
+## Hackathon context
+
+Frost & Foundry is a submission to **AWS Winter Hacks** (WeMakeDevs × AWS Builder Center). Everything below was taken from https://www.wemakedevs.org/aws/winter and its rules page on 2026-12-19. The official pages take precedence; check them again before submitting.
+
+### Mandatory requirements
+
+- **Deadline:** the event runs Dec 17–20, 2026, and submissions close at **midnight IST, Sunday Dec 20**.
+- **Who can enter:** university students in India aged 18 or over, in teams of 1–4.
+  - Each member registers with their own account.
+  - Student verification is mandatory, before or after submitting.
+- **Deliverables**, submitted once per team on the hackathon's submission form:
+  - a **public repository**
+  - a **demo video under three minutes** on YouTube, public or unlisted, that opens in a signed-out browser
+  - a **short writeup** covering the problem, the build and where AWS fits
+- **AWS:** the project must use AWS (open-source tools, cloud services, or both), and **the demo video must show it**. Naming AWS in the writeup alone is not enough.
+- **Originality:** the project must be started during the event, and the repository history must match the event dates.
+  - Open-source libraries and templates are allowed. Anything we did not write needs a credit and a licence that allows its use.
+- **AI tools:** allowed, but they must be **listed in the writeup**.
+- **Judging:** judges score only what is submitted. There is no live demo.
+
+### Judging criteria (no weights published)
+
+1. Idea and impact.
+2. Built on AWS. Using AWS is mandatory to win a prize.
+3. Design and usability.
+4. The execution.
+5. The demo video.
+
+- **Theme:** winter and the festive season, making winter easier for someone or bringing festive cheer.
+- **Prizes:** AWS credits for the top 8. Top students get fast-track Amazon interviews, considered separately from prizes.
+- **AWS free tier:** deploying on free-tier services counts in full. New accounts get up to $200 in credits.
+
+### Our submission strategy
+
+Frost & Foundry is not merely a winter-themed chess game. It is an original strategy game built around a difficult underlying computational problem: resource-constrained stochastic adversarial planning.
+
+Its technical contributions include:
+
+- An authoritative simulation combining chess, industrial production, territorial resource collection and stochastic weather.
+- Boreas, a time-budgeted, selective expectiminimax engine.
+- Empirically motivated game design decisions addressing search-space explosion.
+- Measured simulation and search performance improvements.
+- Reproducible experimental infrastructure and baseline-agent comparisons.
+- An interactive browser experience exposing the computational engine to players.
+
+The development narrative and experimental evidence in DEVELOPMENT.md, EXPERIMENTS.md and benchmarks/results/ are important submission assets.
+
+Preserve both positive and negative experimental findings. Do not exaggerate results or make unsupported claims about engine strength, gameplay balance or statistical significance.
+
+### Remaining priorities
+
+We have a working local application. The remaining priorities are:
+
+1. Targeted improvements based on human playtesting.
+2. Meaningful and reliable AWS deployment.
+3. End-to-end verification of the deployed application.
+4. Clear presentation of the computational problem and our technical contributions.
+5. Submission documentation and demonstration video.
+6. Additional gameplay features only if the essential deliverables are secure.
+
+Prioritize complete, demonstrable functionality over unfinished feature breadth.
+
+Continue to maintain extensibility without overengineering. Avoid unnecessary infrastructure, speculative abstractions and additional research that could jeopardize submission readiness.
