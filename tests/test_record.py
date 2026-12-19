@@ -2,15 +2,17 @@
 
 import json
 
+import pytest
 from fastapi.testclient import TestClient
 
 from api.app import app, registry
 
 client = TestClient(app)
+pytestmark = pytest.mark.usefixtures("fast_ai")  # greedy moves behind the real preset ids
 
 
 def new_game(**kw):
-    return client.post("/api/games", json={"seed": 7, "ai": "greedy", **kw}).json()
+    return client.post("/api/games", json={"seed": 7, "ai": "recruit", **kw}).json()
 
 
 def play(g, *actions):
@@ -32,7 +34,9 @@ def test_record_metadata_while_in_progress():
     assert record["game_id"] == g["id"] and record["created"]
     assert record["mode"] == "versus" and record["players"]["white"] == {"type": "human"}
     black = record["players"]["black"]
-    assert black["type"] == "engine" and black["preset"] == "greedy" and black["engine"] == "greedy"
+    assert black["type"] == "engine" and black["preset"] == "recruit" and black["engine"] == "boreas"
+    assert black["version"] == "boreas-m6" and black["time_budget_s"] == 0.5 and black["label"].startswith("Recruit")
+    assert black["weather_model"] == "persist"
     assert record["rules"]["fingerprint"].startswith("sha256:") and record["rules"]["config"]["round_limit"] == 100
     assert record["start"]["position"] == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
     assert record["start"]["deposits"] and record["start"]["weather"] == "clear"
@@ -43,7 +47,8 @@ def test_record_metadata_while_in_progress():
 
     text = client.get(f"/api/games/{g['id']}/record.txt").text
     assert '[Notation "FFN-2"]' in text and '[Seed "hidden until the game ends"]' in text
-    assert '[White "Human"]' in text and '[Black "Greedy baseline"]' in text
+    assert '[White "Human"]' in text and '[Black "Boreas Recruit"]' in text
+    assert '[Engine "black: recruit (Recruit, about 0.5 s per move; engine boreas-m6, persist weather)"]' in text
     assert "\n1. e4 " in text and "\n2. F@e3>d4 " in text and text.endswith("\n*\n")
 
 

@@ -49,7 +49,66 @@ interface Match {
   round_limit: number
   research: number
 }
+interface CoalRow {
+  source: Source
+  stage: 'screen' | 'held-out'
+  variant: string
+  agents: [string, string]
+  games: number
+  seeds: [number, number]
+  reasons: Record<string, number>
+  risk_share: number
+  frozen_kings: number
+  warned_freezes: number
+  coal_min_median: number
+  coal_min_p10: number
+  coal_deposits_mean: number
+  round_limit: number
+}
+
+interface EngineSide {
+  latency_mean_s: number | null
+  latency_p95_of_game_p95_s: number | null
+  latency_max_s: number | null
+  depth_mean: number | null
+}
+
+interface EngineRun {
+  source: Source
+  experiment: string
+  question: string
+  first: string
+  second: string
+  games: number
+  pairs: number
+  seeds: [number, number]
+  budget_s: number | null
+  max_nodes: number | null
+  round_limit: number
+  wins: number
+  losses: number
+  draws: number
+  score_rate: number
+  score_ci95: [number, number]
+  reasons: Record<string, number>
+  agents: Record<string, EngineSide>
+}
+
+interface DepthRow {
+  preset: string
+  name: string
+  time_budget_s: number
+  positions: number
+  depth_mean: number
+  depth_min: number
+  depth_max: number
+  nodes_mean: number
+  latency_max_s: number
+}
+
 interface LabData {
+  coal: { rows: CoalRow[] }
+  engine: { runs: EngineRun[]; difficulty_depth: { source: Source; weather_positions: Source; rows: DepthRow[] } }
   factory_cap: { source: Source; era: string; seeds: number; round_limit: number; rows: CapRow[] }
   transitions: { sources: Source[]; era: string; samples: { random_plies: number; greedy_decisions: number }; rows: TransitionRow[] }
   search_budget: {
@@ -72,6 +131,31 @@ const AGENT: Record<string, string> = {
   greedy: 'Greedy',
   random: 'Random',
 }
+// Milestone 6 engine names (current rules).
+const ENGINE: Record<string, string> = {
+  boreas: 'Improved Boreas',
+  'boreas-base': 'Previous Boreas',
+  'boreas-persist': 'Improved, weather assumed to hold',
+  'boreas-hybrid1': 'Improved, 1 weather change modelled',
+  'boreas-hybrid2': 'Improved, 2 weather changes modelled',
+  'boreas-persist@1': 'Commander (1 s)',
+  'boreas-persist@0.5': 'Recruit (0.5 s)',
+  greedy: 'Greedy',
+  random: 'Random',
+}
+const VARIANT: Record<string, string> = {
+  baseline: 'Current rules',
+  'start-coal-15': 'Start with 15 coal',
+  'passive-coal-1': '1 passive coal a turn',
+  'blizzard-king-4': 'King burns 4 in a blizzard',
+  'coal-yield-3': 'Coal deposits yield 3',
+  'lean-coal': '1 passive coal and deposits yield 2',
+}
+const pct = (x: number) => `${Math.round(x * 100)}%`
+const endings = (reasons: Record<string, number>) =>
+  Object.entries(reasons)
+    .map(([k, n]) => `${n} ${REASONS[k] ?? k.toLowerCase()}`)
+    .join(', ')
 const REASONS: Record<string, string> = { CHECKMATE: 'checkmate', ROUND_LIMIT: 'round limit', KING_FROZEN: 'frozen king', STALEMATE: 'stalemate' }
 
 function Evidence({ sources, note }: { sources: Source[]; note?: string }) {
@@ -435,6 +519,192 @@ function Fidelity({ matches, file }: { matches: Match[]; file: string }) {
   )
 }
 
+function CoalStudy({ rows }: { rows: CoalRow[] }) {
+  return (
+    <section className="lab-section">
+      <header>
+        <h2>Is coal a real constraint?</h2>
+      </header>
+      <p className="lab-lede">
+        Each rule variant was played by fixed agents, both colours from each seed. "At risk" counts the share of
+        player-games with at least one decision where the king could freeze next turn in some possible weather. A
+        warned freeze is one preceded by at least two decisions at risk.
+      </p>
+      <div className="table-scroll">
+        <table className="lab-table">
+          <thead>
+            <tr>
+              <th scope="col">Rules</th>
+              <th scope="col">Players</th>
+              <th scope="col">Seeds</th>
+              <th scope="col">Games</th>
+              <th scope="col">At risk</th>
+              <th scope="col">Frozen kings (warned)</th>
+              <th scope="col">Lowest coal, median</th>
+              <th scope="col">Endings</th>
+              <th scope="col">Evidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.source.file}>
+                <th scope="row">{VARIANT[r.variant] ?? r.variant}</th>
+                <td>
+                  {ENGINE[r.agents[0]] ?? r.agents[0]} v {ENGINE[r.agents[1]] ?? r.agents[1]}
+                </td>
+                <td>
+                  {r.stage === 'held-out' ? 'Held out ' : ''}
+                  {r.seeds[0]}–{r.seeds[1]}
+                </td>
+                <td>{r.games}</td>
+                <td>{pct(r.risk_share)}</td>
+                <td>
+                  {r.frozen_kings} ({r.warned_freezes})
+                </td>
+                <td>{r.coal_min_median}</td>
+                <td>{endings(r.reasons)}</td>
+                <td>
+                  <a href={evidenceUrl(r.source.file)} target="_blank" rel="noreferrer">
+                    JSON
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="lab-note">
+        No single change put any king at risk: under the current rules coal piles up, and the lowest reserve in a typical
+        game is the starting stock or more. Cutting two coal sources at once did create freezes, but almost none were
+        warned, and more games ran to the round limit. So the rules were not changed. The variant that cuts two sources
+        was added after the screen and is exploratory. Experiment E7.
+      </p>
+    </section>
+  )
+}
+
+function EngineStudy({ d }: { d: LabData['engine'] }) {
+  const depth = d.difficulty_depth
+  const maxDepth = depth ? Math.max(...depth.rows.map((r) => r.depth_max)) : 1
+  return (
+    <section className="lab-section">
+      <header>
+        <h2>Strengthening Boreas</h2>
+      </header>
+      <p className="lab-lede">
+        The improved engine adds threat, mobility and coal-runway terms to its evaluation and never prunes captures,
+        checks or rescues of attacked pieces. "Every outcome" means the search branches on each possible weather change.
+        All four difficulties use the improved engine with the weather assumed to hold, the strongest model at equal
+        time below. Each pair of seeds is played with colours swapped. Scores count a win as 1 and a draw as ½; the range
+        is a bootstrap over seeds and is wide at this sample size.
+      </p>
+      <div className="table-scroll">
+        <table className="lab-table">
+          <thead>
+            <tr>
+              <th scope="col">Comparison</th>
+              <th scope="col">Budget</th>
+              <th scope="col">Games</th>
+              <th scope="col">W–L–D</th>
+              <th scope="col">Score of the first engine</th>
+              <th scope="col">Mean depth</th>
+              <th scope="col">Slowest move</th>
+              <th scope="col">Evidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            {d.runs.map((r) => {
+              const a = r.agents[r.first]
+              const b = r.agents[r.second]
+              return (
+                <tr key={r.source.file}>
+                  <th scope="row">
+                    {ENGINE[r.first] ?? r.first} v {ENGINE[r.second] ?? r.second}
+                    <span className="lab-sub">{r.question}</span>
+                  </th>
+                  <td>
+                    {r.max_nodes !== null
+                      ? `${r.max_nodes} positions`
+                      : r.budget_s !== null
+                        ? `${r.budget_s} s`
+                        : 'Each its own'}
+                  </td>
+                  <td>{r.games}</td>
+                  <td>
+                    {r.wins}–{r.losses}–{r.draws}
+                  </td>
+                  <td>
+                    <Bar
+                      value={r.score_rate}
+                      max={1}
+                      label={`${fmt(r.score_rate, 2)} (${fmt(r.score_ci95[0], 2)}–${fmt(r.score_ci95[1], 2)})`}
+                      tip={`Bootstrap range over ${r.pairs} seeds: ${fmt(r.score_ci95[0], 2)} to ${fmt(r.score_ci95[1], 2)}`}
+                    />
+                  </td>
+                  <td>
+                    {fmt(a.depth_mean ?? 0)} v {fmt(b.depth_mean ?? 0)}
+                  </td>
+                  <td>
+                    {fmt(a.latency_max_s ?? 0, 2)} s v {fmt(b.latency_max_s ?? 0, 2)} s
+                  </td>
+                  <td>
+                    <a href={evidenceUrl(r.source.file)} target="_blank" rel="noreferrer">
+                      JSON
+                    </a>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {depth && (
+        <>
+          <h3>How far each difficulty looks</h3>
+          <div className="table-scroll">
+            <table className="lab-table">
+              <thead>
+                <tr>
+                  <th scope="col">Difficulty</th>
+                  <th scope="col">Thinking time</th>
+                  <th scope="col">Actions ahead, mean (range)</th>
+                  <th scope="col">Positions searched, mean</th>
+                  <th scope="col">Slowest move</th>
+                </tr>
+              </thead>
+              <tbody>
+                {depth.rows.map((r) => (
+                  <tr key={r.preset}>
+                    <th scope="row">{r.name}</th>
+                    <td>{r.time_budget_s} s</td>
+                    <td>
+                      <Bar
+                        value={r.depth_mean}
+                        max={maxDepth}
+                        label={`${fmt(r.depth_mean)} (${r.depth_min}–${r.depth_max})`}
+                        tip={`Over ${r.positions} fixed positions`}
+                      />
+                    </td>
+                    <td>{Math.round(r.nodes_mean).toLocaleString()}</td>
+                    <td>{fmt(r.latency_max_s, 2)} s</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Evidence
+            sources={[depth.source, depth.weather_positions]}
+            note="Experiment E10: one search per position in a single process, on 10 positions from seeded games. General and Marshal were not played against each other within the benchmark time cap, so their order rests on depth, not on games."
+          />
+        </>
+      )}
+      <p className="lab-note">
+        Experiments E8 to E10. Engine weights were set by hand before these runs, not tuned on these seeds.
+      </p>
+    </section>
+  )
+}
+
 export function Lab() {
   const [data, setData] = useState<LabData | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -459,6 +729,8 @@ export function Lab() {
         {!data && !error && <p>Loading measurements…</p>}
         {data && (
           <>
+            <EngineStudy d={data.engine} />
+            <CoalStudy rows={data.coal.rows} />
             <FactoryCap d={data.factory_cap} />
             <Transitions d={data.transitions} />
             <SearchBudget d={data.search_budget} />

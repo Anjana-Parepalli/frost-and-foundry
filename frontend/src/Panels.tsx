@@ -3,22 +3,7 @@ import { api } from './api'
 import { PieceIcon } from './pieces'
 import { Tip } from './Tip'
 import { actingColour, coalOutlook, engineName, other, seatName } from './derive'
-import type {
-  Colour,
-  Factory,
-  GameAction,
-  HistoryEntry,
-  ManufactureAction,
-  MoveAction,
-  ResearchAction,
-  GameMode,
-  NewGameOptions,
-  PieceKind,
-  Resource,
-  Resources,
-  Snapshot,
-  WeatherName,
-} from './types'
+import type { Colour, Difficulty, Factory, GameAction, GameMode, HistoryEntry, ManufactureAction, MoveAction, NewGameOptions, PieceKind, ResearchAction, Resource, Resources, Snapshot, WeatherName } from './types'
 
 const RESOURCES: Resource[] = ['gold', 'iron', 'coal']
 const WEATHER_LABEL: Record<WeatherName, string> = { clear: 'Clear', snowfall: 'Snowfall', blizzard: 'Blizzard' }
@@ -374,7 +359,38 @@ export function ActionPanel({
 
       {mode === 'manufacture' && (
         <div className="mode-body">
-          {myFactories.length === 0 && <p>You have no factories yet. Build one first.</p>}
+          {myFactories.length === 0 && (
+            <>
+              <p>
+                You have no factories yet. Build one first (
+                {RESOURCES.filter((r) => c.factory_cost[r] > 0)
+                  .map((r) => `${c.factory_cost[r]} ${r}`)
+                  .join(', ')}
+                ). Price list for reference:
+              </p>
+              <table className="orders price-list" aria-label="Manufacturing costs">
+                <tbody>
+                  {(Object.entries(c.production) as [PieceKind, { cost: Record<Resource, number>; ticks: number }][]).map(
+                    ([piece, spec]) => (
+                      <tr key={piece}>
+                        <td>
+                          <PieceIcon kind={piece} owner={acting} /> {cap(piece)}
+                        </td>
+                        <td className="num">
+                          {RESOURCES.filter((r) => spec.cost[r] > 0)
+                            .map((r) => `${spec.cost[r]} ${r}`)
+                            .join(', ')}
+                        </td>
+                        <td className="num">
+                          {spec.ticks} turn{spec.ticks > 1 ? 's' : ''}
+                        </td>
+                      </tr>
+                    ),
+                  )}
+                </tbody>
+              </table>
+            </>
+          )}
           {myFactories.map((f) => (
             <div key={f.square} className={`factory-row ${selected === f.square ? 'chosen' : ''}`}>
               <button type="button" className="factory-pick" onClick={() => onSelectFactory(f.square)}>
@@ -550,7 +566,10 @@ export function BoreasReadout({ s }: { s: Snapshot }) {
             <dt>Search depth</dt>
             <dd>{ai.completed_depth} {ai.completed_depth === 1 ? 'action' : 'actions'} ahead</dd>
             <dt>Positions</dt>
-            <dd>{ai.nodes?.toLocaleString()} searched, {ai.chance_outcomes?.toLocaleString()} weather branches</dd>
+            <dd>
+              {ai.nodes?.toLocaleString()} searched
+              {ai.chance_outcomes ? `, ${ai.chance_outcomes.toLocaleString()} weather branches` : ', assuming the weather holds'}
+            </dd>
             <dt>Time</dt>
             <dd>{ai.elapsed_s?.toFixed(2)} s</dd>
           </>
@@ -734,41 +753,55 @@ export function ResultBanner({ s, onNewGame }: { s: Snapshot; onNewGame: () => v
   )
 }
 
-const PRESET_OPTIONS = [
-  ['boreas-1s', 'Boreas, 1 second per move'],
-  ['boreas-0.5s', 'Boreas, half a second per move'],
-  ['boreas-2s', 'Boreas, 2 seconds per move'],
-  ['greedy', 'Greedy baseline (looks one action ahead)'],
-]
-
 const MODE_OPTIONS: [GameMode, string][] = [
   ['versus', 'Play against Boreas'],
   ['local', 'Two players on this device'],
   ['spectate', 'Watch two engines play'],
 ]
 
-function PresetSelect({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+function thinkingTime(seconds: number): string {
+  return seconds < 1 ? 'about half a second' : `about ${seconds} ${seconds === 1 ? 'second' : 'seconds'}`
+}
+
+function PresetSelect({
+  label,
+  value,
+  onChange,
+  difficulties,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  difficulties: Difficulty[]
+}) {
+  const chosen = difficulties.find((d) => d.id === value)
   return (
-    <label>
-      {label}
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
-        {PRESET_OPTIONS.map(([v, text]) => (
-          <option key={v} value={v}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div className="difficulty">
+      <label>
+        {label}
+        <select value={value} onChange={(e) => onChange(e.target.value)}>
+          {difficulties.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}, {thinkingTime(d.time_budget_s)} per move
+            </option>
+          ))}
+        </select>
+      </label>
+      {chosen && <p className="hint">{chosen.description}</p>}
+    </div>
   )
 }
 
 export function NewGameForm({
   initial,
+  difficulties,
   onStart,
   onCancel,
   abandoning,
 }: {
   initial: NewGameOptions
+  /** Server-defined difficulties, weakest first. */
+  difficulties: Difficulty[]
   onStart: (o: NewGameOptions) => void
   onCancel?: () => void
   /** Round of a game in progress that starting a new one would abandon. */
@@ -807,7 +840,7 @@ export function NewGameForm({
               </label>
             ))}
           </fieldset>
-          <PresetSelect label="Opponent" value={ai} onChange={setAi} />
+          <PresetSelect label="Opponent" value={ai} onChange={setAi} difficulties={difficulties} />
         </>
       )}
       {mode === 'local' && (
@@ -815,8 +848,8 @@ export function NewGameForm({
       )}
       {mode === 'spectate' && (
         <>
-          <PresetSelect label="White engine" value={ai} onChange={setAi} />
-          <PresetSelect label="Black engine" value={blackAi} onChange={setBlackAi} />
+          <PresetSelect label="White engine" value={ai} onChange={setAi} difficulties={difficulties} />
+          <PresetSelect label="Black engine" value={blackAi} onChange={setBlackAi} difficulties={difficulties} />
           <p className="hint">You control the pace: play, pause, or step one action at a time.</p>
         </>
       )}

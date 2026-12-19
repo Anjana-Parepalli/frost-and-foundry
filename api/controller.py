@@ -13,7 +13,7 @@ import random
 import secrets
 import threading
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 
 from api.notation import action_token, check_marker, transition_events
@@ -22,26 +22,52 @@ from core.rules import advance_turn, apply_action, initial_state, legal_actions,
 from core.config import Technology
 from core.state import Action, BuildFactory, GameResult, GameState, Manufacture, Move, Research
 from core.technology import TECH_INFO
-from engine.agents import BoreasAgent, GreedyAgent
-from engine.search import SearchConfig
+from engine.agents import BoreasAgent
+from engine.presets import DIFFICULTY_ENGINE
 
-# Fixed server-side presets; clients cannot request arbitrary search settings.
-AI_PRESETS = {
-    "boreas-1s": "Boreas, 1 s search (default)",
-    "boreas-0.5s": "Boreas, 0.5 s search",
-    "boreas-2s": "Boreas, 2 s search",
-    "greedy": "Greedy one-step baseline",
+# Fixed server-side difficulties, weakest first; clients cannot request arbitrary
+# search settings. Every difficulty is the improved Boreas engine assuming the
+# current weather holds during its lookahead (measured stronger than enumerating
+# weather at equal time, EXPERIMENTS.md E9); only the thinking time differs.
+# Baselines, the greedy agent and other weather models stay internal to the benchmarks.
+DIFFICULTIES = {
+    "recruit": {"name": "Recruit", "time_budget_s": 0.5,
+                "description": "Thinks for about half a second: the quickest, shallowest search."},
+    "commander": {"name": "Commander", "time_budget_s": 1.0,
+                  "description": "Thinks for about a second. The standard opponent."},
+    "general": {"name": "General", "time_budget_s": 2.0,
+                "description": "Thinks for about two seconds, so it looks further ahead."},
+    "marshal": {"name": "Marshal", "time_budget_s": 3.0,
+                "description": "Thinks for about three seconds: the deepest search."},
 }
+DEFAULT_AI = "commander"
+# Ids accepted from earlier releases, mapped to the difficulty with the same budget.
+LEGACY_PRESETS = {"boreas-0.5s": "recruit", "boreas-1s": "commander", "boreas-2s": "general"}
+AI_PRESETS = {k: f"{v['name']}, about {v['time_budget_s']:g} s per move" for k, v in DIFFICULTIES.items()}
+ENGINE_VERSION = "boreas-m6"  # improved evaluation and tactical ordering (engine.presets.DIFFICULTY_ENGINE)
 # Engine settings behind each preset, recorded in game records.
 ENGINE_SETTINGS = {
-    "boreas-1s": {"engine": "boreas", "time_budget_s": 1.0, "weather_model": "stochastic"},
-    "boreas-0.5s": {"engine": "boreas", "time_budget_s": 0.5, "weather_model": "stochastic"},
-    "boreas-2s": {"engine": "boreas", "time_budget_s": 2.0, "weather_model": "stochastic"},
-    "greedy": {"engine": "greedy", "time_budget_s": None, "weather_model": None},
+    k: {"engine": "boreas", "version": ENGINE_VERSION, "time_budget_s": v["time_budget_s"],
+        "weather_model": DIFFICULTY_ENGINE.weather_model}
+    for k, v in DIFFICULTIES.items()
 }
-DEFAULT_AI = "boreas-1s"
 MODES = ("versus", "local", "spectate")  # human v AI, two humans on one device, AI v AI
 MAX_GAMES = 200  # in-memory registry bound; oldest games are evicted
+# Searches running at once across all games. Each search holds the interpreter
+# for its whole budget, so more concurrent searches only make each one shallower.
+MAX_CONCURRENT_SEARCHES = 4
+SEARCH_SLOTS = threading.BoundedSemaphore(MAX_CONCURRENT_SEARCHES)
+SEARCH_QUEUE_TIMEOUT_S = 10.0
+
+
+def normalize_preset(preset: str | None) -> str | None:
+    """A current difficulty id for ``preset`` (legacy ids map to their successors)."""
+    if preset is None:
+        return None
+    preset = LEGACY_PRESETS.get(preset, preset)
+    if preset not in DIFFICULTIES:
+        raise ControllerError("malformed", f"unknown AI preset {preset!r}; choose from {list(DIFFICULTIES)}")
+    return preset
 
 
 class ControllerError(Exception):
@@ -52,12 +78,9 @@ class ControllerError(Exception):
 
 
 def make_agent(preset: str, seed: int):
-    settings = ENGINE_SETTINGS.get(preset)
-    if settings is None:
-        raise ControllerError("malformed", f"unknown AI preset {preset!r}")
-    if settings["engine"] == "greedy":
-        return GreedyAgent(seed)
-    return BoreasAgent(SearchConfig(time_budget_s=settings["time_budget_s"], weather_model=settings["weather_model"]))
+    """The engine for a difficulty. Boreas is deterministic, so ``seed`` is unused."""
+    preset = normalize_preset(preset)
+    return BoreasAgent(replace(DIFFICULTY_ENGINE, time_budget_s=DIFFICULTIES[preset]["time_budget_s"], max_nodes=None))
 
 
 # --- action (de)serialization -------------------------------------------------------------
@@ -193,9 +216,7 @@ class GameRegistry:
             raise ControllerError("malformed", f"mode must be one of {MODES}")
         if human not in ("white", "black"):
             raise ControllerError("malformed", "human colour must be 'white' or 'black'")
-        for preset in (ai_preset, black_ai):
-            if preset is not None and preset not in AI_PRESETS:
-                raise ControllerError("malformed", f"unknown AI preset {preset!r}")
+        ai_preset, black_ai = normalize_preset(ai_preset), normalize_preset(black_ai)
         if mode == "versus":
             seats = {p: None if p is Player[human.upper()] else ai_preset for p in Player}
         elif mode == "local":
@@ -303,7 +324,12 @@ def play_ai_turn(game: Game, revision: int) -> None:
         state = game.state
         preset = game.seats[state.active]
         agent = game.agents[state.active]
-        action = agent.choose(state)
+        if not SEARCH_SLOTS.acquire(timeout=SEARCH_QUEUE_TIMEOUT_S):
+            raise ControllerError("busy", "the server is running other searches; try again shortly")
+        try:
+            action = agent.choose(state)
+        finally:
+            SEARCH_SLOTS.release()
         info = dict(agent.last_info)
         game.last_ai = {
             "agent": preset,

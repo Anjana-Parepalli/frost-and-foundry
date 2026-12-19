@@ -9,6 +9,7 @@ from dataclasses import replace
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
+import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from api.app import app, registry  # noqa: E402
@@ -16,6 +17,7 @@ from core.board import Player  # noqa: E402
 from core.state import GameResult, TerminalReason  # noqa: E402
 
 client = TestClient(app)
+pytestmark = pytest.mark.usefixtures("fast_ai")  # greedy moves behind the real preset ids
 
 
 def create(**kw):
@@ -49,7 +51,7 @@ def test_human_versus_boreas_is_the_default():
     g = create()
     assert g["mode"] == "versus" and g["human"] == "white"
     assert g["seats"] == {"white": {"type": "human"},
-                          "black": {"type": "ai", "preset": "boreas-1s", "label": g["ai"]["label"]}}
+                          "black": {"type": "ai", "preset": "commander", "label": g["ai"]["label"]}}
     assert g["awaiting"] == "human" and g["legal_actions"]
     assert code(ai(g)) == (409, "not_your_turn")
 
@@ -71,9 +73,9 @@ def test_local_players_alternate_through_the_same_validation():
 
 
 def test_spectated_engines_alternate_and_humans_cannot_act():
-    g = create(mode="spectate", ai="greedy", black_ai="boreas-0.5s")
+    g = create(mode="spectate", ai="general", black_ai="recruit")
     assert g["mode"] == "spectate" and g["awaiting"] == "ai" and g["legal_actions"] == []
-    assert g["seats"]["white"]["preset"] == "greedy" and g["seats"]["black"]["preset"] == "boreas-0.5s"
+    assert g["seats"]["white"]["preset"] == "general" and g["seats"]["black"]["preset"] == "recruit"
     assert code(act(g, move("e2", "e4"))) == (409, "not_your_turn")
     assert code(resign(g)) == (409, "not_your_turn")
     for _ in range(3):
@@ -81,15 +83,15 @@ def test_spectated_engines_alternate_and_humans_cannot_act():
         assert r.status_code == 200
         g = r.json()
     assert [h["player"] for h in g["history"]] == ["white", "black", "white"]
-    assert [h["engine"]["preset"] for h in g["history"]] == ["greedy", "boreas-0.5s", "greedy"]
-    assert g["last_ai"]["player"] == "white" and g["last_ai"]["agent"] == "greedy"
+    assert [h["engine"]["preset"] for h in g["history"]] == ["general", "recruit", "general"]
+    assert g["last_ai"]["player"] == "white" and g["last_ai"]["agent"] == "general"
     record = client.get(f"/api/games/{g['id']}/record").json()
     assert record["mode"] == "spectate" and {p["type"] for p in record["players"].values()} == {"engine"}
     assert '[Mode "spectate"]' in client.get(f"/api/games/{g['id']}/record.txt").text
 
 
 def test_automatic_play_cannot_continue_after_the_game_ends():
-    g = create(mode="spectate", ai="greedy")
+    g = create(mode="spectate", ai="recruit")
     game = registry.get(g["id"])
     game.state = replace(game.state, result=GameResult(Player.WHITE, TerminalReason.CHECKMATE))
     g = client.get(f"/api/games/{g['id']}").json()
@@ -98,7 +100,7 @@ def test_automatic_play_cannot_continue_after_the_game_ends():
 
 
 def test_overlapping_engine_requests_are_refused():
-    g = create(mode="spectate", ai="greedy")
+    g = create(mode="spectate", ai="recruit")
     game = registry.get(g["id"])
     assert game.lock.acquire(blocking=False)  # a search already in progress
     try:

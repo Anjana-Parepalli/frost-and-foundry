@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from core.board import NUM_SQUARES, Inventory, Player, Resource, Square
-from core.movement import attack_map
+from core.movement import attack_map, may_reach, piece_attacks
 from core.state import GameState
 
 EMPTY: Inventory = (0,) * len(Resource)
@@ -53,11 +53,22 @@ def controlled_squares(state: GameState, player: Player) -> list[Square]:
     return [sq for sq in range(NUM_SQUARES) if mine[sq] > theirs[sq]]
 
 
+def influence(state: GameState, player: Player, target: Square) -> int:
+    """``attack_map(state, player)[target]``, computed for one square only."""
+    return sum(
+        1
+        for sq, piece in state.pieces(player)
+        if may_reach(sq, piece.kind, target) and target in piece_attacks(state, sq)
+    )
+
+
 def territorial_income(state: GameState, player: Player) -> Inventory:
+    # Same result as checking ``controlled_squares`` against the deposits, but only
+    # the deposit squares' influence is computed (income runs every turn).
     income = EMPTY
-    for sq in controlled_squares(state, player):
+    for sq in range(NUM_SQUARES):
         deposit = state.board_map.tile(sq).deposit
-        if deposit is not None:
+        if deposit is not None and influence(state, player, sq) > influence(state, player.opponent, sq):
             income = add(income, single(deposit, state.config.deposit_yield[deposit]))
     return income
 

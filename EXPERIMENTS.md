@@ -186,3 +186,250 @@ No search fell back to the cheap action. Elapsed times stayed within about 1 ms 
 ## Engine laboratory (in-app view)
 
 The game's "Engine lab" view (`GET /api/lab`, `api/lab.py`) shows E1–E5 as charts and tables. It computes every figure at request time from the result files named above and links each file through `GET /api/lab/evidence/{file}`, which serves only those files. Runs E1–E4 are labelled "Before technologies". E0 has no raw file, so it is not shown.
+
+---
+
+## Milestone 6 pre-registration (written before the runs below)
+
+**Rules for every run in E6–E10:**
+- Current technology-enabled rules, except where a coal variant is named.
+- Each pair plays both colour assignments from one seed. Weather comes from `Random(seed)` and agent RNGs from `2*seed` and `2*seed+1`.
+- Seeds 0–19 are tuning and screening seeds. Seeds 1000+ are held out for confirmation and are not reused for tuning.
+- The frozen baseline engine is the engine at commit `f8cdd99`. Its fixed-work decisions are recorded in `tests/data/boreas_baseline_f8cdd99.json`, and `BASELINE` must reproduce them exactly.
+- Total benchmark wall-clock time is capped at 30 minutes.
+
+**Coal screening (E7):**
+- Hold the agents fixed and vary one coal parameter at a time: `start-coal-15`, `passive-coal-1`, `blizzard-king-4` and `coal-yield-3`.
+- Run greedy-vs-greedy and random-vs-random for 20 pairs per variant, with a 60-round limit.
+- Metrics:
+  - share of games ending in a frozen king
+  - share of player-games with at least one decision at heating risk (P(freeze next turn) > 0)
+  - warned decisions before each freeze
+  - mean coal deposits controlled
+  - terminal mix (checkmate, round limit, frozen king)
+  - coal reserves by stage of the game
+
+**Adoption rule for a coal change, decided in advance:** adopt the smallest single change only if the screen and then a held-out greedy-vs-greedy confirmation (seeds 1000–1019) both show all of the following:
+1. Heating risk appears in at least 25% of player-games, against well under that for the baseline.
+2. Frozen kings end at most 20% of games.
+3. At least 80% of freezes follow at least 2 consecutive warned decisions.
+4. Round-limit draws rise by no more than 10 percentage points.
+
+A small Boreas sample must then show that the engine does not freeze needlessly. Otherwise the default stays, and the change is reported as a recommendation.
+
+**Engine experiments (E8–E10), declared before any engine match was run:**
+- Engines: `boreas-base` is the frozen baseline. `boreas` is the improved engine (`engine/presets.IMPROVED`), with `boreas-persist`, `boreas-hybrid1`, `boreas-hybrid2` and `boreas-noq` (no capture extension) as variants. All improved-engine weights were set by hand before these runs.
+- Tuning check (not reported as evidence of strength): `boreas` and `boreas-noq` against `boreas-base` at 300 nodes on seeds 0–3. It only decides which improved configuration goes to the held-out runs.
+- E8, old versus improved, on held-out seeds 1000–1007 (8 pairs, 60-round limit):
+  - at equal fixed work (400 nodes per decision, counting capture-extension nodes)
+  - at equal wall-clock (0.5 s per decision)
+- E9, weather models with the improved engine, on seeds 1008–1015 (8 pairs, 40-round limit, 0.5 s): `boreas-persist`, `boreas-hybrid1` and `boreas-hybrid2`, each against `boreas` (stochastic).
+- E10, difficulty ladder: completed depth and latency at 0.5, 1, 2 and 3 s on the 10 fixed positions of `tests/baseline_positions.py`, plus Commander (1 s) against Recruit (0.5 s) on seeds 1016–1019 (4 pairs, 40-round limit).
+- Wall-clock runs use 7 worker processes on 8 physical cores.
+- Reported per comparison: W/L/D from the first engine's view, score rate with a bootstrap interval over seeds, and latency mean, p95 and maximum and mean completed depth per engine. With 8 pairs these intervals are wide; no Elo or significance claims.
+- The improved engine becomes the basis of the four difficulties unless E8 shows it scoring below 0.5 against the baseline at equal wall-clock, in which case the best-measured configuration is used and the result is reported.
+
+## E6. Frozen baseline, trajectory accounting and profile
+
+**Question:** can the current engine be frozen as a reproducible reference, and can every resource flow in a game be accounted for from the simulator itself?
+
+**Method:**
+- **Golden decisions:** `BASELINE` searched the 10 positions of `tests/baseline_positions.py` under the stochastic and persist weather models, at 300 nodes, on the clean commit `f8cdd99`. The action, value, nodes, depth, evaluations and chance outcomes are stored in `tests/data/boreas_baseline_f8cdd99.json` and checked by `tests/test_baseline_engine.py`. The 10 positions are decision states at fixed plies of two seeded greedy-vs-random games; they include both colours.
+- **Trajectories:** `benchmarks/trajectory.py` records every decision and every automatic phase through an observe-only trace hook in `advance_turn`, which takes no part in rule logic. Each phase's inventory change is reconciled against its source:
+  - income equals passive plus territorial income
+  - heating equals the king's upkeep
+  - production spending equals the number of advancing factories times their upkeep
+  - deployment changes no inventory
+- **Profile:** cProfile of `BASELINE` on 3 positions at 1,500 nodes each.
+
+**Results:**
+- All 20 golden cases reproduce exactly after every milestone 6 change.
+- No reconciliation failures in any trajectory run of this milestone: 680 games, 0 failures, counted over every saved `trajectory-*.json` file.
+- **Profile, 16.7 s total** (cumulative times overlap):
+
+| Function | Time | Main cost inside |
+| --- | ---: | --- |
+| `advance_turn` | 7.2 s | `terminal_result` 3.9 s, `collect_income` 2.6 s |
+| Candidate generation | 6.8 s | `legal_actions` 4.3 s, ordering 2.5 s |
+| `piece_attacks` | 6.7 s | |
+| `is_in_check` | 4.9 s | |
+| `attack_map` | 4.3 s | |
+| `evaluate` | 2.6 s | |
+
+**Optimization taken:** territorial income now computes influence only on the six deposit squares instead of building full attack maps for both sides.
+- **Exactness:** identical income in 1,354 checks over six seeded random games.
+- **Speed:** the golden-decision test then took 8.0 s against 14.0 s before, in a single run each; this was not repeated as a benchmark.
+
+**Limitations:** the profile covers only 3 positions. The legal-action and check-detection cost, the largest remaining hot spot, was not changed: doing so would touch the core rules shortly before the deadline.
+
+## E7. Is coal a real constraint? (coal screen)
+
+**Question:** does coal ever threaten a king under the current rules, and would a small parameter change make heating a visible, recoverable pressure without random losses?
+
+**Hypothesis:** each single change makes heating risk appear in a meaningful share of games.
+
+**Method:**
+- **Analytic flows:** `benchmarks/coal_flow.py` gives net coal per turn for each weather, coal deposit count, running factory count and technology. It uses the authoritative upkeep functions and the stationary weather distribution (Clear 0.318, Snowfall 0.398, Blizzard 0.284).
+- **Screen:** greedy-vs-greedy and random-vs-random, 20 pairs (seeds 0–19), 60-round limit, for the baseline and the four pre-registered single changes.
+- **Exploratory variant, added after the screen:** `lean-coal` (1 passive coal and coal deposits yielding 2). It changes two parameters, so it is outside the pre-registered rule.
+- **Confirmation:** held-out greedy-vs-greedy (seeds 1000–1019) for the baseline and `lean-coal`, plus `boreas-base` against greedy (4 pairs, seeds 1000–1003, 40-round limit, 200 nodes).
+- **Configuration:** all variants are `COAL_VARIANTS` in `benchmarks/trajectory.py`.
+- **Files:** summaries in `trajectory_summary-coal-screen-20261219T151633Z.json` and `trajectory_summary-coal-heldout-explore-20261219T152127Z.json`; analytic flows in `coal_flow-20261219T151117Z.json`.
+
+**Analytic results** (king only, no coal deposit, no factory):
+- **Baseline:**
+  - Net per turn is +1 in Clear, 0 in Snowfall and −1 in Blizzard; the expected net is +0.034.
+  - Passive income alone keeps the king warm indefinitely in expectation; an unbroken Blizzard takes 30 turns to freeze it.
+  - One running factory makes the expected net −1.93 per turn, and each coal deposit adds +4.
+- `passive-coal-1`: expected net −0.97 per turn, 15 Blizzard turns to a freeze.
+- `blizzard-king-4`: expected net −0.25 per turn, 15 Blizzard turns to a freeze.
+- `start-coal-15`: same flows as the baseline, 15 Blizzard turns to a freeze.
+
+**Screen results** (all player-games; "at risk" means at least one decision where some next weather could freeze the king):
+
+| Rules | Players | Games | Endings | At risk | Frozen (warned) | Lowest coal, median |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| baseline | greedy v greedy | 40 | 22 checkmate, 18 round limit | 0% | 0 | 35 |
+| start-coal-15 | greedy v greedy | 40 | 20 checkmate, 20 round limit | 0% | 0 | 20 |
+| passive-coal-1 | greedy v greedy | 40 | 20 checkmate, 20 round limit | 0% | 0 | 34 |
+| blizzard-king-4 | greedy v greedy | 40 | 20 checkmate, 20 round limit | 0% | 0 | 35 |
+| coal-yield-3 | greedy v greedy | 40 | 16 checkmate, 24 round limit | 0% | 0 | 34 |
+| lean-coal (exploratory) | greedy v greedy | 40 | 6 checkmate, 28 round limit, 6 frozen | 7% | 6 (2) | 28 |
+| lean-coal (exploratory) | random v random | 40 | 36 round limit, 4 frozen | 5% | 4 (0) | 32 |
+
+- Every random-vs-random run with the baseline and the single changes ended all 40 games at the round limit, with no decision at risk.
+- Players held 0.8–0.9 coal deposits on average.
+- **Baseline per player-game, greedy:** 98 passive and 168 territorial coal earned, against 85 burned for heating and 38 for production. Coal accumulates: the mean reserve in rounds 41+ is 179.
+
+**Held-out results:**
+- **Greedy v greedy (seeds 1000–1019):**
+  - Baseline: 20 checkmates and 20 round-limit draws, no risk.
+  - `lean-coal`: 16 checkmates, 18 round limits, 6 frozen kings; 10% of player-games at risk; 0 of 6 freezes warned; lowest coal median 23, 10th percentile 2.
+- **`boreas-base` v greedy (8 games):** 5 checkmates and 3 round limits with the baseline rules; 7 checkmates and 1 frozen king (warned) with `lean-coal`.
+
+**Interpretation:**
+- No pre-registered single change met criterion 1: none put a single king at risk.
+- The two-parameter variant creates freezes, but they are mostly unwarned. From the player's view the freeze usually comes when a coal deposit is lost to the opponent in one move. Round-limit draws also rose by 25 percentage points on the screen.
+- **No coal change is adopted.** The defaults stay.
+- **Recommendation, needing your approval because it changes a mechanic:** to make coal matter, the fixed passive coal alone is not enough. Candidates are a storage cap or decay on coal reserves, or upkeep that grows with the number of pieces. Any of these needs its own screen.
+
+**Limitations:**
+- The greedy and random agents ignore coal entirely, so these runs show the economy's natural slack, not how a coal-aware player fares.
+- The warning metric counts only the frozen player's own decisions. A deposit captured on the opponent's turn gives no warning by construction.
+
+## E8. Previous versus improved Boreas
+
+**Question:** is the improved engine stronger than the frozen previous engine at equal work and at equal thinking time?
+
+**Hypothesis:** the improved evaluation and tactical ordering outweigh their extra cost per position.
+
+**Method:** see the pre-registration above. Each pair plays both colour assignments; the weather comes from `Random(seed)`. Both engines are deterministic. Agent names come from `engine/presets.py`, and each file stores the full configuration of each engine (`engine_configs`; the tuning files predate that field).
+
+**Tuning check (seeds 0–3, 300 nodes, 60-round limit; not evidence of strength):**
+
+| Engine v previous engine | W–L–D | Score (bootstrap range) | Mean depth | Mean latency |
+| --- | --- | --- | --- | --- |
+| Improved with capture extension (named `boreas` in that file, now `boreas-q`) | 3–3–2 | 0.50 (0.19–0.75) | 1.54 v 2.09 | 0.29 s v 0.42 s |
+| Improved without capture extension (named `boreas-noq` in that file, now `boreas`) | 4–1–3 | 0.69 (0.38–0.94) | 1.90 v 2.09 | 0.53 s v 0.49 s |
+
+As declared, the better configuration, without the capture extension, became `IMPROVED` and went to the held-out runs. Files: `trajectory-baseline-boreas-vs-boreas-base-tuning-20261219T152357Z.json` and `trajectory-baseline-boreas-noq-vs-boreas-base-tuning-20261219T152459Z.json`.
+
+**Held-out results (seeds 1000–1007, 8 pairs, 16 games, 60-round limit):**
+
+| Budget | W–L–D (improved first) | Score (bootstrap range) | Endings | Mean depth, improved v previous | Latency mean / slowest, improved v previous |
+| --- | --- | --- | --- | --- | --- |
+| 400 nodes (equal work) | 8–1–7 | 0.72 (0.59–0.84) | 9 checkmate, 7 round limit | 2.09 v 2.25 | 0.81 / 1.62 s v 0.76 / 1.41 s |
+| 0.5 s (equal time) | 12–2–2 | 0.81 (0.66–0.94) | 14 checkmate, 2 round limit | 1.84 v 1.99 | 0.500 / 0.542 s v 0.496 / 0.545 s |
+
+- **Files:** `trajectory-baseline-boreas-vs-boreas-base-e8-fixed-20261219T152951Z.json` and `trajectory-baseline-boreas-vs-boreas-base-e8-clock-20261219T153149Z.json`.
+- **Workers:** the fixed-work run used 8 worker processes and the timed run 7, on 8 physical cores. Latencies in the fixed-work run include that contention, and its timings are not budgets.
+
+**Interpretation:**
+- The improved engine scored above 0.5 against the previous one at both budgets, and the lower ends of both bootstrap ranges are above 0.5.
+- It searches slightly shallower at the same time: about 1.8 versus 2.0 actions ahead in mid-game positions, because its evaluation costs more per position. Its strength comes from what it evaluates and keeps, not from depth.
+- By the pre-declared rule, the improved engine is the basis of all four difficulties.
+
+**Limitations:**
+- 16 games per budget, and one hand-set weight vector.
+- The bootstrap resamples only 8 seeds.
+- No Elo or significance claim.
+- The round limit is 60, not the game's 100.
+
+**Addendum to the pre-registration, written after the persist-v-stochastic result of E9 but before either hybrid result:**
+- **Choosing the difficulties' weather model:** the model with the highest E9 score against `stochastic` wins.
+- **Ties:** if a hybrid model scores within 0.05 of the best, it is preferred, because it still models the next weather change explicitly.
+- **Fallback:** stochastic remains the choice unless some model scores above 0.5 against it.
+- **Added to E10, also before the hybrid results:** each weather model at 1 s on the 10 fixed positions, plus two weather-sensitive positions from the tactical tests: the blizzard-range mate and the coal-risk position.
+
+## E9. Weather models in the improved engine
+
+**Question:** at equal thinking time, does enumerating weather outcomes (`stochastic`), assuming the weather holds (`persist`), or a hybrid (outcomes for the first 1 or 2 round boundaries on each line, then persistence) play best?
+
+**Method:**
+- Each variant plays the stochastic improved engine (`boreas`): 8 pairs on held-out seeds 1008–1015, 16 games, 40-round limit, 0.5 s per decision, 7 workers.
+- Every variant shares the same evaluation and ordering; only the weather model differs.
+
+**Results:**
+
+| Variant v stochastic | W–L–D | Score (bootstrap range) | Score as White / as Black | Endings | Mean depth, variant v stochastic | Slowest move |
+| --- | --- | --- | --- | --- | --- | --- |
+| persist | 5–0–11 | 0.66 (0.56–0.72) | 0.75 / 0.56 | 5 checkmate, 11 round limit | 2.59 v 1.86 | 0.535 s v 0.549 s |
+| hybrid, H=1 | 4–4–8 | 0.50 (0.50–0.50) | 0.75 / 0.25 | 8 checkmate, 8 round limit | 1.78 v 1.79 | 0.536 s v 0.541 s |
+| hybrid, H=2 | 5–4–7 | 0.53 (0.50–0.59) | 0.81 / 0.25 | 9 checkmate, 7 round limit | 1.77 v 1.78 | 0.504 s v 0.536 s |
+
+Files: `trajectory-baseline-boreas-persist-vs-boreas-e9-20261219T153336Z.json`, `trajectory-baseline-boreas-hybrid1-vs-boreas-e9-20261219T153519Z.json` and `trajectory-baseline-boreas-hybrid2-vs-boreas-e9-20261219T153702Z.json`.
+
+**Interpretation:**
+- `persist` gains about 0.7 actions of depth at the same time and scored above 0.5 at the lower end of its bootstrap range. This is consistent with the 4-game ablation in E4.
+- The hybrids gain nothing at this budget. At about 2 actions ahead, a line crosses at most one or two round boundaries, so H=1 and H=2 enumerate almost exactly what the stochastic model does. Their mean depths match, and every seed pair split 1–1 or drew, which shows as the colour asymmetry.
+- Under the selection rule declared before the hybrid results, `persist` is the difficulties' weather model (`engine/presets.DIFFICULTY_ENGINE`).
+- **What persist gives up:** the engine still sees the current weather's effects (range, upkeep), and its coal evaluation still uses the published transition row. Only its search assumes the weather will not change.
+
+**Limitations:**
+- 16 games per comparison, all at 0.5 s. At 2–3 s the search reaches more round boundaries, and the hybrids may differ there; that was not measured.
+- `persist` was not played directly against the previous engine.
+
+## E10. Difficulty ladder
+
+**Question:** do the four difficulties differ in what they see and how they play?
+
+**Method:**
+- **Depth:** `benchmarks/difficulty_depth.py` runs the difficulty engine (`DIFFICULTY_ENGINE`, improved search with the weather assumed to hold) at each budget. It searches the 10 positions of `tests/baseline_positions.py`, one at a time in one process.
+- **Weather models on positions:** `benchmarks/weather_models.py` runs each weather model at 1 s on the same positions plus the two weather-sensitive positions from the tactical tests.
+- **Ladder:** Commander (`boreas-persist@1`) against Recruit (`boreas-persist@0.5`), 4 pairs on held-out seeds 1016–1019, 40-round limit, 7 workers.
+- **Files:**
+  - `difficulty_depth-20261219T153921Z.json`
+  - `weather_models-20261219T154011Z.json`
+  - `trajectory-baseline-boreas-persist@1-vs-boreas-persist@0.5-e10-ladder-20261219T154155Z.json`
+
+**Results by difficulty** (10 positions each):
+
+| Difficulty | Budget | Actions ahead, mean (min–max) | Positions searched, mean | Slowest move |
+| --- | --- | --- | --- | --- |
+| Recruit | 0.5 s | 3.2 (3–4) | 403 | 0.501 s |
+| Commander | 1 s | 3.9 (3–5) | 756 | 1.002 s |
+| General | 2 s | 4.2 (3–5) | 1,239 | 2.002 s |
+| Marshal | 3 s | 4.7 (4–6) | 2,246 | 3.001 s |
+
+**Weather models at 1 s:**
+
+| Model | Mean depth, ordinary positions | Weather branches per search | Weather-sensitive moves found | Slowest move |
+| --- | --- | --- | --- | --- |
+| stochastic | 2.5 | 524 | 2 of 2 | 1.001 s |
+| persist | 3.7 | 0 | 2 of 2 | 1.001 s |
+| hybrid, H=1 | 2.5 | 80 | 2 of 2 | 1.001 s |
+| hybrid, H=2 | 2.4 | 470 | 2 of 2 | 1.001 s |
+
+**Ladder match:** Commander against Recruit went 3–1–4, a score of 0.625 (bootstrap range 0.50–0.75), with 4 checkmates and 4 round limits. Commander scored 0.88 as White and 0.38 as Black. Mean depth in play was 3.20 against 2.64, and the slowest moves took 1.004 s and 0.504 s.
+
+**Interpretation:**
+- Depth and work rise with every step up the ladder, and every move ended within about 2 ms of its budget.
+- One small match favours Commander over Recruit.
+- General and Marshal were not played against each other or against Commander, because that would have exceeded the 30-minute benchmark cap. Their order rests only on depth, and their labels are budget-based, not verified strength.
+
+**Limitations:**
+- 8 games in the ladder.
+- 10 positions for depth, from two greedy-versus-random games.
+- All four weather models found both weather-sensitive moves, so those positions do not separate them.
+
+**Benchmark wall-clock for E7–E10:** 250 s coal screen, 170 s exploratory and held-out coal, 103 s tuning check, 614 s E8 and E9, 222 s E10. That totals 1,359 s (22.7 min), within the 30-minute cap. The profile in E6 (16.7 s) and the analytic coal flows are not included.

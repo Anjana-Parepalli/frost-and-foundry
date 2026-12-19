@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from api.controller import (
     AI_PRESETS,
     DEFAULT_AI,
+    DIFFICULTIES,
     ControllerError,
     GameRegistry,
     play_ai_turn,
@@ -36,7 +37,8 @@ app = FastAPI(title="Frost & Foundry")
 registry = GameRegistry()
 
 
-Preset = Literal["boreas-1s", "boreas-0.5s", "boreas-2s", "greedy"]
+# Current difficulty ids, plus the Boreas ids of earlier releases (normalized by the controller).
+Preset = Literal["recruit", "commander", "general", "marshal", "boreas-0.5s", "boreas-1s", "boreas-2s"]
 
 
 class NewGame(BaseModel):
@@ -89,7 +91,11 @@ def _run(fn, *args):
 
 @app.get("/api/presets")
 def presets() -> dict:
-    return {"default": DEFAULT_AI, "presets": AI_PRESETS}
+    return {
+        "default": DEFAULT_AI,
+        "presets": AI_PRESETS,
+        "difficulties": [{"id": k, **v} for k, v in DIFFICULTIES.items()],  # weakest first
+    }
 
 
 @app.post("/api/games")

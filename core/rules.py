@@ -182,23 +182,32 @@ def _heat_king(state: GameState) -> GameState:
     return with_inventory(state, player, spend(inventory, upkeep))
 
 
-def _enter_decision(state: GameState) -> GameState:
+def _enter_decision(state: GameState, trace: list | None = None) -> GameState:
     """Run the active player's automatic phase, then evaluate terminal conditions.
 
     Weather has already been applied by ``advance_turn``. Order: income (from
     current influence), king heating, factory production, deployment, terminal
     evaluation.
+
+    ``trace``, if given, receives ``(phase, state)`` after each phase. It only
+    observes the authoritative states; it never changes the transition.
     """
-    state = collect_income(state)
-    state = _heat_king(state)
+    def mark(phase: str, s: GameState) -> GameState:
+        if trace is not None:
+            trace.append((phase, s))
+        return s
+
+    mark("start", state)
+    state = mark("income", collect_income(state))
+    state = mark("heating", _heat_king(state))
     if state.result is not None:
         return state
-    state = advance_production(state)
-    state = deploy_completed(state)
+    state = mark("production", advance_production(state))
+    state = mark("deployment", deploy_completed(state))
     return replace(state, result=terminal_result(state))
 
 
-def advance_turn(state: GameState, weather_outcome: Weather | None = None) -> GameState:
+def advance_turn(state: GameState, weather_outcome: Weather | None = None, trace: list | None = None) -> GameState:
     """Switch player and enter the next decision state.
 
     A weather outcome must be supplied exactly at round boundaries (after Black
@@ -219,10 +228,12 @@ def advance_turn(state: GameState, weather_outcome: Weather | None = None) -> Ga
         completed_rounds=state.completed_rounds + (1 if boundary else 0),
         weather=weather_outcome if boundary else state.weather,
     )
-    return _enter_decision(nxt)
+    return _enter_decision(nxt, trace)
 
 
-def initial_state(config: GameConfig = DEFAULT_CONFIG, board_map: BoardMap | None = None) -> GameState:
+def initial_state(
+    config: GameConfig = DEFAULT_CONFIG, board_map: BoardMap | None = None, trace: list | None = None
+) -> GameState:
     state = GameState(
         board=standard_board(),
         board_map=board_map or standard_map(),
@@ -232,7 +243,7 @@ def initial_state(config: GameConfig = DEFAULT_CONFIG, board_map: BoardMap | Non
         active=Player.WHITE,
         completed_rounds=0,
     )
-    return _enter_decision(state)
+    return _enter_decision(state, trace)
 
 
 def step(state: GameState, action: Action, weather_outcome: Weather | None = None) -> GameState:

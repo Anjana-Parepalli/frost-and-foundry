@@ -138,6 +138,14 @@ export interface Snapshot {
   config: Config
 }
 
+/** A server-defined AI difficulty, weakest first in ``/api/presets``. */
+export interface Difficulty {
+  id: string
+  name: string
+  time_budget_s: number
+  description: string
+}
+
 export interface NewGameOptions {
   mode: GameMode
   human: Colour

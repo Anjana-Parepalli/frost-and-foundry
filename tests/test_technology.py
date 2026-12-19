@@ -243,9 +243,10 @@ def test_boreas_selects_research_when_it_mates():
 # --- API and records ---------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("fast_ai")
 def test_research_through_the_api_history_and_record():
     client = TestClient(app)
-    g = client.post("/api/games", json={"seed": 3, "ai": "greedy"}).json()
+    g = client.post("/api/games", json={"seed": 3, "ai": "recruit"}).json()
     catalog = {t["id"]: t for t in g["config"]["research"]}
     assert set(catalog) == {t.value for t in Technology}
     assert catalog["mechanized_rooks"]["cost"]["gold"] == 40 and catalog["mechanized_rooks"]["category"] == "Military Engineering"

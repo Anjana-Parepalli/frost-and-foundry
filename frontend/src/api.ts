@@ -1,4 +1,4 @@
-import type { GameAction, NewGameOptions, Snapshot } from './types'
+import type { Difficulty, GameAction, NewGameOptions, Snapshot } from './types'
 
 export class ApiError extends Error {
   code: string
@@ -33,6 +33,11 @@ export const api = {
       seed: options.seed ?? undefined,
     }),
   get: (id: string) => request(`/api/games/${id}`),
+  difficulties: async (): Promise<Difficulty[]> => {
+    const response = await fetch('/api/presets')
+    if (!response.ok) throw new ApiError('unavailable', 'Could not load difficulties.')
+    return ((await response.json()) as { difficulties: Difficulty[] }).difficulties
+  },
   act: (id: string, revision: number, action: GameAction) =>
     request(`/api/games/${id}/actions`, { revision, action }),
   aiMove: (id: string, revision: number) => request(`/api/games/${id}/ai-move`, { revision }),

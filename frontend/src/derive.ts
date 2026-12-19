@@ -12,8 +12,9 @@ export function actingColour(s: Snapshot): Colour {
   return s.mode === 'local' ? s.active : s.human
 }
 
+/** Engine name for a difficulty id, e.g. "Boreas Commander" (ids are the lower-case difficulty names). */
 export function engineName(preset: string): string {
-  return preset.startsWith('boreas') ? 'Boreas' : 'Greedy'
+  return `Boreas ${cap(preset)}`
 }
 
 /** How a side is named: "You" against an AI, colours between humans, engine names when spectating. */

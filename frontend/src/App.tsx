@@ -15,7 +15,7 @@ import {
   type Mode,
   type WeatherChange,
 } from './Panels'
-import type { GameAction, ManufactureAction, MoveAction, NewGameOptions, Snapshot } from './types'
+import type { Difficulty, GameAction, ManufactureAction, MoveAction, NewGameOptions, Snapshot } from './types'
 import { WeatherLayer } from './Weather'
 import { actingColour, coalOutlook, other, plyCues } from './derive'
 import { sound } from './sound'
@@ -25,11 +25,21 @@ import { SoundControls } from './SoundControls'
 const STORAGE_KEY = 'frost-foundry-game'
 const FLIP_KEY = 'frost-foundry-flip'
 const GUIDE_KEY = 'frost-foundry-guide-dismissed'
-const DEFAULT_OPTIONS: NewGameOptions = { mode: 'versus', human: 'white', ai: 'boreas-1s', black_ai: 'boreas-1s', seed: null }
+// Shown until /api/presets answers; the server's definitions replace it.
+const FALLBACK_DIFFICULTIES: Difficulty[] = [
+  { id: 'recruit', name: 'Recruit', time_budget_s: 0.5, description: '' },
+  { id: 'commander', name: 'Commander', time_budget_s: 1, description: '' },
+  { id: 'general', name: 'General', time_budget_s: 2, description: '' },
+  { id: 'marshal', name: 'Marshal', time_budget_s: 3, description: '' },
+]
+const DEFAULT_OPTIONS: NewGameOptions = { mode: 'versus', human: 'white', ai: 'commander', black_ai: 'commander', seed: null }
+
+const BUSY_MESSAGE = 'The server is busy with other games. Boreas will try again.'
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === 'stale') return 'The game moved on since this screen was drawn. It has been refreshed; try again.'
+    if (error.code === 'busy' && error.message.startsWith('the server')) return BUSY_MESSAGE
     return error.message
   }
   return 'Cannot reach the game server. Check that the API is running, then try again.'
@@ -47,6 +57,10 @@ export default function App() {
   const [dialog, setDialog] = useState<'rules' | 'new' | null>(() => (localStorage.getItem(STORAGE_KEY) ? null : 'new'))
   const [view, setView] = useState<'game' | 'lab'>('game')
   const [options, setOptions] = useState<NewGameOptions>(DEFAULT_OPTIONS)
+  const [difficulties, setDifficulties] = useState<Difficulty[]>(FALLBACK_DIFFICULTIES)
+  useEffect(() => {
+    api.difficulties().then(setDifficulties, () => {}) // keep the built-in list if the server is unreachable
+  }, [])
   const aiRequested = useRef<string | null>(null)
   const [puffs, setPuffs] = useState<Puff[]>([])
   const [weatherChange, setWeatherChange] = useState<WeatherChange | null>(null)
@@ -222,10 +236,16 @@ export default function App() {
         setAiThinking(true)
         api
           .aiMove(snapshot.id, snapshot.revision)
-          .then(receive)
+          .then((s) => {
+            setError((m) => (m === BUSY_MESSAGE ? null : m))
+            receive(s)
+          })
           .catch(async (e) => {
             if (snapshot.id !== activeId.current) return
-            setPlaying(false)
+            // Server busy: ask again (the server itself waits before refusing). Spectating keeps playing.
+            const retry = e instanceof ApiError && e.code === 'busy' && e.message.startsWith('the server')
+            if (retry) aiRequested.current = null
+            else setPlaying(false)
             setError(errorMessage(e))
             await refresh(snapshot.id)
           })
@@ -483,6 +503,7 @@ export default function App() {
                 <h2>New game</h2>
                 <NewGameForm
                   initial={options}
+                  difficulties={difficulties}
                   onStart={startGame}
                   onCancel={snapshot ? () => setDialog(null) : undefined}
                   abandoning={

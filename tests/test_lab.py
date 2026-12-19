@@ -36,3 +36,22 @@ def test_every_listed_evidence_file_exists_and_is_served():
 def test_evidence_endpoint_serves_only_listed_files():
     for name in ("..%2F..%2FREADME.md", "README.md", "..%2Fapi%2Fapp.py", "unknown.json"):
         assert client.get(f"/api/lab/evidence/{name}").status_code == 404
+
+
+def test_milestone_6_sections_are_computed_from_the_result_files():
+    from benchmarks.compare import compare
+
+    lab = client.get("/api/lab").json()
+    coal = lab["coal"]["rows"]
+    assert {r["stage"] for r in coal} == {"screen", "held-out"}
+    baseline = next(r for r in coal if r["variant"] == "baseline" and r["agents"] == ["greedy", "greedy"])
+    raw = json.loads((RESULTS / baseline["source"]["file"]).read_text())
+    assert baseline["games"] == len(raw["games"])
+    assert baseline["frozen_kings"] == sum(g["players"][c]["frozen"] for g in raw["games"] for c in ("WHITE", "BLACK"))
+    runs = lab["engine"]["runs"]
+    assert runs and all(r["source"]["file"] in EVIDENCE for r in runs)
+    first = runs[0]
+    assert first["score_rate"] == compare(RESULTS / first["source"]["file"])["score_rate"]
+    assert first["wins"] + first["losses"] + first["draws"] == first["games"]
+    depth = lab["engine"]["difficulty_depth"]
+    assert [r["preset"] for r in depth["rows"]] == ["recruit", "commander", "general", "marshal"]

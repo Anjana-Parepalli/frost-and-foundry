@@ -349,7 +349,8 @@ button.primary:hover:not(:disabled) { background: var(--amber-hot); }
 .new-game fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 1.2rem; }
 .new-game legend { margin-bottom: 0.3rem; color: var(--frost-dim); }
 .new-game input[type='radio'] { accent-color: var(--amber); }
-.new-game > label { display: flex; flex-direction: column; gap: 0.25rem; color: var(--frost-dim); }
+.new-game > label, .difficulty > label { display: flex; flex-direction: column; gap: 0.25rem; color: var(--frost-dim); }
+.difficulty .hint { margin: 0.3rem 0 0; }
 .new-game select, .new-game input:not([type='radio']) {
   background: var(--charcoal); border: 1px solid var(--seam-light); border-radius: 2px; padding: 0.4rem 0.5rem; color: var(--frost);
 }
@@ -550,6 +551,7 @@ button.primary:hover:not(:disabled) { background: var(--amber-hot); }
 .lab-pair h3 { margin: 0; display: flex; justify-content: space-between; gap: 0.5rem; }
 .speedup { font-family: var(--numeric); color: var(--ice-bright); font-weight: 400; }
 .heat, .lab-table { border-collapse: separate; border-spacing: 2px; font-size: 0.85rem; }
+.lab-sub { display: block; font-weight: 400; color: var(--frost-dim); font-size: 0.85em; white-space: normal; max-width: 22rem; }
 .heat th, .lab-table th { text-align: left; font-weight: 600; color: var(--frost); padding: 0.35rem 0.6rem; }
 .heat thead th, .lab-table thead th { color: var(--frost-dim); font-weight: 500; font-size: 0.8rem; }
 .heat th small, .heat td small { display: block; font-weight: 400; color: var(--frost-dim); font-size: 0.72rem; }

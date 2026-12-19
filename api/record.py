@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from api.controller import AI_PRESETS, ENGINE_SETTINGS, Game
+from api.controller import AI_PRESETS, DIFFICULTIES, ENGINE_SETTINGS, Game
 from api.notation import NOTATION, letter, ply_text, result_score, termination_text
 from api.serialize import config_dict
 from core.board import Player, Resource, square_name
@@ -95,12 +95,13 @@ def game_record(game: Game) -> dict:
 
 def _player_name(record: dict, colour: str) -> str:
     p = record["players"][colour]
-    return "Human" if p["type"] == "human" else f"Boreas ({p['preset']})" if p["preset"] != "greedy" else "Greedy baseline"
+    return "Human" if p["type"] == "human" else f"Boreas {DIFFICULTIES[p['preset']]['name']}"
 
 
 def record_text(record: dict) -> str:
     result = record["result"]
-    engines = [f"{c}: {p['preset']} ({p['label']})" for c, p in record["players"].items() if p["type"] == "engine"]
+    engines = [f"{c}: {p['preset']} ({p['label']}; engine {p['version']}, {p['weather_model']} weather)"
+               for c, p in record["players"].items() if p["type"] == "engine"]
     tags = [
         ("Event", "Frost & Foundry"),
         ("Notation", record["notation"]),

@@ -1,0 +1,3159 @@
+{
+ "experiment": "coal_flow",
+ "metadata": {
+  "timestamp_utc": "2026-12-19T15:11:17+00:00",
+  "git_revision": "f8cdd9981175b754cf9d5355e10b58edf065f1fc",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "variants": {
+  "baseline": {
+   "config": {
+    "round_limit": 100,
+    "initial_stock": [
+     50,
+     30,
+     30
+    ],
+    "passive_income": [
+     5,
+     2,
+     2
+    ],
+    "deposit_yield": {
+     "GOLD": 3,
+     "IRON": 3,
+     "COAL": 4
+    },
+    "capture_reward": {
+     "PAWN": [
+      1,
+      0,
+      0
+     ],
+     "KNIGHT": [
+      3,
+      0,
+      0
+     ],
+     "BISHOP": [
+      3,
+      0,
+      0
+     ],
+     "ROOK": [
+      5,
+      0,
+      0
+     ],
+     "QUEEN": [
+      9,
+      0,
+      0
+     ]
+    },
+    "factory_cost": [
+     25,
+     0,
+     0
+    ],
+    "max_factories_per_player": 2,
+    "production": {
+     "PAWN": {
+      "cost": [
+       0,
+       5,
+       0
+      ],
+      "ticks": 1
+     },
+     "KNIGHT": {
+      "cost": [
+       0,
+       15,
+       0
+      ],
+      "ticks": 2
+     },
+     "BISHOP": {
+      "cost": [
+       0,
+       15,
+       0
+      ],
+      "ticks": 2
+     },
+     "ROOK": {
+      "cost": [
+       0,
+       25,
+       0
+      ],
+      "ticks": 3
+     },
+     "QUEEN": {
+      "cost": [
+       0,
+       45,
+       0
+      ],
+      "ticks": 5
+     }
+    },
+    "max_slide_range": {
+     "CLEAR": 7,
+     "SNOWFALL": 4,
+     "BLIZZARD": 2
+    },
+    "king_upkeep": {
+     "CLEAR": 1,
+     "SNOWFALL": 2,
+     "BLIZZARD": 3
+    },
+    "factory_upkeep": {
+     "CLEAR": 1,
+     "SNOWFALL": 2,
+     "BLIZZARD": 3
+    },
+    "research_cost": {
+     "MECHANIZED_ROOKS": [
+      40,
+      0,
+      0
+     ],
+     "MOBILE_CAVALRY": [
+      35,
+      0,
+      0
+     ],
+     "EFFICIENT_FURNACES": [
+      30,
+      0,
+      0
+     ],
+     "WINTER_LOGISTICS": [
+      45,
+      0,
+      0
+     ],
+     "ROYAL_INSULATION": [
+      40,
+      0,
+      0
+     ]
+    },
+    "weather_transitions": {
+     "CLEAR": {
+      "CLEAR": 0.75,
+      "SNOWFALL": 0.25,
+      "BLIZZARD": 0.0
+     },
+     "SNOWFALL": {
+      "CLEAR": 0.2,
+      "SNOWFALL": 0.55,
+      "BLIZZARD": 0.25
+     },
+     "BLIZZARD": {
+      "CLEAR": 0.0,
+      "SNOWFALL": 0.35,
+      "BLIZZARD": 0.65
+     }
+    }
+   },
+   "stationary_weather": {
+    "CLEAR": 0.3182,
+    "SNOWFALL": 0.3977,
+    "BLIZZARD": 0.2841
+   },
+   "rows": [
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 0,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 0.034,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -2,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -1.932,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 15.5
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -4,
+      "BLIZZARD": -7
+     },
+     "expected_net_per_turn": -3.898,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 7.7
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 4,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 4.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 2,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 2.068,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 0,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": 0.102,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 9,
+      "SNOWFALL": 8,
+      "BLIZZARD": 7
+     },
+     "expected_net_per_turn": 8.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 6,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 6.068,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 4,
+      "BLIZZARD": 1
+     },
+     "expected_net_per_turn": 4.102,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 0,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 0.034,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -1,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": -1.25,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 24.0
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -2,
+      "BLIZZARD": -5
+     },
+     "expected_net_per_turn": -2.534,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 11.8
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 4,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 4.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 3,
+      "BLIZZARD": 1
+     },
+     "expected_net_per_turn": 2.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 2,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 1.466,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 9,
+      "SNOWFALL": 8,
+      "BLIZZARD": 7
+     },
+     "expected_net_per_turn": 8.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 7,
+      "BLIZZARD": 5
+     },
+     "expected_net_per_turn": 6.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 6,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 5.466,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 1,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 0.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -1,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": -1.25,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 24.0
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -3,
+      "BLIZZARD": -6
+     },
+     "expected_net_per_turn": -3.216,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 9.3
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 5,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 4.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 3,
+      "BLIZZARD": 1
+     },
+     "expected_net_per_turn": 2.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 1,
+      "BLIZZARD": -2
+     },
+     "expected_net_per_turn": 0.784,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 9,
+      "SNOWFALL": 9,
+      "BLIZZARD": 8
+     },
+     "expected_net_per_turn": 8.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 7,
+      "BLIZZARD": 5
+     },
+     "expected_net_per_turn": 6.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 5,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 4.784,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 1,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 0.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": 0,
+      "BLIZZARD": -2
+     },
+     "expected_net_per_turn": -0.568,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 52.8
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -1,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -1.852,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 16.2
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 5,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 4.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 4,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 3.432,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 3,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 2.148,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 9,
+      "SNOWFALL": 9,
+      "BLIZZARD": 8
+     },
+     "expected_net_per_turn": 8.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 8,
+      "BLIZZARD": 6
+     },
+     "expected_net_per_turn": 7.432,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 7,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 6.148,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    }
+   ]
+  },
+  "blizzard-king-4": {
+   "config": {
+    "round_limit": 100,
+    "initial_stock": [
+     50,
+     30,
+     30
+    ],
+    "passive_income": [
+     5,
+     2,
+     2
+    ],
+    "deposit_yield": {
+     "GOLD": 3,
+     "IRON": 3,
+     "COAL": 4
+    },
+    "capture_reward": {
+     "PAWN": [
+      1,
+      0,
+      0
+     ],
+     "KNIGHT": [
+      3,
+      0,
+      0
+     ],
+     "BISHOP": [
+      3,
+      0,
+      0
+     ],
+     "ROOK": [
+      5,
+      0,
+      0
+     ],
+     "QUEEN": [
+      9,
+      0,
+      0
+     ]
+    },
+    "factory_cost": [
+     25,
+     0,
+     0
+    ],
+    "max_factories_per_player": 2,
+    "production": {
+     "PAWN": {
+      "cost": [
+       0,
+       5,
+       0
+      ],
+      "ticks": 1
+     },
+     "KNIGHT": {
+      "cost": [
+       0,
+       15,
+       0
+      ],
+      "ticks": 2
+     },
+     "BISHOP": {
+      "cost": [
+       0,
+       15,
+       0
+      ],
+      "ticks": 2
+     },
+     "ROOK": {
+      "cost": [
+       0,
+       25,
+       0
+      ],
+      "ticks": 3
+     },
+     "QUEEN": {
+      "cost": [
+       0,
+       45,
+       0
+      ],
+      "ticks": 5
+     }
+    },
+    "max_slide_range": {
+     "CLEAR": 7,
+     "SNOWFALL": 4,
+     "BLIZZARD": 2
+    },
+    "king_upkeep": {
+     "CLEAR": 1,
+     "SNOWFALL": 2,
+     "BLIZZARD": 4
+    },
+    "factory_upkeep": {
+     "CLEAR": 1,
+     "SNOWFALL": 2,
+     "BLIZZARD": 3
+    },
+    "research_cost": {
+     "MECHANIZED_ROOKS": [
+      40,
+      0,
+      0
+     ],
+     "MOBILE_CAVALRY": [
+      35,
+      0,
+      0
+     ],
+     "EFFICIENT_FURNACES": [
+      30,
+      0,
+      0
+     ],
+     "WINTER_LOGISTICS": [
+      45,
+      0,
+      0
+     ],
+     "ROYAL_INSULATION": [
+      40,
+      0,
+      0
+     ]
+    },
+    "weather_transitions": {
+     "CLEAR": {
+      "CLEAR": 0.75,
+      "SNOWFALL": 0.25,
+      "BLIZZARD": 0.0
+     },
+     "SNOWFALL": {
+      "CLEAR": 0.2,
+      "SNOWFALL": 0.55,
+      "BLIZZARD": 0.25
+     },
+     "BLIZZARD": {
+      "CLEAR": 0.0,
+      "SNOWFALL": 0.35,
+      "BLIZZARD": 0.65
+     }
+    }
+   },
+   "stationary_weather": {
+    "CLEAR": 0.3182,
+    "SNOWFALL": 0.3977,
+    "BLIZZARD": 0.2841
+   },
+   "rows": [
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 0,
+      "BLIZZARD": -2
+     },
+     "expected_net_per_turn": -0.25,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 120.0
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -2,
+      "BLIZZARD": -5
+     },
+     "expected_net_per_turn": -2.216,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 13.5
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -4,
+      "BLIZZARD": -8
+     },
+     "expected_net_per_turn": -4.182,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 7.2
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 4,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 3.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 2,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 1.784,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 0,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -0.182,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 165.0
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 9,
+      "SNOWFALL": 8,
+      "BLIZZARD": 6
+     },
+     "expected_net_per_turn": 7.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 6,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 5.784,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 4,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 3.818,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 0,
+      "BLIZZARD": -2
+     },
+     "expected_net_per_turn": -0.25,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 120.0
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -1,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -1.534,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 19.6
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -2,
+      "BLIZZARD": -6
+     },
+     "expected_net_per_turn": -2.818,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 10.6
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 4,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 3.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 3,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 2.466,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 2,
+      "BLIZZARD": -2
+     },
+     "expected_net_per_turn": 1.182,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 9,
+      "SNOWFALL": 8,
+      "BLIZZARD": 6
+     },
+     "expected_net_per_turn": 7.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 7,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 6.466,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 6,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 5.182,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 1,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 0.432,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -1,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -1.534,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 19.6
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -3,
+      "BLIZZARD": -7
+     },
+     "expected_net_per_turn": -3.5,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 8.6
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 5,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 4.432,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 3,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 2.466,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 1,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": 0.5,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 9,
+      "SNOWFALL": 9,
+      "BLIZZARD": 7
+     },
+     "expected_net_per_turn": 8.432,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 7,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 6.466,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 5,
+      "BLIZZARD": 1
+     },
+     "expected_net_per_turn": 4.5,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 1,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 0.432,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": 0,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": -0.852,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 35.2
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -1,
+      "BLIZZARD": -5
+     },
+     "expected_net_per_turn": -2.136,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 14.0
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 5,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 4.432,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 4,
+      "BLIZZARD": 1
+     },
+     "expected_net_per_turn": 3.148,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 3,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 1.864,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 9,
+      "SNOWFALL": 9,
+      "BLIZZARD": 7
+     },
+     "expected_net_per_turn": 8.432,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 8,
+      "BLIZZARD": 5
+     },
+     "expected_net_per_turn": 7.148,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 7,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 5.864,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    }
+   ]
+  },
+  "coal-yield-3": {
+   "config": {
+    "round_limit": 100,
+    "initial_stock": [
+     50,
+     30,
+     30
+    ],
+    "passive_income": [
+     5,
+     2,
+     2
+    ],
+    "deposit_yield": {
+     "GOLD": 3,
+     "IRON": 3,
+     "COAL": 3
+    },
+    "capture_reward": {
+     "PAWN": [
+      1,
+      0,
+      0
+     ],
+     "KNIGHT": [
+      3,
+      0,
+      0
+     ],
+     "BISHOP": [
+      3,
+      0,
+      0
+     ],
+     "ROOK": [
+      5,
+      0,
+      0
+     ],
+     "QUEEN": [
+      9,
+      0,
+      0
+     ]
+    },
+    "factory_cost": [
+     25,
+     0,
+     0
+    ],
+    "max_factories_per_player": 2,
+    "production": {
+     "PAWN": {
+      "cost": [
+       0,
+       5,
+       0
+      ],
+      "ticks": 1
+     },
+     "KNIGHT": {
+      "cost": [
+       0,
+       15,
+       0
+      ],
+      "ticks": 2
+     },
+     "BISHOP": {
+      "cost": [
+       0,
+       15,
+       0
+      ],
+      "ticks": 2
+     },
+     "ROOK": {
+      "cost": [
+       0,
+       25,
+       0
+      ],
+      "ticks": 3
+     },
+     "QUEEN": {
+      "cost": [
+       0,
+       45,
+       0
+      ],
+      "ticks": 5
+     }
+    },
+    "max_slide_range": {
+     "CLEAR": 7,
+     "SNOWFALL": 4,
+     "BLIZZARD": 2
+    },
+    "king_upkeep": {
+     "CLEAR": 1,
+     "SNOWFALL": 2,
+     "BLIZZARD": 3
+    },
+    "factory_upkeep": {
+     "CLEAR": 1,
+     "SNOWFALL": 2,
+     "BLIZZARD": 3
+    },
+    "research_cost": {
+     "MECHANIZED_ROOKS": [
+      40,
+      0,
+      0
+     ],
+     "MOBILE_CAVALRY": [
+      35,
+      0,
+      0
+     ],
+     "EFFICIENT_FURNACES": [
+      30,
+      0,
+      0
+     ],
+     "WINTER_LOGISTICS": [
+      45,
+      0,
+      0
+     ],
+     "ROYAL_INSULATION": [
+      40,
+      0,
+      0
+     ]
+    },
+    "weather_transitions": {
+     "CLEAR": {
+      "CLEAR": 0.75,
+      "SNOWFALL": 0.25,
+      "BLIZZARD": 0.0
+     },
+     "SNOWFALL": {
+      "CLEAR": 0.2,
+      "SNOWFALL": 0.55,
+      "BLIZZARD": 0.25
+     },
+     "BLIZZARD": {
+      "CLEAR": 0.0,
+      "SNOWFALL": 0.35,
+      "BLIZZARD": 0.65
+     }
+    }
+   },
+   "stationary_weather": {
+    "CLEAR": 0.3182,
+    "SNOWFALL": 0.3977,
+    "BLIZZARD": 0.2841
+   },
+   "rows": [
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 0,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 0.034,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -2,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -1.932,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 15.5
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -4,
+      "BLIZZARD": -7
+     },
+     "expected_net_per_turn": -3.898,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 7.7
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 3,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 3.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 1,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 1.068,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 2,
+      "SNOWFALL": -1,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -0.898,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 33.4
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 6,
+      "BLIZZARD": 5
+     },
+     "expected_net_per_turn": 6.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 6,
+      "SNOWFALL": 4,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 4.068,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 2,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 2.102,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 0,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 0.034,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -1,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": -1.25,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 24.0
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -2,
+      "BLIZZARD": -5
+     },
+     "expected_net_per_turn": -2.534,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 11.8
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 3,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 3.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 2,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 1.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 2,
+      "SNOWFALL": 1,
+      "BLIZZARD": -2
+     },
+     "expected_net_per_turn": 0.466,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 6,
+      "BLIZZARD": 5
+     },
+     "expected_net_per_turn": 6.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 6,
+      "SNOWFALL": 5,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 4.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 4,
+      "BLIZZARD": 1
+     },
+     "expected_net_per_turn": 3.466,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 1,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 0.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -1,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": -1.25,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 24.0
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -3,
+      "BLIZZARD": -6
+     },
+     "expected_net_per_turn": -3.216,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 9.3
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 4,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 3.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 2,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 1.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 2,
+      "SNOWFALL": 0,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": -0.216,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 138.9
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 7,
+      "BLIZZARD": 6
+     },
+     "expected_net_per_turn": 6.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 6,
+      "SNOWFALL": 5,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 4.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 3,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 2.784,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 1,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 0.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": 0,
+      "BLIZZARD": -2
+     },
+     "expected_net_per_turn": -0.568,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 52.8
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -1,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -1.852,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 16.2
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 4,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 3.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 3,
+      "BLIZZARD": 1
+     },
+     "expected_net_per_turn": 2.432,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 2,
+      "SNOWFALL": 2,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 1.148,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 7,
+      "BLIZZARD": 6
+     },
+     "expected_net_per_turn": 6.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 6,
+      "SNOWFALL": 6,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 5.432,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 5,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 4.148,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    }
+   ]
+  },
+  "passive-coal-1": {
+   "config": {
+    "round_limit": 100,
+    "initial_stock": [
+     50,
+     30,
+     30
+    ],
+    "passive_income": [
+     5,
+     2,
+     1
+    ],
+    "deposit_yield": {
+     "GOLD": 3,
+     "IRON": 3,
+     "COAL": 4
+    },
+    "capture_reward": {
+     "PAWN": [
+      1,
+      0,
+      0
+     ],
+     "KNIGHT": [
+      3,
+      0,
+      0
+     ],
+     "BISHOP": [
+      3,
+      0,
+      0
+     ],
+     "ROOK": [
+      5,
+      0,
+      0
+     ],
+     "QUEEN": [
+      9,
+      0,
+      0
+     ]
+    },
+    "factory_cost": [
+     25,
+     0,
+     0
+    ],
+    "max_factories_per_player": 2,
+    "production": {
+     "PAWN": {
+      "cost": [
+       0,
+       5,
+       0
+      ],
+      "ticks": 1
+     },
+     "KNIGHT": {
+      "cost": [
+       0,
+       15,
+       0
+      ],
+      "ticks": 2
+     },
+     "BISHOP": {
+      "cost": [
+       0,
+       15,
+       0
+      ],
+      "ticks": 2
+     },
+     "ROOK": {
+      "cost": [
+       0,
+       25,
+       0
+      ],
+      "ticks": 3
+     },
+     "QUEEN": {
+      "cost": [
+       0,
+       45,
+       0
+      ],
+      "ticks": 5
+     }
+    },
+    "max_slide_range": {
+     "CLEAR": 7,
+     "SNOWFALL": 4,
+     "BLIZZARD": 2
+    },
+    "king_upkeep": {
+     "CLEAR": 1,
+     "SNOWFALL": 2,
+     "BLIZZARD": 3
+    },
+    "factory_upkeep": {
+     "CLEAR": 1,
+     "SNOWFALL": 2,
+     "BLIZZARD": 3
+    },
+    "research_cost": {
+     "MECHANIZED_ROOKS": [
+      40,
+      0,
+      0
+     ],
+     "MOBILE_CAVALRY": [
+      35,
+      0,
+      0
+     ],
+     "EFFICIENT_FURNACES": [
+      30,
+      0,
+      0
+     ],
+     "WINTER_LOGISTICS": [
+      45,
+      0,
+      0
+     ],
+     "ROYAL_INSULATION": [
+      40,
+      0,
+      0
+     ]
+    },
+    "weather_transitions": {
+     "CLEAR": {
+      "CLEAR": 0.75,
+      "SNOWFALL": 0.25,
+      "BLIZZARD": 0.0
+     },
+     "SNOWFALL": {
+      "CLEAR": 0.2,
+      "SNOWFALL": 0.55,
+      "BLIZZARD": 0.25
+     },
+     "BLIZZARD": {
+      "CLEAR": 0.0,
+      "SNOWFALL": 0.35,
+      "BLIZZARD": 0.65
+     }
+    }
+   },
+   "stationary_weather": {
+    "CLEAR": 0.3182,
+    "SNOWFALL": 0.3977,
+    "BLIZZARD": 0.2841
+   },
+   "rows": [
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -1,
+      "BLIZZARD": -2
+     },
+     "expected_net_per_turn": -0.966,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 31.1
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -3,
+      "BLIZZARD": -5
+     },
+     "expected_net_per_turn": -2.932,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 10.2
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -2,
+      "SNOWFALL": -5,
+      "BLIZZARD": -8
+     },
+     "expected_net_per_turn": -4.898,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 6.1
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 3,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 3.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 1,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 1.068,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 2,
+      "SNOWFALL": -1,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -0.898,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 33.4
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 7,
+      "BLIZZARD": 6
+     },
+     "expected_net_per_turn": 7.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 5,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 5.068,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 6,
+      "SNOWFALL": 3,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 3.102,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -1,
+      "BLIZZARD": -2
+     },
+     "expected_net_per_turn": -0.966,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 31.1
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -2,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -2.25,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 13.3
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -2,
+      "SNOWFALL": -3,
+      "BLIZZARD": -6
+     },
+     "expected_net_per_turn": -3.534,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 8.5
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 3,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 3.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 2,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 1.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 2,
+      "SNOWFALL": 1,
+      "BLIZZARD": -2
+     },
+     "expected_net_per_turn": 0.466,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 7,
+      "BLIZZARD": 6
+     },
+     "expected_net_per_turn": 7.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 6,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 5.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 6,
+      "SNOWFALL": 5,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 4.466,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": 0,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": -0.284,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 105.6
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -2,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -2.25,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 13.3
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -2,
+      "SNOWFALL": -4,
+      "BLIZZARD": -7
+     },
+     "expected_net_per_turn": -4.216,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 7.1
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 4,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 3.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 2,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 1.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 2,
+      "SNOWFALL": 0,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": -0.216,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 138.9
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 8,
+      "BLIZZARD": 7
+     },
+     "expected_net_per_turn": 7.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 6,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 5.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 6,
+      "SNOWFALL": 4,
+      "BLIZZARD": 1
+     },
+     "expected_net_per_turn": 3.784,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": 0,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": -0.284,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 105.6
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -1,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": -1.568,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 19.1
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -2,
+      "SNOWFALL": -2,
+      "BLIZZARD": -5
+     },
+     "expected_net_per_turn": -2.852,
+     "blizzard_turns_until_freeze": 30,
+     "turns_until_production_stalls_expected": 10.5
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 4,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 3.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 3,
+      "BLIZZARD": 1
+     },
+     "expected_net_per_turn": 2.432,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 2,
+      "SNOWFALL": 2,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 1.148,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 8,
+      "BLIZZARD": 7
+     },
+     "expected_net_per_turn": 7.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 7,
+      "BLIZZARD": 5
+     },
+     "expected_net_per_turn": 6.432,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 6,
+      "SNOWFALL": 6,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 5.148,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    }
+   ]
+  },
+  "start-coal-15": {
+   "config": {
+    "round_limit": 100,
+    "initial_stock": [
+     50,
+     30,
+     15
+    ],
+    "passive_income": [
+     5,
+     2,
+     2
+    ],
+    "deposit_yield": {
+     "GOLD": 3,
+     "IRON": 3,
+     "COAL": 4
+    },
+    "capture_reward": {
+     "PAWN": [
+      1,
+      0,
+      0
+     ],
+     "KNIGHT": [
+      3,
+      0,
+      0
+     ],
+     "BISHOP": [
+      3,
+      0,
+      0
+     ],
+     "ROOK": [
+      5,
+      0,
+      0
+     ],
+     "QUEEN": [
+      9,
+      0,
+      0
+     ]
+    },
+    "factory_cost": [
+     25,
+     0,
+     0
+    ],
+    "max_factories_per_player": 2,
+    "production": {
+     "PAWN": {
+      "cost": [
+       0,
+       5,
+       0
+      ],
+      "ticks": 1
+     },
+     "KNIGHT": {
+      "cost": [
+       0,
+       15,
+       0
+      ],
+      "ticks": 2
+     },
+     "BISHOP": {
+      "cost": [
+       0,
+       15,
+       0
+      ],
+      "ticks": 2
+     },
+     "ROOK": {
+      "cost": [
+       0,
+       25,
+       0
+      ],
+      "ticks": 3
+     },
+     "QUEEN": {
+      "cost": [
+       0,
+       45,
+       0
+      ],
+      "ticks": 5
+     }
+    },
+    "max_slide_range": {
+     "CLEAR": 7,
+     "SNOWFALL": 4,
+     "BLIZZARD": 2
+    },
+    "king_upkeep": {
+     "CLEAR": 1,
+     "SNOWFALL": 2,
+     "BLIZZARD": 3
+    },
+    "factory_upkeep": {
+     "CLEAR": 1,
+     "SNOWFALL": 2,
+     "BLIZZARD": 3
+    },
+    "research_cost": {
+     "MECHANIZED_ROOKS": [
+      40,
+      0,
+      0
+     ],
+     "MOBILE_CAVALRY": [
+      35,
+      0,
+      0
+     ],
+     "EFFICIENT_FURNACES": [
+      30,
+      0,
+      0
+     ],
+     "WINTER_LOGISTICS": [
+      45,
+      0,
+      0
+     ],
+     "ROYAL_INSULATION": [
+      40,
+      0,
+      0
+     ]
+    },
+    "weather_transitions": {
+     "CLEAR": {
+      "CLEAR": 0.75,
+      "SNOWFALL": 0.25,
+      "BLIZZARD": 0.0
+     },
+     "SNOWFALL": {
+      "CLEAR": 0.2,
+      "SNOWFALL": 0.55,
+      "BLIZZARD": 0.25
+     },
+     "BLIZZARD": {
+      "CLEAR": 0.0,
+      "SNOWFALL": 0.35,
+      "BLIZZARD": 0.65
+     }
+    }
+   },
+   "stationary_weather": {
+    "CLEAR": 0.3182,
+    "SNOWFALL": 0.3977,
+    "BLIZZARD": 0.2841
+   },
+   "rows": [
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 0,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 0.034,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -2,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -1.932,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 7.8
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -4,
+      "BLIZZARD": -7
+     },
+     "expected_net_per_turn": -3.898,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 3.8
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 4,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 4.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 2,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 2.068,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 0,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": 0.102,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 9,
+      "SNOWFALL": 8,
+      "BLIZZARD": 7
+     },
+     "expected_net_per_turn": 8.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 6,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 6.068,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "none",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 4,
+      "BLIZZARD": 1
+     },
+     "expected_net_per_turn": 4.102,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 0,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 0.034,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -1,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": -1.25,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 12.0
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -2,
+      "BLIZZARD": -5
+     },
+     "expected_net_per_turn": -2.534,
+     "blizzard_turns_until_freeze": 15,
+     "turns_until_production_stalls_expected": 5.9
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 4,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 4.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 3,
+      "BLIZZARD": 1
+     },
+     "expected_net_per_turn": 2.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 2,
+      "BLIZZARD": -1
+     },
+     "expected_net_per_turn": 1.466,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 9,
+      "SNOWFALL": 8,
+      "BLIZZARD": 7
+     },
+     "expected_net_per_turn": 8.034,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 7,
+      "BLIZZARD": 5
+     },
+     "expected_net_per_turn": 6.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "efficient_furnaces",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 6,
+      "BLIZZARD": 3
+     },
+     "expected_net_per_turn": 5.466,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 1,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 0.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": -1,
+      "BLIZZARD": -3
+     },
+     "expected_net_per_turn": -1.25,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 12.0
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -3,
+      "BLIZZARD": -6
+     },
+     "expected_net_per_turn": -3.216,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 4.7
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 5,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 4.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 3,
+      "BLIZZARD": 1
+     },
+     "expected_net_per_turn": 2.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 1,
+      "BLIZZARD": -2
+     },
+     "expected_net_per_turn": 0.784,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 9,
+      "SNOWFALL": 9,
+      "BLIZZARD": 8
+     },
+     "expected_net_per_turn": 8.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 7,
+      "BLIZZARD": 5
+     },
+     "expected_net_per_turn": 6.75,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "royal_insulation",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 5,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 4.784,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 1,
+      "SNOWFALL": 1,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 0.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 0,
+      "SNOWFALL": 0,
+      "BLIZZARD": -2
+     },
+     "expected_net_per_turn": -0.568,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 26.4
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 0,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": -1,
+      "SNOWFALL": -1,
+      "BLIZZARD": -4
+     },
+     "expected_net_per_turn": -1.852,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": 8.1
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 5,
+      "SNOWFALL": 5,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 4.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 4,
+      "SNOWFALL": 4,
+      "BLIZZARD": 2
+     },
+     "expected_net_per_turn": 3.432,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 1,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 3,
+      "SNOWFALL": 3,
+      "BLIZZARD": 0
+     },
+     "expected_net_per_turn": 2.148,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 0,
+     "net_per_turn": {
+      "CLEAR": 9,
+      "SNOWFALL": 9,
+      "BLIZZARD": 8
+     },
+     "expected_net_per_turn": 8.716,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 1,
+     "net_per_turn": {
+      "CLEAR": 8,
+      "SNOWFALL": 8,
+      "BLIZZARD": 6
+     },
+     "expected_net_per_turn": 7.432,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    },
+    {
+     "technology": "both",
+     "coal_deposits": 2,
+     "running_factories": 2,
+     "net_per_turn": {
+      "CLEAR": 7,
+      "SNOWFALL": 7,
+      "BLIZZARD": 4
+     },
+     "expected_net_per_turn": 6.148,
+     "blizzard_turns_until_freeze": null,
+     "turns_until_production_stalls_expected": null
+    }
+   ]
+  }
+ }
+}

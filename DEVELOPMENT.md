@@ -4,12 +4,9 @@ This document maintains implementation continuity across development sessions. I
 
 ## Current Status
 
-- Current milestone: 4B (gameplay expansion and product polish) is complete but not committed. AWS deployment has not started, and no cloud resources are provisioned.
-- Commits: milestones 1–5 are committed; milestone 5 is `d510f2a` on branch `milestone-5-identity-and-records`. Milestone 4B sits uncommitted on that branch. `CLAUDE_CODE_PROMPT.md` is deliberately never committed.
-- Last verified results, 2026-12-19:
-  - **177 tests passed** (`.venv/bin/python -m pytest`, about 18 s).
-  - `npm run build` (tsc and Vite) and `npm run lint` (oxlint) are clean, with no warnings.
-  - Browser-tested in Playwright at 1440×900, 1920×1080, 1280×720 and 390×844. The console showed no errors or warnings, apart from the expected 404 when a stored game id no longer exists after a server restart.
+- **Current milestone:** 6 (Boreas strength, economic balance and experimental validation) is complete but not committed. AWS deployment has not started, and no cloud resources are provisioned.
+- **Commits:** milestones 1–5 and 4B are committed; the latest is `f8cdd99` on branch `milestone-5-identity-and-records`. `CLAUDE_CODE_PROMPT.md` is deliberately never committed.
+- **Last verified results:** see "Milestone 6 record" under Testing and Performance.
 
 ## Implementation Progress
 
@@ -127,6 +124,29 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
   - Each section links its raw files, and pre-technology runs are labelled as such.
 - **Tests:** new `tests/test_technology.py` (19), `tests/test_modes.py` (6) and `tests/test_lab.py` (3). Existing count assertions were updated for the research actions now legal at the start.
 
+### Milestone 6 — Boreas strength, economic balance and experimental validation (done, uncommitted)
+
+- **A. Baseline and trajectories:**
+  - `engine/presets.BASELINE` reproduces the engine at `f8cdd99` exactly; 20 recorded decisions in `tests/data/boreas_baseline_f8cdd99.json` guard it.
+  - `benchmarks/trajectory.py` records per-decision and per-phase data through an observe-only `trace` argument on `advance_turn` and `initial_state`, reconciles every resource flow, and keeps full trajectories for the first `--keep` games.
+  - Analysis scripts: `benchmarks/analyze_trajectories.py` aggregates by colour and stage, `benchmarks/compare.py` gives head-to-head summaries with a seed bootstrap, and `benchmarks/coal_flow.py` gives analytic coal flows.
+- **Coal (E7):** no change adopted; the defaults stay. The recommendation for approval is in `EXPERIMENTS.md` E7.
+- **B. Engine:**
+  - New `SearchConfig` options, all off in `BASELINE`:
+    - `weather_model="hybrid"` with `weather_horizon`
+    - `ordering="tactical"`, with `tactical_extra` and `economic_slots`
+    - `quiescence` and `quiescence_width`
+    - `stop_on_forced`
+  - New `EvalWeights` terms: pieces en prise (separately for the side to move and the side waiting), mobility, undeveloped minor pieces, deployment-square safety, and a coal runway that replaces the square-root coal term.
+  - `IMPROVED` = improved weights, tactical ordering, and no early stop on apparently forced results. The capture extension is the optional `boreas-q`, because it did worse in the tuning check.
+  - Exact optimization: territorial income computes influence only on deposit squares.
+- **C. Experiments:** E6–E10 in `EXPERIMENTS.md`.
+- **D. Difficulties:** Recruit, Commander (default), General and Marshal at 0.5, 1, 2 and 3 s. All of them run `engine/presets.DIFFICULTY_ENGINE`, which is `IMPROVED` with the `persist` weather model, chosen by the rule in `EXPERIMENTS.md` E9.
+  - Server-owned in `api/controller.DIFFICULTIES`; `GET /api/presets` lists them weakest first.
+  - The old ids `boreas-0.5s`, `boreas-1s` and `boreas-2s` map to Recruit, Commander and General. `greedy` is no longer offered by the API.
+  - At most `MAX_CONCURRENT_SEARCHES = 4` searches run at once across all games. A request waits up to 10 s for a slot, then gets `409 busy`. The per-game lock still refuses overlapping requests for one game.
+- **E. Lab:** new sections "Strengthening Boreas" (E8–E10) and "Is coal a real constraint?" (E7), computed from the result files at request time.
+
 ## Technical Decisions
 
 - **Coordinates:** square = `rank * 8 + file`, a1 = 0, h8 = 63; White moves toward increasing rank.
@@ -219,6 +239,22 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - **The lab serves only an allowlist of evidence files** (`api/lab.EVIDENCE`), so the endpoint cannot read arbitrary paths. E0 has no raw file and is not shown.
 - **Chart colours:** the default categorical slots (blue, orange, aqua) passed the palette validator on the panel colour `#1b1f23`. The "before" series is neutral grey, and the depth table uses a single-hue ramp. Values are printed on the marks, and tooltips give exact figures.
 
+### Milestone 6 decisions
+
+- **Hybrid weather model:**
+  - Each path counts the round boundaries it has crossed; it doesn't count search depth.
+  - Outcomes are enumerated at the first `weather_horizon` boundaries. After that, the then-current hypothetical weather persists: the weather on that path, not the root's.
+  - With horizon 0 the hybrid model is identical to `persist`; with a horizon at least the depth, it is identical to `stochastic`. Tests compare whole search results to confirm both.
+  - Any model that persists weather (persist, hybrid, or the capture extension) refuses a transition table without self-transitions instead of silently inventing one.
+  - Chance nodes keep full windows for each outcome, so expectations are exact.
+- **Early stop:** the baseline stopped deepening once `|value| >= win/2`. Selective search does not prove a forced result, so `IMPROVED` keeps deepening. Nothing in the UI or API calls such a value a guaranteed mate.
+- **Tactical ordering:** it starts from the baseline order (including its build-site limits). It adds a cheap exchange estimate and always keeps safe captures, promotions, checks and moves that rescue a piece en prise, up to 4 beyond the width. Economic and research actions fill at most 3 of the width. The baseline ranked them above every quiet move, which crowded out defensive moves; a regression test that failed this way is now `test_stops_a_back_rank_mate_threat`.
+- **Coal in the evaluation:** coal counts linearly up to 6 turns of worst-case need (heating plus running factories), then barely. A penalty grows as the expected runway falls under 10 turns. Both use the authoritative upkeep functions.
+- **Fixed-work budgets** count capture-extension nodes, so `max_nodes` bounds total work for every variant.
+- **Difficulties use `persist`.** The pre-declared rule chose it because it scored 0.66 against stochastic at equal time, against 0.50 and 0.53 for the hybrids. This departs from the README's "initial candidate" of explicit chance nodes, so the change is recorded here and in the README. Reverting is one line: `DIFFICULTY_ENGINE` in `engine/presets.py`. The readout then shows weather branches again.
+- **Difficulties differ only in thinking time.** Search width and weights are the same at every level, so a stronger level always looks at least as deep on the same machine.
+- **API tests:** they run quickly through an opt-in `fast_ai` fixture (`tests/conftest.py`). It swaps the engine behind the real preset ids for the greedy agent. Real Boreas still runs through the API in `test_boreas_response_reports_search_statistics`, and the preset wiring is checked directly.
+
 ## Assumptions and Specification Clarifications
 
 - **Initial income:** the initial state runs White's automatic phase, as the spec requires. White therefore starts its first decision with (55, 35, 35): passive income, c3 iron and g3 coal, minus 1 coal for king heating. Black's first decision state is (55, 35, 35) by symmetry (f6, b6).
@@ -270,6 +306,14 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - `apply_action` still validates by regenerating all legal actions. Internal callers use `apply_trusted_action` instead.
 - `GameState.factory_at` is a linear scan, which is fine with at most 4 factories. The search ordering computes two attack maps per expanded node.
 - `advance_turn` cannot tell an intermediate state from a decision state; callers must alternate the two or use `step`.
+- **Milestone 6:**
+  - **Coal still rarely matters.** No coal change was adopted (E7). Reserves grow through most games, so the coal-runway evaluation term and the UI coal warnings seldom fire in normal play. A mechanic change (a reserve cap or decay, or upkeep that scales) needs approval and its own screen.
+  - **Untuned weights.** The improved evaluation weights are hand-set. Every engine comparison is 16 games or fewer with 8 seeds.
+  - **Not implemented:**
+    - a transposition table: the profile did not single it out, and the correct key and bound handling is costly to get right before the deadline
+    - a faster legal-action and check-detection core, which remains the largest hot spot
+  - **Tactical gaps:** the suite covers mates for both colours, a blizzard-range mate, a free capture, saving an attacked queen, stopping a back-rank threat, a mechanized-rook capture and securing coal. It has no manufacturing tactic.
+  - **Two benchmark harnesses:** `benchmarks.match` names the baseline engine `boreas`, while `benchmarks.trajectory` uses `engine/presets.py`, where `boreas` is the improved engine.
 
 ## Testing and Performance
 
@@ -340,13 +384,35 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
   - `apply_action` + `advance_turn` (validation, automatic phase, terminal evaluation): mean 4.23 ms, p95 6.33 ms.
   - All 10 games reached the round limit. With 30% economic bias, random play built up to 29 factories.
 
+### Milestone 6 record (2026-12-19)
+
+- **Python:** 229 tests pass (`.venv/bin/python -m pytest`, about 60 s; it was about 18 s before, and the new engine tests account for most of the increase). New files:
+  - `tests/test_baseline_engine.py` (20): frozen baseline decisions
+  - `tests/test_engine_m6.py` (28): hybrid equivalence for both colours and both engines, horizon boundaries, the self-transition guard, legal fallback for every variant, fixed-work determinism, the early-stop guard, the tactical suite, chance-node expectation, trajectory reconciliation and coal variants
+  - additions to `tests/test_api.py`: difficulty order, legacy ids, the engine behind each difficulty, and the concurrency limit
+  - additions to `tests/test_lab.py`: the milestone 6 lab sections
+  - updated expectations in `test_api`, `test_modes`, `test_record` and `test_technology` for the new preset ids
+- **Frontend:** `npm run lint` and `npm run build` are clean.
+- **Browser** (Playwright, built frontend, 1792×1032 and 390×844):
+  - Marshal as White against a human Black: 5 actions ahead in 3.00 s.
+  - Recruit and Commander as Black against a human White: 3 and 4 actions ahead, in 0.50 and 1.00 s.
+  - Spectating General against Recruit: starts paused, a step plays exactly one action, play alternates, pause stops.
+  - Local two-player moves.
+  - Research `T:MR` through the UI.
+  - Text and JSON record exports, with difficulty, engine version and weather model.
+  - The engine lab's new sections.
+  - The low-coal warning, on a prepared state served from a scratch script.
+  - The console showed only the expected 404 for a stale game id, plus two AudioContext autoplay warnings caused by script-dispatched clicks, which don't count as user gestures.
+- **Benchmarks:** 22.7 minutes in total for E7–E10 (see `EXPERIMENTS.md`). The improved engine scored 0.72 at equal work and 0.81 at equal time against the previous one. `persist` scored 0.66 against stochastic. Commander scored 0.625 against Recruit.
+
 ## Open Questions
 
 - **Research costs and technology strength are provisional.** E5 only shows that the agents use research. Balancing needs real playtests or larger engine matches.
 - **Historical benchmarks predate research.** Rerunning E1–E4 with today's default config includes research actions. Reproducing their rules needs `GameConfig(research_cost={})`, which the benchmark CLIs don't expose yet.
 
-- Which search default the demo should use: weather-aware (`stochastic`, faithful to the design) or `persist` (deeper; it was unbeaten in the 4-game smoke ablations)? A larger paired run is needed before changing the default.
-- The demo time budget: 0.5 s gives depth about 3 and feels interactive; 1 s gives depth 3–4.
+- **Weather model for play:** E9 chose `persist` for all difficulties (0.66 against stochastic in 16 games at 0.5 s). Whether the hybrids help at the 2–3 s budgets of General and Marshal is unmeasured. The pitch can describe the trade-off honestly: weather enumeration was built and measured, and at these budgets it costs more depth than it gains.
+- **Approval needed for a coal mechanic change.** See the recommendation in E7.
+- **General and Marshal** are ordered by depth only; no match between them has been played.
 
 ## Handoff
 
@@ -355,6 +421,10 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
   - API: `.venv/bin/uvicorn api.app:app --port 8000`.
   - Development UI: `cd frontend && npm install && npm run dev` (Vite at 5173, proxying `/api`).
   - Production: `cd frontend && npm run build`, then uvicorn alone serves UI and API at http://127.0.0.1:8000/.
+- **Deployment implications of Marshal:**
+  - A Marshal move holds one Python interpreter for about 3 s, and searches share the interpreter's lock. Several concurrent games therefore share one core: each still answers within its budget but sees less deep.
+  - The server caps concurrent searches at 4 (`MAX_CONCURRENT_SEARCHES`). A move request then waits at most 10 s for a slot plus 3 s of search, so roughly 13 s in the worst case, well under typical 30–120 s proxy timeouts. Requests beyond that get `409 busy`, which the client already shows as a retryable error.
+  - For a demo, one instance with 1 vCPU is enough; one search at a time gets the full depth. To serve many simultaneous Marshal games, run several single-process instances behind sticky sessions, or move games to shared storage first.
 - **Shortest AWS path (recommended, not provisioned):** one container (Python 3.12, built `frontend/dist`, `uvicorn api.app:app --host 0.0.0.0 --port 8080`) on **AWS App Runner**, with min and max instances both 1 so the in-memory registry stays consistent. A single EC2 or Lightsail instance is the equivalent fallback.
   - A Dockerfile is not written yet.
   - Lambda needs the persistence work listed under limitations.
@@ -365,6 +435,10 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
   - The controller should validate human actions with `apply_action`, sample weather with its own seeded RNG from `weather_outcomes(after)`, then call `advance_turn`.
   - Agents never see future weather.
 - **Benchmarks:** `python -m benchmarks.match A B --pairs N --budget S --round-limit R` saves to `benchmarks/results/`. Record every run in `EXPERIMENTS.md`. To show a new run in the Engine lab, add its file to `MATCHES` in `api/lab.py` with the right label: before or with technologies.
+- **Milestone 6 benchmarks:**
+  - Use `benchmarks.trajectory` for paired runs with per-decision records. Agent names come from `engine/presets.VARIANTS`; `name@seconds` gives that agent its own budget. Summarize with `benchmarks.compare` (head-to-head) or `benchmarks.analyze_trajectories` (economy).
+  - To show a run in the lab, add it to `ENGINE_RUNS`, `COAL_SCREEN` or `COAL_HELDOUT` in `api/lab.py`; the evidence allowlist follows automatically.
+  - Changing `DIFFICULTY_ENGINE`, `IMPROVED` or `DIFFICULTIES` changes play; `BASELINE` must never change (its golden test guards it).
 - **API additions (4B):**
   - `POST /api/games` accepts `mode` (`versus`, `local` or `spectate`) and `black_ai`.
   - Snapshots include `mode` and `seats`; `ai` is `null` when two humans play.

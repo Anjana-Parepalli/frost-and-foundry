@@ -155,7 +155,7 @@ FFN-2 is FFN-1 plus a research token. It keeps SAN where the rules agree with ch
 [Event "Frost & Foundry"]
 [Notation "FFN-2"]
 [White "Human"]
-[Black "Boreas (boreas-1s)"]
+[Black "Boreas Commander"]
 [Position "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"]
 [Deposits "c3:iron g3:coal f4:gold c5:gold b6:coal f6:iron"]
 [Seed "hidden until the game ends"]
@@ -236,10 +236,13 @@ Test attack versus movement semantics, blocked rays, pins, king safety, promotio
 
 ## Running the project
 
-Milestones 1–5 and 4B are implemented:
+Milestones 1–6 and 4B are implemented:
 
 - **Rules core** in `core/`: chess without castling or en passant, economy and territorial income, factories with a two-factory cap, manufacturing, weather, king heating and the automatic turn phase.
 - **Boreas engine** in `engine/`: evaluation, random and greedy baselines, and bounded expectiminimax with weather chance nodes.
+  - The improved engine (milestone 6) adds threat and coal-runway evaluation and tactical move ordering. It beat the previous engine in held-out matches (see `EXPERIMENTS.md`, E8).
+  - Weather models: `stochastic` (every outcome at every round boundary), `persist`, and `hybrid` (outcomes for the first H weather changes on each line, then persistence).
+- **Four difficulties:** Recruit, Commander (default), General and Marshal think for about 0.5, 1, 2 and 3 seconds per move. All four use the improved engine. During its lookahead it assumes the current weather holds, which measured stronger than enumerating every weather outcome in the same time (`EXPERIMENTS.md`, E9). The weather-enumerating and hybrid models remain available for experiments.
 - **FastAPI game service** in `api/`.
 - **React browser game** in `frontend/`: a winter-industrial interface with riveted SVG pieces, factory smoke, animated snowfall, blizzard frost and freeze and thaw transitions. The weather effects are cosmetic and respect reduced-motion settings.
 - **Game notation and records:** FFN-2 notation and text and JSON exports, described under "Game notation and records".
@@ -280,6 +283,14 @@ Frontend development with hot reload: run the uvicorn command above, then `cd fr
 Verified benchmark commands:
 
 ```bash
+# Paired trajectory runs with per-decision records. Engine names come from engine/presets.py:
+# boreas (improved), boreas-base (frozen previous engine), boreas-persist, boreas-hybrid1, boreas-hybrid2, boreas-q.
+.venv/bin/python -m benchmarks.trajectory boreas boreas-base --pairs 8 --seed 1000 --round-limit 60 --max-nodes 400
+.venv/bin/python -m benchmarks.compare trajectory-<file>.json
+.venv/bin/python -m benchmarks.trajectory greedy greedy --pairs 20 --variant passive-coal-1 --round-limit 60
+.venv/bin/python -m benchmarks.analyze_trajectories trajectory-<file>.json
+.venv/bin/python -m benchmarks.difficulty_depth
+# Older harness; its "boreas" is the previous (baseline) engine.
 .venv/bin/python -m benchmarks.match boreas greedy --pairs 2 --budget 0.5 --round-limit 60
 .venv/bin/python -m benchmarks.search_budget
 .venv/bin/python -m benchmarks.transitions --label current

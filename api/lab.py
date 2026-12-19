@@ -10,6 +10,9 @@ import json
 from pathlib import Path
 from statistics import mean
 
+from benchmarks.analyze_trajectories import aggregate
+from benchmarks.compare import compare
+
 RESULTS = Path(__file__).resolve().parent.parent / "benchmarks" / "results"
 
 # Runs taken before research existed: the rules then had no technology actions.
@@ -28,11 +31,43 @@ MATCHES = (
     ("match-greedy-vs-random-20261219T140447Z.json", WITH_TECH, "E5"),
     ("match-boreas-vs-greedy-20261219T140532Z.json", WITH_TECH, "E5"),
 )
+# Milestone 6 (current rules). File names are filled in from the saved runs.
+COAL_SCREEN = tuple(
+    f"trajectory-{v}-{a}-screen-{t}.json"
+    for v, a, t in (
+        ("baseline", "greedy-vs-greedy", "20261219T151222Z"), ("baseline", "random-vs-random", "20261219T151228Z"),
+        ("start-coal-15", "greedy-vs-greedy", "20261219T151308Z"), ("start-coal-15", "random-vs-random", "20261219T151314Z"),
+        ("passive-coal-1", "greedy-vs-greedy", "20261219T151353Z"), ("passive-coal-1", "random-vs-random", "20261219T151359Z"),
+        ("blizzard-king-4", "greedy-vs-greedy", "20261219T151447Z"), ("blizzard-king-4", "random-vs-random", "20261219T151454Z"),
+        ("coal-yield-3", "greedy-vs-greedy", "20261219T151545Z"), ("coal-yield-3", "random-vs-random", "20261219T151553Z"),
+        ("lean-coal", "greedy-vs-greedy", "20261219T151747Z"), ("lean-coal", "random-vs-random", "20261219T151754Z"),
+    )
+)
+COAL_HELDOUT = (
+    "trajectory-baseline-greedy-vs-greedy-heldout-20261219T151844Z.json",
+    "trajectory-lean-coal-greedy-vs-greedy-heldout-20261219T151948Z.json",
+    "trajectory-baseline-boreas-base-vs-greedy-heldout-20261219T151858Z.json",
+    "trajectory-lean-coal-boreas-base-vs-greedy-heldout-20261219T151959Z.json",
+)
+# (file, experiment, what it compares)
+ENGINE_RUNS: tuple[tuple[str, str, str], ...] = (
+    ("trajectory-baseline-boreas-vs-boreas-base-e8-fixed-20261219T152951Z.json", "E8", "Equal work"),
+    ("trajectory-baseline-boreas-vs-boreas-base-e8-clock-20261219T153149Z.json", "E8", "Equal thinking time"),
+    ("trajectory-baseline-boreas-persist-vs-boreas-e9-20261219T153336Z.json", "E9", "Weather assumed to hold v every outcome"),
+    ("trajectory-baseline-boreas-hybrid1-vs-boreas-e9-20261219T153519Z.json", "E9", "First weather change modelled v every outcome"),
+    ("trajectory-baseline-boreas-hybrid2-vs-boreas-e9-20261219T153702Z.json", "E9", "First two weather changes modelled v every outcome"),
+    ("trajectory-baseline-boreas-persist@1-vs-boreas-persist@0.5-e10-ladder-20261219T154155Z.json", "E10",
+     "Adjacent difficulties"),
+)
+DIFFICULTY_DEPTH = "difficulty_depth-20261219T153921Z.json"
+WEATHER_POSITIONS = "weather_models-20261219T154011Z.json"
+
 # Console output kept as evidence for a run whose JSON was never written.
 EXTRA_EVIDENCE = ("match-smoke-unsaved-json-20261219.log",)
 
 EVIDENCE = frozenset(
-    (FACTORY_CAP, *TRANSITIONS, SEARCH_BUDGET, *(f for f, _, _ in MATCHES), *EXTRA_EVIDENCE)
+    (FACTORY_CAP, *TRANSITIONS, SEARCH_BUDGET, *(f for f, _, _ in MATCHES), *EXTRA_EVIDENCE,
+     *COAL_SCREEN, *COAL_HELDOUT, *(f for f, _, _ in ENGINE_RUNS), DIFFICULTY_DEPTH, WEATHER_POSITIONS)
 )
 
 
@@ -126,8 +161,48 @@ def _match(name: str, era: str, experiment: str) -> dict:
     }
 
 
+def _coal() -> dict:
+    rows = []
+    for name, stage in [(f, "screen") for f in COAL_SCREEN] + [(f, "held-out") for f in COAL_HELDOUT]:
+        a = aggregate(RESULTS / name)
+        r = a["by_colour"]["ALL"]
+        frozen = r["frozen"]
+        rows.append({
+            "source": _meta(name, _load(name)), "stage": stage, "variant": a["variant"], "agents": a["agents"],
+            "games": a["games"], "seeds": [a["seeds"][0], a["seeds"][-1]], "reasons": a["reasons"],
+            "risk_share": r["risk_share"], "frozen_kings": frozen, "warned_freezes": a["warned_before_freeze"],
+            "coal_min_median": r["coal_min_median"], "coal_min_p10": r["coal_min_p10"],
+            "coal_deposits_mean": r["coal_deposits_mean"], "round_limit": a["round_limit"],
+        })
+    return {"rows": rows}
+
+
+def _engine() -> dict:
+    runs = []
+    for name, experiment, question in ENGINE_RUNS:
+        c = compare(RESULTS / name)
+        runs.append({"source": _meta(name, _load(name)), "experiment": experiment, "question": question, **c})
+    data = _load(DIFFICULTY_DEPTH)
+    depth = {"source": _meta(DIFFICULTY_DEPTH, data), "rows": [],
+             "weather_positions": _meta(WEATHER_POSITIONS, _load(WEATHER_POSITIONS))}
+    for preset, spec in data["difficulties"].items():
+        mine = [r for r in data["rows"] if r["preset"] == preset]
+        depth["rows"].append({
+            "preset": preset, "name": spec["name"], "time_budget_s": spec["time_budget_s"],
+            "positions": len(mine),
+            "depth_mean": mean(r["completed_depth"] for r in mine),
+            "depth_min": min(r["completed_depth"] for r in mine),
+            "depth_max": max(r["completed_depth"] for r in mine),
+            "nodes_mean": mean(r["nodes"] for r in mine),
+            "latency_max_s": max(r["elapsed_s"] for r in mine),
+        })
+    return {"runs": runs, "difficulty_depth": depth}
+
+
 def lab_data() -> dict:
     return {
+        "coal": _coal(),
+        "engine": _engine(),
         "factory_cap": _factory_cap(),
         "transitions": _transitions(),
         "search_budget": _search_budget(),
