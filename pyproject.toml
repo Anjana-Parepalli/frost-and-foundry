@@ -1,0 +1,12 @@
+[project]
+name = "frost-and-foundry"
+version = "0.1.0"
+description = "Winter-themed chess, industry and weather strategy game with a search-based opponent."
+requires-python = ">=3.11"
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

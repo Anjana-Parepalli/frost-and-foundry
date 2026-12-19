@@ -166,4 +166,14 @@ Test attack versus movement semantics, blocked rays, pins, king safety, promotio
 
 ## Running the project
 
-Implementation has not started. Add verified installation, test, local run and deployment commands as milestones are completed. Do not publish placeholder commands as working instructions.
+Milestone 1 (basic game core: state, attacks, movement, legal actions, terminal detection) is implemented in `core/`. Economy, industry, weather sampling, agents, UI and deployment are not implemented yet.
+
+Verified test setup (Python 3.11+):
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install pytest
+.venv/bin/python -m pytest
+```
+
+Add further verified commands as milestones are completed. Do not publish placeholder commands as working instructions.
