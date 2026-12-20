@@ -1,0 +1,485 @@
+{
+ "experiment": "economy_screen",
+ "metadata": {
+  "timestamp_utc": "2026-12-20T03:23:46+00:00",
+  "git_revision": "ca7c92543fb26147562cbb0331c55c8412295c19",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "baseline": "m7-legacy",
+ "rows": [
+  {
+   "file": "trajectory-m7-candidate-boreas-persist-vs-greedy-winter-m7-heldout-20261219T165441Z.json",
+   "distinct_games": 16,
+   "self_play_duplicates_verified": false,
+   "variant": "m7-candidate",
+   "ruleset": "winter-economy-1",
+   "agents": [
+    "boreas-persist",
+    "greedy-winter"
+   ],
+   "seeds": [
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007
+   ],
+   "round_limit": 60,
+   "games": 16,
+   "player_games": 32,
+   "decisions": 983,
+   "endings": {
+    "KING_FROZEN": 3,
+    "ROUND_LIMIT": 1,
+    "CHECKMATE": 12
+   },
+   "checkmate_share": 0.75,
+   "round_limit_share": 0.062,
+   "frozen_share": 0.188,
+   "stalemates": 0,
+   "rounds_mean": 30.438,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminals": 2,
+   "exposed_player_share": 0.281,
+   "critical_player_share": 0.125,
+   "unpaid_heatings_mean": 0.562,
+   "cold_episodes": 9,
+   "cold_recoveries": 5,
+   "cold_episodes_frozen": 3,
+   "cold_episodes_open_at_end": 1,
+   "frozen_after_cold_turns": [
+    4,
+    2,
+    4
+   ],
+   "frozen_warned_legacy": [
+    1,
+    1,
+    1
+   ],
+   "unpaid_risk_player_share": 0.281,
+   "fuel_constrained_decision_share": 0.067,
+   "fuel_constrained_player_share": 0.375,
+   "unaffordable_share_by_weather_piece": {
+    "BLIZZARD": {
+     "BISHOP": 0.072,
+     "KING": 0.0,
+     "KNIGHT": 0.077,
+     "PAWN": 0.018,
+     "QUEEN": 0.131,
+     "ROOK": 0.247
+    },
+    "CLEAR": {
+     "BISHOP": 0.007,
+     "KING": 0.0,
+     "KNIGHT": 0.013,
+     "PAWN": 0.0,
+     "QUEEN": 0.071,
+     "ROOK": 0.042
+    },
+    "SNOWFALL": {
+     "BISHOP": 0.004,
+     "KING": 0.0,
+     "KNIGHT": 0.004,
+     "PAWN": 0.002,
+     "QUEEN": 0.058,
+     "ROOK": 0.009
+    }
+   },
+   "check_decisions": 72,
+   "checks_with_unaffordable_evasion": 3,
+   "affordable_evasions_mean": 3.655,
+   "coal_opening": 29.052,
+   "coal_midgame": 21.897,
+   "coal_endgame": 27.094,
+   "coal_min_median": 8.5,
+   "passive_coal": 31.219,
+   "territorial_coal": 107.625,
+   "heating_coal": 87.344,
+   "production_coal": 24.969,
+   "movement_coal": 32.062,
+   "movement_coal_by_piece": {
+    "BISHOP": 3.56,
+    "KNIGHT": 5.62,
+    "PAWN": 3.84,
+    "QUEEN": 13.5,
+    "ROOK": 5.53
+   },
+   "coal_deposits_mean": 0.858,
+   "production_pauses": 1.344,
+   "held_production": 0.531,
+   "actions": {
+    "BuildFactory": 81,
+    "Manufacture": 139,
+    "Move": 710,
+    "Research": 53
+   },
+   "research_per_player": 1.656,
+   "latency_max_s": 3.0717,
+   "depth_mean": 3.014,
+   "targets": {
+    "exposure_at_least_20pct_player_games": true,
+    "frozen_at_most_20pct_games": true,
+    "recovery_majority": true,
+    "round_limit_rise_at_most_10pp": true,
+    "checkmate_fall_at_most_15pp": true
+   }
+  },
+  {
+   "file": "trajectory-m7-cheap-move-boreas-persist-vs-greedy-winter-m7-heldout-20261219T165758Z.json",
+   "distinct_games": 16,
+   "self_play_duplicates_verified": false,
+   "variant": "m7-cheap-move",
+   "ruleset": "m7-cheap-move",
+   "agents": [
+    "boreas-persist",
+    "greedy-winter"
+   ],
+   "seeds": [
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007
+   ],
+   "round_limit": 60,
+   "games": 16,
+   "player_games": 32,
+   "decisions": 1076,
+   "endings": {
+    "CHECKMATE": 12,
+    "KING_FROZEN": 3,
+    "ROUND_LIMIT": 1
+   },
+   "checkmate_share": 0.75,
+   "round_limit_share": 0.062,
+   "frozen_share": 0.188,
+   "stalemates": 0,
+   "rounds_mean": 33.375,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminals": 0,
+   "exposed_player_share": 0.188,
+   "critical_player_share": 0.125,
+   "unpaid_heatings_mean": 0.688,
+   "cold_episodes": 14,
+   "cold_recoveries": 11,
+   "cold_episodes_frozen": 3,
+   "cold_episodes_open_at_end": 0,
+   "frozen_after_cold_turns": [
+    2,
+    2,
+    2
+   ],
+   "frozen_warned_legacy": [
+    1,
+    1,
+    1
+   ],
+   "unpaid_risk_player_share": 0.188,
+   "fuel_constrained_decision_share": 0.024,
+   "fuel_constrained_player_share": 0.188,
+   "unaffordable_share_by_weather_piece": {
+    "BLIZZARD": {
+     "BISHOP": 0.006,
+     "KING": 0.0,
+     "KNIGHT": 0.006,
+     "PAWN": 0.0,
+     "QUEEN": 0.084,
+     "ROOK": 0.04
+    },
+    "CLEAR": {
+     "BISHOP": 0.0,
+     "KING": 0.0,
+     "KNIGHT": 0.0,
+     "PAWN": 0.0,
+     "QUEEN": 0.007,
+     "ROOK": 0.0
+    },
+    "SNOWFALL": {
+     "BISHOP": 0.0,
+     "KING": 0.0,
+     "KNIGHT": 0.0,
+     "PAWN": 0.0,
+     "QUEEN": 0.018,
+     "ROOK": 0.003
+    }
+   },
+   "check_decisions": 72,
+   "checks_with_unaffordable_evasion": 1,
+   "affordable_evasions_mean": 3.828,
+   "coal_opening": 32.99,
+   "coal_midgame": 32.37,
+   "coal_endgame": 40.784,
+   "coal_min_median": 22.0,
+   "passive_coal": 34.125,
+   "territorial_coal": 115.25,
+   "heating_coal": 99.375,
+   "production_coal": 27.75,
+   "movement_coal": 15.812,
+   "movement_coal_by_piece": {
+    "BISHOP": 0.78,
+    "KNIGHT": 1.53,
+    "QUEEN": 10.53,
+    "ROOK": 2.97
+   },
+   "coal_deposits_mean": 0.841,
+   "production_pauses": 0.5,
+   "held_production": 0.469,
+   "actions": {
+    "BuildFactory": 84,
+    "Manufacture": 148,
+    "Move": 810,
+    "Research": 34
+   },
+   "research_per_player": 1.062,
+   "latency_max_s": 2.9142,
+   "depth_mean": 2.984,
+   "targets": {
+    "exposure_at_least_20pct_player_games": false,
+    "frozen_at_most_20pct_games": true,
+    "recovery_majority": true,
+    "round_limit_rise_at_most_10pp": true,
+    "checkmate_fall_at_most_15pp": true
+   }
+  },
+  {
+   "file": "trajectory-m7-legacy-boreas-persist-vs-greedy-winter-m7-heldout-20261219T165942Z.json",
+   "distinct_games": 16,
+   "self_play_duplicates_verified": false,
+   "variant": "m7-legacy",
+   "ruleset": "legacy-m6",
+   "agents": [
+    "boreas-persist",
+    "greedy-winter"
+   ],
+   "seeds": [
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007
+   ],
+   "round_limit": 60,
+   "games": 16,
+   "player_games": 32,
+   "decisions": 1305,
+   "endings": {
+    "CHECKMATE": 14,
+    "ROUND_LIMIT": 2
+   },
+   "checkmate_share": 0.875,
+   "round_limit_share": 0.125,
+   "frozen_share": 0.0,
+   "stalemates": 0,
+   "rounds_mean": 40.5,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminals": 0,
+   "exposed_player_share": 0.0,
+   "critical_player_share": 0.0,
+   "unpaid_heatings_mean": 0,
+   "cold_episodes": 0,
+   "cold_recoveries": 0,
+   "cold_episodes_frozen": 0,
+   "cold_episodes_open_at_end": 0,
+   "frozen_after_cold_turns": [],
+   "frozen_warned_legacy": [],
+   "unpaid_risk_player_share": 0.0,
+   "fuel_constrained_decision_share": 0.0,
+   "fuel_constrained_player_share": 0.0,
+   "unaffordable_share_by_weather_piece": {
+    "BLIZZARD": {
+     "BISHOP": 0.0,
+     "KING": 0.0,
+     "KNIGHT": 0.0,
+     "PAWN": 0.0,
+     "QUEEN": 0.0,
+     "ROOK": 0.0
+    },
+    "CLEAR": {
+     "BISHOP": 0.0,
+     "KING": 0.0,
+     "KNIGHT": 0.0,
+     "PAWN": 0.0,
+     "QUEEN": 0.0,
+     "ROOK": 0.0
+    },
+    "SNOWFALL": {
+     "BISHOP": 0.0,
+     "KING": 0.0,
+     "KNIGHT": 0.0,
+     "PAWN": 0.0,
+     "QUEEN": 0.0,
+     "ROOK": 0.0
+    }
+   },
+   "check_decisions": 108,
+   "checks_with_unaffordable_evasion": 0,
+   "affordable_evasions_mean": 3.527,
+   "coal_opening": 56.4,
+   "coal_midgame": 98.177,
+   "coal_endgame": 153.649,
+   "coal_min_median": 35.0,
+   "passive_coal": 82.562,
+   "territorial_coal": 144.5,
+   "heating_coal": 80.875,
+   "production_coal": 39.875,
+   "movement_coal": 0,
+   "movement_coal_by_piece": {},
+   "coal_deposits_mean": 0.869,
+   "production_pauses": 0,
+   "held_production": 0,
+   "actions": {
+    "BuildFactory": 89,
+    "Manufacture": 219,
+    "Move": 965,
+    "Research": 32
+   },
+   "research_per_player": 1,
+   "latency_max_s": 2.4758,
+   "depth_mean": 2.974,
+   "targets": {
+    "exposure_at_least_20pct_player_games": false,
+    "frozen_at_most_20pct_games": true,
+    "recovery_majority": null,
+    "round_limit_rise_at_most_10pp": true,
+    "checkmate_fall_at_most_15pp": true
+   }
+  },
+  {
+   "file": "trajectory-m7-start-35-boreas-persist-vs-greedy-winter-m7-heldout-20261219T165622Z.json",
+   "distinct_games": 16,
+   "self_play_duplicates_verified": false,
+   "variant": "m7-start-35",
+   "ruleset": "m7-start-35",
+   "agents": [
+    "boreas-persist",
+    "greedy-winter"
+   ],
+   "seeds": [
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007
+   ],
+   "round_limit": 60,
+   "games": 16,
+   "player_games": 32,
+   "decisions": 1152,
+   "endings": {
+    "KING_FROZEN": 4,
+    "CHECKMATE": 11,
+    "ROUND_LIMIT": 1
+   },
+   "checkmate_share": 0.688,
+   "round_limit_share": 0.062,
+   "frozen_share": 0.25,
+   "stalemates": 0,
+   "rounds_mean": 35.625,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminals": 2,
+   "exposed_player_share": 0.281,
+   "critical_player_share": 0.188,
+   "unpaid_heatings_mean": 1.219,
+   "cold_episodes": 25,
+   "cold_recoveries": 18,
+   "cold_episodes_frozen": 4,
+   "cold_episodes_open_at_end": 3,
+   "frozen_after_cold_turns": [
+    4,
+    2,
+    4,
+    4
+   ],
+   "frozen_warned_legacy": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "unpaid_risk_player_share": 0.312,
+   "fuel_constrained_decision_share": 0.088,
+   "fuel_constrained_player_share": 0.344,
+   "unaffordable_share_by_weather_piece": {
+    "BLIZZARD": {
+     "BISHOP": 0.096,
+     "KING": 0.0,
+     "KNIGHT": 0.048,
+     "PAWN": 0.018,
+     "QUEEN": 0.166,
+     "ROOK": 0.155
+    },
+    "CLEAR": {
+     "BISHOP": 0.052,
+     "KING": 0.0,
+     "KNIGHT": 0.05,
+     "PAWN": 0.0,
+     "QUEEN": 0.003,
+     "ROOK": 0.11
+    },
+    "SNOWFALL": {
+     "BISHOP": 0.006,
+     "KING": 0.0,
+     "KNIGHT": 0.022,
+     "PAWN": 0.018,
+     "QUEEN": 0.066,
+     "ROOK": 0.086
+    }
+   },
+   "check_decisions": 80,
+   "checks_with_unaffordable_evasion": 8,
+   "affordable_evasions_mean": 3.553,
+   "coal_opening": 39.288,
+   "coal_midgame": 27.896,
+   "coal_endgame": 24.888,
+   "coal_min_median": 14.5,
+   "passive_coal": 36.5,
+   "territorial_coal": 123.75,
+   "heating_coal": 104.406,
+   "production_coal": 29.75,
+   "movement_coal": 37.562,
+   "movement_coal_by_piece": {
+    "BISHOP": 4.31,
+    "KNIGHT": 5.16,
+    "PAWN": 4.88,
+    "QUEEN": 15.41,
+    "ROOK": 7.81
+   },
+   "coal_deposits_mean": 0.838,
+   "production_pauses": 2.406,
+   "held_production": 1.375,
+   "actions": {
+    "BuildFactory": 90,
+    "Manufacture": 165,
+    "Move": 850,
+    "Research": 47
+   },
+   "research_per_player": 1.469,
+   "latency_max_s": 2.5771,
+   "depth_mean": 2.99,
+   "targets": {
+    "exposure_at_least_20pct_player_games": true,
+    "frozen_at_most_20pct_games": false,
+    "recovery_majority": true,
+    "round_limit_rise_at_most_10pp": true,
+    "checkmate_fall_at_most_15pp": false
+   }
+  }
+ ]
+}

@@ -5,9 +5,9 @@ friendly-occupied (defended) squares, and are shared by king-safety checks and
 influence. Pawn pushes are generated separately because pawn movement differs
 from pawn attacks.
 
-Extension points: weather limits sliding range via ``slide_range``; extra
-movement patterns (e.g. technology upgrades) belong in ``piece_attacks`` for the
-relevant piece type; terrain passability belongs in ``_blocks``.
+Extension points: weather limits sliding range via ``slide_range``; technology
+upgrades add movement patterns in ``piece_attacks`` (the single source of piece
+geometry); terrain passability belongs in ``_blocks``.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from core.board import (
     rank_of,
     square,
 )
+from core.config import Technology
 from core.state import GameState, Move
 
 KNIGHT_STEPS = ((1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2))
@@ -37,8 +38,13 @@ SLIDER_DIRECTIONS = {
 }
 
 
-def slide_range(state: GameState) -> int:
-    return state.config.max_slide_range[state.weather]
+def slide_range(state: GameState, player: Player) -> int:
+    """How far ``player``'s rooks, bishops and queens slide in the current weather."""
+    ranges = state.config.max_slide_range
+    current = ranges[state.weather]
+    if state.has_tech(player, Technology.WINTER_LOGISTICS):
+        return min(current + 1, max(ranges.values()))  # never beyond the clear-weather range
+    return current
 
 
 def _blocks(state: GameState, sq: Square) -> bool:
@@ -84,11 +90,17 @@ def piece_attacks(state: GameState, sq: Square) -> set[Square]:
     kind = piece.kind
     if kind is PieceType.PAWN:
         return step_targets(state, sq, ((-1, piece.owner.forward), (1, piece.owner.forward)))
+    owner = piece.owner
     if kind is PieceType.KNIGHT:
+        if state.has_tech(owner, Technology.MOBILE_CAVALRY):
+            return step_targets(state, sq, KNIGHT_STEPS + ROOK_DIRECTIONS)
         return step_targets(state, sq, KNIGHT_STEPS)
     if kind is PieceType.KING:
         return step_targets(state, sq, KING_STEPS)
-    return _rays(state, sq, SLIDER_DIRECTIONS[kind], slide_range(state))
+    targets = _rays(state, sq, SLIDER_DIRECTIONS[kind], slide_range(state, owner))
+    if kind is PieceType.ROOK and state.has_tech(owner, Technology.MECHANIZED_ROOKS):
+        targets |= step_targets(state, sq, BISHOP_DIRECTIONS)
+    return targets
 
 
 def attack_map(state: GameState, player: Player) -> tuple[int, ...]:
@@ -104,7 +116,9 @@ def may_reach(sq: Square, kind: PieceType, target: Square) -> bool:
     """Conservative geometric pre-filter: False only if the piece cannot attack ``target``.
 
     Every non-slider pattern stays within Chebyshev distance 2; sliders must also
-    share a rank, file or diagonal with the target.
+    share a rank, file or diagonal with the target. Technology upgrades keep these
+    bounds: their extra steps (rook diagonal, knight orthogonal) reach Chebyshev
+    distance 1, and longer weather range keeps sliders on their lines.
     """
     df = abs(file_of(sq) - file_of(target))
     dr = abs(rank_of(sq) - rank_of(target))

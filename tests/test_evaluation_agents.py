@@ -4,7 +4,7 @@ from dataclasses import replace
 import pytest
 
 from core.board import PieceType, Player, parse_square
-from core.config import GameConfig, Weather
+from core.config import LEGACY_CONFIG, GameConfig, Weather
 from core.rules import advance_turn, apply_action, initial_state, legal_actions, weather_outcomes
 from core.state import Factory, GameResult, Move, ProductionOrder, TerminalReason
 from engine.agents import GreedyAgent, RandomAgent
@@ -82,8 +82,9 @@ def test_deposit_control_counts():
 
 
 def test_critical_heating_risk_strongly_penalized():
-    safe = make_state(BASE, weather=Weather.BLIZZARD)
-    cold = make_state(BASE, weather=Weather.BLIZZARD, inventories=((50, 30, 0), (50, 30, 30)))
+    # Legacy rules: the next unpaid heating freezes the king.
+    safe = make_state(BASE, weather=Weather.BLIZZARD, config=LEGACY_CONFIG)
+    cold = make_state(BASE, weather=Weather.BLIZZARD, inventories=((50, 30, 0), (50, 30, 30)), config=LEGACY_CONFIG)
     assert evaluate(safe, W) - evaluate(cold, W) > 20
 
 

@@ -1,4 +1,4 @@
-import type { GameAction, NewGameOptions, Snapshot } from './types'
+import type { Difficulty, GameAction, NewGameOptions, Snapshot } from './types'
 
 export class ApiError extends Error {
   code: string
@@ -25,10 +25,26 @@ async function request(path: string, body?: unknown): Promise<Snapshot> {
 
 export const api = {
   create: (options: NewGameOptions) =>
-    request('/api/games', { human: options.human, ai: options.ai, seed: options.seed ?? undefined }),
+    request('/api/games', {
+      mode: options.mode,
+      human: options.human,
+      ai: options.ai,
+      black_ai: options.mode === 'spectate' ? options.black_ai : undefined,
+      seed: options.seed ?? undefined,
+    }),
   get: (id: string) => request(`/api/games/${id}`),
+  difficulties: async (): Promise<Difficulty[]> => {
+    const response = await fetch('/api/presets')
+    if (!response.ok) throw new ApiError('unavailable', 'Could not load difficulties.')
+    return ((await response.json()) as { difficulties: Difficulty[] }).difficulties
+  },
   act: (id: string, revision: number, action: GameAction) =>
     request(`/api/games/${id}/actions`, { revision, action }),
   aiMove: (id: string, revision: number) => request(`/api/games/${id}/ai-move`, { revision }),
   resign: (id: string, revision: number) => request(`/api/games/${id}/resign`, { revision }),
+  record: async (id: string, format: 'txt' | 'json'): Promise<string> => {
+    const response = await fetch(`/api/games/${id}/${format === 'txt' ? 'record.txt' : 'record'}`)
+    if (!response.ok) throw new ApiError('http', `Could not load the game record (${response.status}).`)
+    return format === 'txt' ? response.text() : JSON.stringify(await response.json(), null, 2)
+  },
 }

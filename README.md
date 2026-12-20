@@ -32,7 +32,7 @@ This README is the initial design specification, not a claim of implemented func
 
 ### Resources and territory
 
-Gold pays for construction and research; iron pays for manufacturing; coal powers factories and keeps the king alive. Represent inventories and costs using resource identifiers and quantities, not separate hard-coded transaction logic per resource. All transactions must preserve nonnegative balances.
+Gold pays for construction and research; iron pays for manufacturing; coal moves pieces, powers factories and keeps the king alive. Represent inventories and costs using resource identifiers and quantities, not separate hard-coded transaction logic per resource. All transactions must preserve nonnegative balances.
 
 A tile has terrain and an optional resource deposit. Pieces and infrastructure are independent board layers. Deposits are inexhaustible in the initial version.
 
@@ -44,7 +44,7 @@ At the beginning of a player's turn, collect fixed passive income and the yield 
 | --- | ---: | ---: | ---: |
 | Gold | 50 | 5 | 3 |
 | Iron | 30 | 2 | 3 |
-| Coal | 30 | 2 | 4 |
+| Coal | 25 | 1 | 4 |
 
 Capture rewards: pawn 1, knight/bishop 3, rook 5, queen 9 gold. The king is never captured.
 
@@ -79,16 +79,40 @@ Weather states: Clear, Snowfall, Blizzard. A freeze is a transition toward colde
 | Effect | Clear | Snowfall | Blizzard |
 | --- | ---: | ---: | ---: |
 | Maximum sliding range | 7 | 4 | 2 |
-| King coal upkeep | 1 | 2 | 3 |
+| King coal upkeep (heating) | 2 | 3 | 4 |
 | Active factory coal upkeep | 1 | 2 | 3 |
 
-Pawns, knights and kings retain their normal movement. Sliding range affects attacks as well as movement. King upkeep is paid before factory upkeep; if the player cannot afford it after collecting income, that player loses immediately. Other pieces have no coal upkeep initially. Passive coal income is deliberately below blizzard king upkeep so that sustained scarcity is possible.
+Pawns, knights and kings retain their normal movement. Sliding range affects attacks as well as movement. Passive coal income is deliberately below every king upkeep, so a player must hold coal deposits or draw down reserves.
+
+**Moving burns coal** (milestone 7, ruleset `winter-economy-1`). A piece move costs coal by the moving piece's type and the current weather, whatever the distance. Captures, promotions and technology-granted steps cost the same; a promoting pawn pays the pawn cost. Deployment and the king are free.
+
+| Piece | Clear | Snowfall | Blizzard |
+| --- | ---: | ---: | ---: |
+| Pawn | 0 | 1 | 1 |
+| Knight, bishop | 1 | 1 | 2 |
+| Rook | 1 | 2 | 3 |
+| Queen | 2 | 3 | 4 |
+| King | 0 | 0 | 0 |
+
+A move its owner cannot pay for is not legal. **Attacks ignore coal**: an unfuelled piece still attacks, gives check, defends and counts for influence, so attack maps, deposit control and check detection never depend on inventories. A check must be answered by a move that is both affordable and king-safe; with none, it is checkmate. There is no pass and no emergency coal market, so a player whose only legal moves are unaffordable is stalemated (or mated).
+
+**King cold exposure.** Each king has an exposure level, starting at 0 (Warm). At the owner's turn start, after income, the king is heated: if the player can pay the full upkeep, they pay and exposure falls by 1 (to at least 0); otherwise nothing is paid and exposure rises by 1. Levels are Warm, Cold, Critical and, at the threshold of 3, Frozen: the game ends at once and that player loses. On an unpaid heating turn the player's unfinished factory orders do not advance (their coal is kept for the king); completed pieces still deploy. The threshold lives in `GameConfig.exposure_threshold`; `LEGACY_CONFIG` reproduces the earlier rules (threshold 1, free movement, 30 starting and 2 passive coal, upkeep 1/2/3). The values above were chosen by experiment E11 (`EXPERIMENTS.md`).
 
 Optional water: impassable in Clear and Snowfall, traversable in Blizzard. Sliding rays cannot cross unfrozen water; knights can jump over it but cannot land there. A non-king stranded by a thaw cannot move or attack until refrozen. To avoid unresolved king-stranding semantics, kings may not enter water tiles in this initial extension. This is a provisional simplification, not a required feature.
 
-### Technology (optional)
+### Technology
 
-Player-wide research purchased with gold as one action. Store unlocked technology identifiers, with definitions for cost, prerequisites and effects. Start with independent technologies: rook modernization (one-square diagonal steps), knight modernization (one-square orthogonal steps), and thermal efficiency (factory upkeep reduced by one, minimum one). New pieces inherit the owner's technology. Do not implement a generic scripting or effect framework.
+Research is a voluntary action paid in gold. A technology is player-wide and permanent, applies to pieces built later too, and can be researched only once. Research must leave the researcher's king safe, so it is unavailable while in check. It can give check: a newly gained step may attack the enemy king. The two categories have no prerequisites. Costs are provisional and live in `GameConfig.research_cost`; an empty mapping disables research.
+
+| Technology | Category | Cost | Effect |
+| --- | --- | ---: | --- |
+| Mechanized Rooks | Military Engineering | 40 gold | Rooks may also move or capture one square diagonally. |
+| Mobile Cavalry | Military Engineering | 35 gold | Knights may also move or capture one square orthogonally. |
+| Winter Logistics | Military Engineering | 45 gold | Sliding range +1 in Snowfall and Blizzard, never above the Clear range. |
+| Efficient Furnaces | Thermal Engineering | 30 gold | Each active factory burns 1 coal less per turn, never below 1. |
+| Royal Insulation | Thermal Engineering | 40 gold | The king burns 1 coal less per turn, never below 1. |
+
+The new steps also count as attacks. They affect check, influence over deposits and squares, and where factories may be built. Technology is a small fixed set of rule modifiers, not a generic effect framework.
 
 ### Turn lifecycle and terminal states
 
@@ -96,14 +120,76 @@ A decision state is a state after all automatic turn-start operations. The initi
 
 1. At a new round boundary, apply the explicitly supplied weather outcome.
 2. Compute influence and collect the active player's income.
-3. Pay king upkeep; terminate immediately on failure.
-4. Advance the active player's factories and deploy completed pieces in stable order.
+3. Heat the king: pay its upkeep and warm it one level, or pay nothing and chill it one level. Terminate immediately if it reaches the freezing threshold.
+4. Advance the active player's factories (only if the king was heated) and deploy completed pieces in stable order.
 5. Recompute attacks and determine legal actions.
 6. If there are no legal actions, checkmate if the active king is attacked, otherwise stalemate. If the round limit has been reached, draw unless a higher-priority terminal condition applies.
-7. Select and apply exactly one legal voluntary action; it must leave the acting king safe.
+7. Select and apply exactly one legal voluntary action; it must leave the acting king safe, and a piece move must be paid for in coal.
 8. Switch active player, increment the completed-round count after Black, and enter the next automatic phase.
 
 Automatic events may put either or both kings in check. Only the active player's king must be safe after that player's voluntary action. Never reject a weather outcome because of check. Do not declare checkmate immediately after an opponent's action: automatic deployment or weather may resolve it. Kings cannot be captured, and king adjacency remains prohibited in voluntary moves. Evaluate terminal states before exposing a decision to an agent. Resignation is supported at the game-controller level. Use a configurable 100-completed-round draw limit initially. Conventional insufficient-material, fifty-move and repetition rules are deferred because resources and production alter their meaning.
+
+## Game notation and records
+
+Games are recorded in **Frost & Foundry Notation, version FFN-3**. Every token is derived on the server from the authoritative transition, never re-derived by the browser:
+- the state before the action, which is used for SAN disambiguation
+- the state after it
+- the weather that was actually drawn
+- the next decision state
+
+FFN-2 added a research token; FFN-3 adds cold-exposure events (movement fuel is recorded in the JSON record, not the text). It keeps SAN where the rules agree with chess. It is **not** SAN-compatible: there is no castling or en passant, and check markers are evaluated differently (see below).
+
+| Voluntary action | Token | Notes |
+| --- | --- | --- |
+| Move | `e4`, `Nbd2`, `R1a3`, `Qa1b2`, `exd5`, `e8=Q` | SAN piece letters, `x` for captures, file/rank/square disambiguation, `=` promotion |
+| Build a factory | `F@e3>d4` | factory on e3, pieces deploy to d4 |
+| Order a piece | `F@e3:N` | knight ordered at the factory on e3 |
+| Research | `T:MR` | the technology's initials: `MR`, `MC`, `WL`, `EF` or `RI` |
+
+**Check markers.** `+` or `#` is appended to the action token and evaluated once, at the **next decision point**: after the action, any weather change and the opponent's turn-start phase.
+- It means the player who must decide next is in check (`+`) or checkmated (`#`).
+- A move that attacks the king carries no `+` if a weather change shortens the attacker's range first.
+- A quiet move carries `+` if a deployment, or an earlier automatic event, leaves the opponent in check at their decision.
+- A frozen king gets no marker; its event and the result say what happened.
+
+**Automatic events** follow the action in square brackets, in the order they happened, so they are never mistaken for choices:
+
+| Event | Token |
+| --- | --- |
+| Factory destroyed by the action | `[xF@e3]` |
+| Weather changed at the round boundary (unchanged weather is omitted from the text) | `[~Snowfall]` |
+| Manufactured piece deployed at its owner's turn start | `[N@d4]` |
+| Production paused for lack of coal | `[F@e3 paused]` |
+| Finished piece waiting because its deployment square is occupied | `[F@e3 blocked]` |
+| King went unheated and got colder | `[K@e1 cold]`, `[K@e1 critical]` |
+| King heated again and warmed one level | `[K@e1 warming]`, `[K@e1 warm]` |
+| King reached the freezing threshold; its owner loses | `[K@e1 frozen]` |
+
+**Results** use `1-0`, `0-1`, `1/2-1/2` or `*` (in progress), followed by the reason in braces, for example `0-1 {White's king froze}`. Other reasons are checkmate, stalemate, round limit and resignation. The text record has one round per line:
+
+```
+[Event "Frost & Foundry"]
+[Notation "FFN-3"]
+[White "Human"]
+[Black "Boreas Commander"]
+[Position "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"]
+[Deposits "c3:iron g3:coal f4:gold c5:gold b6:coal f6:iron"]
+[Seed "hidden until the game ends"]
+...
+1. F@e3>e4 e5 [~Snowfall]
+2. F@e3:N F@e7>d6 [~Blizzard]
+3. d4 F@e7:Q [~Snowfall] [N@e4]
+*
+```
+
+**The JSON record** (`frost-and-foundry/game-record`, version 3) holds enough structured data for a future replay:
+- game id, mode, and each player: a human, or an engine preset with its settings
+- the full rule configuration and a short `sha256` fingerprint of it
+- the starting position, deposit map, inventories and technologies
+- every ply: structured action, description, notation, check flags, events with their phase (including coal burned by the move and changes in cold exposure), and Boreas's search statistics for its own moves
+- the realized weather of each round, the final position, inventories and exposure, and the result
+
+The weather seed fixes every future weather draw, so it appears only once the game has ended. The weather RNG state never appears at all. In the browser, the game record panel can copy the text record or download it as text or JSON. The same records are served at `GET /api/games/{id}/record.txt` and `GET /api/games/{id}/record`.
 
 ## Architecture
 
@@ -166,14 +252,31 @@ Test attack versus movement semantics, blocked rays, pins, king safety, promotio
 
 ## Running the project
 
-Milestones 1–4 are implemented:
+Milestones 1–6 and 4B are implemented:
 
 - **Rules core** in `core/`: chess without castling or en passant, economy and territorial income, factories with a two-factory cap, manufacturing, weather, king heating and the automatic turn phase.
 - **Boreas engine** in `engine/`: evaluation, random and greedy baselines, and bounded expectiminimax with weather chance nodes.
+  - The improved engine (milestone 6) adds threat and coal-runway evaluation and tactical move ordering. It beat the previous engine in held-out matches (see `EXPERIMENTS.md`, E8).
+  - Weather models: `stochastic` (every outcome at every round boundary), `persist`, and `hybrid` (outcomes for the first H weather changes on each line, then persistence).
+- **Four difficulties:** Recruit, Commander (default), General and Marshal think for about 0.5, 1, 2 and 3 seconds per move. All four use the improved engine. During its lookahead it assumes the current weather holds, which measured stronger than enumerating every weather outcome in the same time (`EXPERIMENTS.md`, E9). The weather-enumerating and hybrid models remain available for experiments.
 - **FastAPI game service** in `api/`.
-- **React browser game** in `frontend/`.
+- **React browser game** in `frontend/`: a winter-industrial interface with riveted SVG pieces, factory smoke, animated snowfall, blizzard frost and freeze and thaw transitions. The weather effects are cosmetic and respect reduced-motion settings.
+- **Game notation and records:** FFN-2 notation and text and JSON exports, described under "Game notation and records".
+- **Technology tree:** five researchable technologies (see "Technology"), with a Research tab in the browser.
+- **Three ways to play:**
+  - against Boreas (the default)
+  - two people taking turns on one device
+  - watching two engines play, with play, pause, single-step and a pace control
+- **Usability:**
+  - full-window layout with independently scrolling panels, a square board that scales, and an optional full-screen mode
+  - last-move and check highlights, and a board flip
+  - captured pieces and material balance, resource changes per turn and action, and factory status
+  - coal warnings, explanations for unavailable actions, and tooltips
+  - a dismissible quick-start guide
+- **Sound:** synthesized in the browser with Web Audio. Cues play only for actions that actually happened. Optional wind follows the weather. Mute and volume settings are remembered.
+- **Engine laboratory:** a tab with charts and tables of the measured experiments. Every figure is read live from `benchmarks/results/`, and each section links its raw files.
 
-AWS deployment is not done yet. Optional features (water, technology, procedural maps) are not implemented. Experimental results are recorded in `EXPERIMENTS.md` and `benchmarks/results/`.
+AWS deployment is not done yet. Optional features (water, procedural maps) are not implemented. Experimental results are recorded in `EXPERIMENTS.md` and `benchmarks/results/`.
 
 Verified setup and tests (Python 3.11+, Node 20+):
 
@@ -196,6 +299,14 @@ Frontend development with hot reload: run the uvicorn command above, then `cd fr
 Verified benchmark commands:
 
 ```bash
+# Paired trajectory runs with per-decision records. Engine names come from engine/presets.py:
+# boreas (improved), boreas-base (frozen previous engine), boreas-persist, boreas-hybrid1, boreas-hybrid2, boreas-q.
+.venv/bin/python -m benchmarks.trajectory boreas boreas-base --pairs 8 --seed 1000 --round-limit 60 --max-nodes 400
+.venv/bin/python -m benchmarks.compare trajectory-<file>.json
+.venv/bin/python -m benchmarks.trajectory greedy greedy --pairs 20 --variant passive-coal-1 --round-limit 60
+.venv/bin/python -m benchmarks.analyze_trajectories trajectory-<file>.json
+.venv/bin/python -m benchmarks.difficulty_depth
+# Older harness; its "boreas" is the previous (baseline) engine.
 .venv/bin/python -m benchmarks.match boreas greedy --pairs 2 --budget 0.5 --round-limit 60
 .venv/bin/python -m benchmarks.search_budget
 .venv/bin/python -m benchmarks.transitions --label current
@@ -203,3 +314,67 @@ Verified benchmark commands:
 ```
 
 Add further verified commands as milestones are completed. Do not publish placeholder commands as working instructions.
+
+## Hackathon context
+
+Frost & Foundry is a submission to **AWS Winter Hacks** (WeMakeDevs × AWS Builder Center). Everything below was taken from https://www.wemakedevs.org/aws/winter and its rules page on 2026-12-19. The official pages take precedence; check them again before submitting.
+
+### Mandatory requirements
+
+- **Deadline:** the event runs Dec 17–20, 2026, and submissions close at **midnight IST, Sunday Dec 20**.
+- **Who can enter:** university students in India aged 18 or over, in teams of 1–4.
+  - Each member registers with their own account.
+  - Student verification is mandatory, before or after submitting.
+- **Deliverables**, submitted once per team on the hackathon's submission form:
+  - a **public repository**
+  - a **demo video under three minutes** on YouTube, public or unlisted, that opens in a signed-out browser
+  - a **short writeup** covering the problem, the build and where AWS fits
+- **AWS:** the project must use AWS (open-source tools, cloud services, or both), and **the demo video must show it**. Naming AWS in the writeup alone is not enough.
+- **Originality:** the project must be started during the event, and the repository history must match the event dates.
+  - Open-source libraries and templates are allowed. Anything we did not write needs a credit and a licence that allows its use.
+- **AI tools:** allowed, but they must be **listed in the writeup**.
+- **Judging:** judges score only what is submitted. There is no live demo.
+
+### Judging criteria (no weights published)
+
+1. Idea and impact.
+2. Built on AWS. Using AWS is mandatory to win a prize.
+3. Design and usability.
+4. The execution.
+5. The demo video.
+
+- **Theme:** winter and the festive season, making winter easier for someone or bringing festive cheer.
+- **Prizes:** AWS credits for the top 8. Top students get fast-track Amazon interviews, considered separately from prizes.
+- **AWS free tier:** deploying on free-tier services counts in full. New accounts get up to $200 in credits.
+
+### Our submission strategy
+
+Frost & Foundry is not merely a winter-themed chess game. It is an original strategy game built around a difficult underlying computational problem: resource-constrained stochastic adversarial planning.
+
+Its technical contributions include:
+
+- An authoritative simulation combining chess, industrial production, territorial resource collection and stochastic weather.
+- Boreas, a time-budgeted, selective expectiminimax engine.
+- Empirically motivated game design decisions addressing search-space explosion.
+- Measured simulation and search performance improvements.
+- Reproducible experimental infrastructure and baseline-agent comparisons.
+- An interactive browser experience exposing the computational engine to players.
+
+The development narrative and experimental evidence in DEVELOPMENT.md, EXPERIMENTS.md and benchmarks/results/ are important submission assets.
+
+Preserve both positive and negative experimental findings. Do not exaggerate results or make unsupported claims about engine strength, gameplay balance or statistical significance.
+
+### Remaining priorities
+
+We have a working local application. The remaining priorities are:
+
+1. Targeted improvements based on human playtesting.
+2. Meaningful and reliable AWS deployment.
+3. End-to-end verification of the deployed application.
+4. Clear presentation of the computational problem and our technical contributions.
+5. Submission documentation and demonstration video.
+6. Additional gameplay features only if the essential deliverables are secure.
+
+Prioritize complete, demonstrable functionality over unfinished feature breadth.
+
+Continue to maintain extensibility without overengineering. Avoid unnecessary infrastructure, speculative abstractions and additional research that could jeopardize submission readiness.

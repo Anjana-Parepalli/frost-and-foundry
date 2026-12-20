@@ -25,6 +25,7 @@ from benchmarks.records import run_metadata, write_result
 from core.board import Player
 from core.config import GameConfig
 from core.rules import advance_turn, apply_action, initial_state, weather_outcomes
+from core.state import Research
 from engine.agents import BoreasAgent, GreedyAgent, RandomAgent
 from engine.search import SearchConfig
 
@@ -49,7 +50,10 @@ def play_game(white_kind, black_kind, seed, config: GameConfig, search_config: S
         Player.BLACK: make_agent(black_kind, 2 * seed + 1, search_config),
     }
     weather_rng = random.Random(seed)
-    stats = {p: {"latency_s": [], "depth": [], "nodes": [], "fallbacks": 0, "actions": Counter()} for p in Player}
+    stats = {
+        p: {"latency_s": [], "depth": [], "nodes": [], "fallbacks": 0, "actions": Counter(), "research": []}
+        for p in Player
+    }
     state = initial_state(config)
     weathers = Counter()
     plies = 0
@@ -65,6 +69,8 @@ def play_game(white_kind, black_kind, seed, config: GameConfig, search_config: S
             stats[player]["nodes"].append(info["nodes"])
             stats[player]["fallbacks"] += info["fallback"]
         stats[player]["actions"][type(action).__name__] += 1
+        if isinstance(action, Research):
+            stats[player]["research"].append({"round": state.completed_rounds + 1, "tech": action.tech.value})
         after = apply_action(state, action)  # harness validates every agent action
         outcomes = weather_outcomes(after)
         weather = weather_rng.choices([w for w, _ in outcomes], [p for _, p in outcomes])[0] if outcomes else None
@@ -93,6 +99,7 @@ def play_game(white_kind, black_kind, seed, config: GameConfig, search_config: S
                 "nodes_mean": statistics.mean(s["nodes"]) if s["nodes"] else None,
                 "fallbacks": s["fallbacks"],
                 "actions": dict(s["actions"]),
+                "research": s["research"],
             }
             for p, s in stats.items()
         },

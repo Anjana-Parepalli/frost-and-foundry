@@ -51,6 +51,10 @@ Do not duplicate the README, source code or Git history. Record information that
 
 Record every experiment or benchmark run in `EXPERIMENTS.md` (question, hypothesis, method, configuration, seeds, actual results, interpretation, limitations) and save its machine-readable output in `benchmarks/results/` without overwriting earlier results. Never report numbers that were not measured. `DEVELOPMENT.md` remains the implementation handoff and decision record; link to experiments rather than duplicating them.
 
+## Hackathon Constraints
+
+This is an AWS Winter Hacks submission, due at midnight IST on Sunday 2026-12-20 (see "Hackathon context" in `README.md`). Weigh every implementation decision against the submission requirements and the time remaining. Required are a public repository, a demo video under three minutes that visibly shows AWS, and a writeup listing the AI tools used. Prefer securing these deliverables over adding features.
+
 ## Context and Time Efficiency
 
 This project is being developed under a hackathon deadline.

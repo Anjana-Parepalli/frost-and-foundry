@@ -15,6 +15,16 @@ from core.rules import (
 )
 from core.state import BuildFactory, Factory, Manufacture, Move, ProductionOrder, TerminalReason
 from tests.helpers import make_state
+from dataclasses import replace  # noqa: E402
+from functools import partial  # noqa: E402
+
+from core.config import LEGACY_CONFIG  # noqa: E402
+
+# This module's expectations were written for the rules before the winter economy
+# (milestone 7); they are pinned to LEGACY_CONFIG so they keep testing those exact
+# values. The current rules are covered in tests/test_winter_economy.py.
+make_state = partial(make_state, config=LEGACY_CONFIG)
+
 
 sq = parse_square
 W, B = Player.WHITE, Player.BLACK
@@ -59,7 +69,7 @@ def test_impossible_weather_transitions_rejected(current, impossible):
 def test_invalid_transition_table_rejected():
     bad = MappingProxyType({w: MappingProxyType({CLEAR: 0.5, SNOW: 0.4, BLIZZARD: 0.0}) for w in Weather})
     with pytest.raises(ValueError):
-        GameConfig(weather_transitions=bad)
+        replace(LEGACY_CONFIG, weather_transitions=bad)
 
 
 # --- king heating and factory coal ---------------------------------------------------
@@ -189,7 +199,7 @@ def test_seeded_games_with_military_and_economic_actions():
     results = []
     for seed in range(6):
         rng = random.Random(seed)
-        state = initial_state(GameConfig(round_limit=40))
+        state = initial_state(replace(LEGACY_CONFIG, round_limit=40))
         while state.result is None:
             actions = legal_actions(state)
             economic = [a for a in actions if not isinstance(a, Move)]
@@ -217,7 +227,7 @@ def test_seeded_games_with_military_and_economic_actions():
 def test_seeded_simulation_is_reproducible():
     def run(seed):
         rng = random.Random(seed)
-        state = initial_state(GameConfig(round_limit=15))
+        state = initial_state(replace(LEGACY_CONFIG, round_limit=15))
         while state.result is None:
             after = apply_action(state, rng.choice(legal_actions(state)))
             outcomes = weather_outcomes(after)

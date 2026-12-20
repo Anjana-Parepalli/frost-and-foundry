@@ -10,8 +10,8 @@ from __future__ import annotations
 from dataclasses import replace
 
 from core.board import NUM_SQUARES, Inventory, Player, Resource, Square
-from core.movement import attack_map
-from core.state import GameState
+from core.movement import attack_map, may_reach, piece_attacks
+from core.state import GameState, Move
 
 EMPTY: Inventory = (0,) * len(Resource)
 
@@ -40,6 +40,22 @@ def single(resource: Resource, quantity: int) -> Inventory:
     return tuple(amounts)
 
 
+def movement_cost(state: GameState, move: Move) -> Inventory:
+    """Fuel to make ``move`` in ``state``: the authoritative movement cost.
+
+    Depends on the moving piece's type before the move (a promotion pays the pawn
+    cost) and the current weather; distance, captures and upgraded movement
+    patterns do not change it. Future modifiers (distance, terrain, technology)
+    belong here so that callers stay unchanged.
+    """
+    piece = state.board[move.from_sq]
+    return single(Resource.COAL, state.config.movement_cost[piece.kind][state.weather])
+
+
+def can_afford_move(state: GameState, move: Move) -> bool:
+    return can_afford(state.inventories[state.board[move.from_sq].owner.value], movement_cost(state, move))
+
+
 def with_inventory(state: GameState, player: Player, inventory: Inventory) -> GameState:
     inventories = list(state.inventories)
     inventories[player.value] = inventory
@@ -53,11 +69,22 @@ def controlled_squares(state: GameState, player: Player) -> list[Square]:
     return [sq for sq in range(NUM_SQUARES) if mine[sq] > theirs[sq]]
 
 
+def influence(state: GameState, player: Player, target: Square) -> int:
+    """``attack_map(state, player)[target]``, computed for one square only."""
+    return sum(
+        1
+        for sq, piece in state.pieces(player)
+        if may_reach(sq, piece.kind, target) and target in piece_attacks(state, sq)
+    )
+
+
 def territorial_income(state: GameState, player: Player) -> Inventory:
+    # Same result as checking ``controlled_squares`` against the deposits, but only
+    # the deposit squares' influence is computed (income runs every turn).
     income = EMPTY
-    for sq in controlled_squares(state, player):
+    for sq in range(NUM_SQUARES):
         deposit = state.board_map.tile(sq).deposit
-        if deposit is not None:
+        if deposit is not None and influence(state, player, sq) > influence(state, player.opponent, sq):
             income = add(income, single(deposit, state.config.deposit_yield[deposit]))
     return income
 

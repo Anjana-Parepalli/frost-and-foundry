@@ -13,6 +13,7 @@ from core.board import NUM_SQUARES, Piece, PieceType, Player, Resource, Terrain,
 from core.economy import can_afford, single, spend, with_inventory
 from core.movement import KING_STEPS, attack_map, step_targets
 from core.state import BuildFactory, Factory, GameState, Manufacture, ProductionOrder
+from core.technology import production_upkeep
 
 
 def _with_factories(state: GameState, factories) -> GameState:
@@ -107,7 +108,7 @@ def advance_production(state: GameState) -> GameState:
     is paused this phase. Completed orders awaiting deployment cost nothing.
     """
     player = state.active
-    upkeep = single(Resource.COAL, state.config.factory_upkeep[state.weather])
+    upkeep = single(Resource.COAL, production_upkeep(state, player))
     for factory in state.factories:
         order = factory.order
         if factory.owner is not player or order is None or order.remaining == 0:

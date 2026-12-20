@@ -1,0 +1,524 @@
+{
+ "experiment": "E10",
+ "metadata": {
+  "timestamp_utc": "2026-12-19T15:39:20+00:00",
+  "git_revision": "f8cdd9981175b754cf9d5355e10b58edf065f1fc",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "engine": {
+  "time_budget_s": null,
+  "max_nodes": null,
+  "max_depth": 6,
+  "selective": true,
+  "root_width": 12,
+  "inner_width": 6,
+  "build_sites": 2,
+  "deploy_variants": 2,
+  "weather_model": "persist",
+  "weights": {
+   "win": 100000.0,
+   "material": 1.0,
+   "king_zone_pressure": 0.12,
+   "in_check": 0.5,
+   "gold": 0.12,
+   "iron": 0.12,
+   "coal": 0.0,
+   "factory": 1.2,
+   "production": 0.8,
+   "production_discount": 0.85,
+   "deposit_control": 0.25,
+   "heating_risk": 40.0,
+   "technology": 1.0,
+   "hang_to_move": [
+    0.15,
+    0.5
+   ],
+   "hang_waiting": [
+    0.75,
+    0.25
+   ],
+   "mobility": 0.02,
+   "undeveloped": 0.15,
+   "deploy_safety": 0.5,
+   "coal_runway": 0.06,
+   "coal_runway_turns": 6,
+   "coal_surplus": 0.004,
+   "runway_risk": 1.5
+  },
+  "weather_horizon": 1,
+  "ordering": "tactical",
+  "tactical_extra": 4,
+  "economic_slots": 3,
+  "quiescence": 0,
+  "quiescence_width": 4,
+  "stop_on_forced": false
+ },
+ "difficulties": {
+  "recruit": {
+   "name": "Recruit",
+   "time_budget_s": 0.5,
+   "description": "Thinks for about half a second. Usually sees two moves ahead."
+  },
+  "commander": {
+   "name": "Commander",
+   "time_budget_s": 1.0,
+   "description": "Thinks for about a second. The standard opponent."
+  },
+  "general": {
+   "name": "General",
+   "time_budget_s": 2.0,
+   "description": "Thinks for about two seconds and looks further ahead."
+  },
+  "marshal": {
+   "name": "Marshal",
+   "time_budget_s": 3.0,
+   "description": "Thinks for about three seconds. The strongest setting."
+  }
+ },
+ "rows": [
+  {
+   "preset": "recruit",
+   "position": "g3p0",
+   "active": "WHITE",
+   "completed_depth": 3,
+   "nodes": 385,
+   "chance_outcomes": 0,
+   "elapsed_s": 0.5004,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "recruit",
+   "position": "g3p7",
+   "active": "BLACK",
+   "completed_depth": 3,
+   "nodes": 387,
+   "chance_outcomes": 0,
+   "elapsed_s": 0.5008,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "recruit",
+   "position": "g3p15",
+   "active": "BLACK",
+   "completed_depth": 3,
+   "nodes": 345,
+   "chance_outcomes": 0,
+   "elapsed_s": 0.5011,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "recruit",
+   "position": "g3p24",
+   "active": "WHITE",
+   "completed_depth": 3,
+   "nodes": 372,
+   "chance_outcomes": 0,
+   "elapsed_s": 0.5006,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "recruit",
+   "position": "g11p0",
+   "active": "WHITE",
+   "completed_depth": 4,
+   "nodes": 413,
+   "chance_outcomes": 0,
+   "elapsed_s": 0.5006,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "recruit",
+   "position": "g11p7",
+   "active": "BLACK",
+   "completed_depth": 3,
+   "nodes": 400,
+   "chance_outcomes": 0,
+   "elapsed_s": 0.5003,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "recruit",
+   "position": "g11p15",
+   "active": "BLACK",
+   "completed_depth": 3,
+   "nodes": 408,
+   "chance_outcomes": 0,
+   "elapsed_s": 0.5003,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "recruit",
+   "position": "g11p24",
+   "active": "WHITE",
+   "completed_depth": 3,
+   "nodes": 387,
+   "chance_outcomes": 0,
+   "elapsed_s": 0.5003,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "recruit",
+   "position": "g11p33",
+   "active": "BLACK",
+   "completed_depth": 4,
+   "nodes": 416,
+   "chance_outcomes": 0,
+   "elapsed_s": 0.5007,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "recruit",
+   "position": "g11p45",
+   "active": "BLACK",
+   "completed_depth": 3,
+   "nodes": 516,
+   "chance_outcomes": 0,
+   "elapsed_s": 0.5006,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "commander",
+   "position": "g3p0",
+   "active": "WHITE",
+   "completed_depth": 4,
+   "nodes": 807,
+   "chance_outcomes": 0,
+   "elapsed_s": 1.0003,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "commander",
+   "position": "g3p7",
+   "active": "BLACK",
+   "completed_depth": 4,
+   "nodes": 831,
+   "chance_outcomes": 0,
+   "elapsed_s": 1.0001,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "commander",
+   "position": "g3p15",
+   "active": "BLACK",
+   "completed_depth": 4,
+   "nodes": 668,
+   "chance_outcomes": 0,
+   "elapsed_s": 1.0001,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "commander",
+   "position": "g3p24",
+   "active": "WHITE",
+   "completed_depth": 4,
+   "nodes": 711,
+   "chance_outcomes": 0,
+   "elapsed_s": 1.0002,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "commander",
+   "position": "g11p0",
+   "active": "WHITE",
+   "completed_depth": 4,
+   "nodes": 767,
+   "chance_outcomes": 0,
+   "elapsed_s": 1.0,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "commander",
+   "position": "g11p7",
+   "active": "BLACK",
+   "completed_depth": 3,
+   "nodes": 782,
+   "chance_outcomes": 0,
+   "elapsed_s": 1.0009,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "commander",
+   "position": "g11p15",
+   "active": "BLACK",
+   "completed_depth": 4,
+   "nodes": 702,
+   "chance_outcomes": 0,
+   "elapsed_s": 1.0001,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "commander",
+   "position": "g11p24",
+   "active": "WHITE",
+   "completed_depth": 4,
+   "nodes": 675,
+   "chance_outcomes": 0,
+   "elapsed_s": 1.0017,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "commander",
+   "position": "g11p33",
+   "active": "BLACK",
+   "completed_depth": 5,
+   "nodes": 799,
+   "chance_outcomes": 0,
+   "elapsed_s": 1.0008,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "commander",
+   "position": "g11p45",
+   "active": "BLACK",
+   "completed_depth": 3,
+   "nodes": 823,
+   "chance_outcomes": 0,
+   "elapsed_s": 1.0,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "general",
+   "position": "g3p0",
+   "active": "WHITE",
+   "completed_depth": 4,
+   "nodes": 1117,
+   "chance_outcomes": 0,
+   "elapsed_s": 2.0005,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "general",
+   "position": "g3p7",
+   "active": "BLACK",
+   "completed_depth": 4,
+   "nodes": 1370,
+   "chance_outcomes": 0,
+   "elapsed_s": 2.0021,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "general",
+   "position": "g3p15",
+   "active": "BLACK",
+   "completed_depth": 5,
+   "nodes": 1235,
+   "chance_outcomes": 0,
+   "elapsed_s": 2.0,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "general",
+   "position": "g3p24",
+   "active": "WHITE",
+   "completed_depth": 4,
+   "nodes": 1272,
+   "chance_outcomes": 0,
+   "elapsed_s": 2.0005,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "general",
+   "position": "g11p0",
+   "active": "WHITE",
+   "completed_depth": 5,
+   "nodes": 1508,
+   "chance_outcomes": 0,
+   "elapsed_s": 2.0003,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "general",
+   "position": "g11p7",
+   "active": "BLACK",
+   "completed_depth": 4,
+   "nodes": 1452,
+   "chance_outcomes": 0,
+   "elapsed_s": 2.0003,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "general",
+   "position": "g11p15",
+   "active": "BLACK",
+   "completed_depth": 4,
+   "nodes": 1404,
+   "chance_outcomes": 0,
+   "elapsed_s": 2.0022,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "general",
+   "position": "g11p24",
+   "active": "WHITE",
+   "completed_depth": 3,
+   "nodes": 621,
+   "chance_outcomes": 0,
+   "elapsed_s": 2.0013,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "general",
+   "position": "g11p33",
+   "active": "BLACK",
+   "completed_depth": 5,
+   "nodes": 847,
+   "chance_outcomes": 0,
+   "elapsed_s": 2.001,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "general",
+   "position": "g11p45",
+   "active": "BLACK",
+   "completed_depth": 4,
+   "nodes": 1566,
+   "chance_outcomes": 0,
+   "elapsed_s": 2.0006,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "marshal",
+   "position": "g3p0",
+   "active": "WHITE",
+   "completed_depth": 5,
+   "nodes": 2270,
+   "chance_outcomes": 0,
+   "elapsed_s": 3.0002,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "marshal",
+   "position": "g3p7",
+   "active": "BLACK",
+   "completed_depth": 4,
+   "nodes": 2375,
+   "chance_outcomes": 0,
+   "elapsed_s": 3.0,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "marshal",
+   "position": "g3p15",
+   "active": "BLACK",
+   "completed_depth": 5,
+   "nodes": 2105,
+   "chance_outcomes": 0,
+   "elapsed_s": 3.0002,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "marshal",
+   "position": "g3p24",
+   "active": "WHITE",
+   "completed_depth": 5,
+   "nodes": 2397,
+   "chance_outcomes": 0,
+   "elapsed_s": 3.0003,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "marshal",
+   "position": "g11p0",
+   "active": "WHITE",
+   "completed_depth": 5,
+   "nodes": 2459,
+   "chance_outcomes": 0,
+   "elapsed_s": 3.0001,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "marshal",
+   "position": "g11p7",
+   "active": "BLACK",
+   "completed_depth": 4,
+   "nodes": 2453,
+   "chance_outcomes": 0,
+   "elapsed_s": 3.0007,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "marshal",
+   "position": "g11p15",
+   "active": "BLACK",
+   "completed_depth": 5,
+   "nodes": 2141,
+   "chance_outcomes": 0,
+   "elapsed_s": 3.0003,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "marshal",
+   "position": "g11p24",
+   "active": "WHITE",
+   "completed_depth": 4,
+   "nodes": 1839,
+   "chance_outcomes": 0,
+   "elapsed_s": 3.0003,
+   "timed_out": true,
+   "fallback": false
+  },
+  {
+   "preset": "marshal",
+   "position": "g11p33",
+   "active": "BLACK",
+   "completed_depth": 6,
+   "nodes": 1838,
+   "chance_outcomes": 0,
+   "elapsed_s": 2.5323,
+   "timed_out": false,
+   "fallback": false
+  },
+  {
+   "preset": "marshal",
+   "position": "g11p45",
+   "active": "BLACK",
+   "completed_depth": 4,
+   "nodes": 2580,
+   "chance_outcomes": 0,
+   "elapsed_s": 3.0001,
+   "timed_out": true,
+   "fallback": false
+  }
+ ]
+}
