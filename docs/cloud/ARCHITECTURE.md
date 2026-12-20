@@ -137,3 +137,12 @@ Unit prices: `benchmarks/results/cloud_prices-m8b-20261220T101905Z.json`. The pe
 | NFR-35 weather secrecy | Server-only seeds, private RNG state |
 | NFR-37, NFR-40 independence | `core/` and `engine/` unchanged; local server and tests unchanged |
 | NFR-50 to NFR-54 cost | Pay-per-use services, no idle compute, budgets, retained data, separable stacks |
+
+
+## 9. Online duels (milestone 9A)
+
+A fourth mode for two people on separate devices, built on the same components. Two routes were added on the Gameplay function:
+- `POST /join` redeems a single-use, 24-hour invitation atomically;
+- `GET /status` is a cheap poll that reads only the state item.
+
+Each seat has its own key (stored as a digest), and the acting colour comes only from the key. Browsers poll every 2.5–20 s, backing off on errors, with no WebSockets. Engines, admission pools and the archive are unchanged. Details, cost estimate and rollback: DESIGN §9. Measured: E14.

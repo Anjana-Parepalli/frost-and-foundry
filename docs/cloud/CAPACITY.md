@@ -427,3 +427,8 @@ Measured against the live deployment in ap-south-1 from one client in India, thr
   - NFR-17 (4 simultaneous searches) is not met at the current quota and slots, by design: 3 slots fit the 10-execution quota with headroom for gameplay. Raising the slots is a parameter change once the quota increase is granted.
   - NFR-16 (20 concurrent active games) depends on think time, as above.
 - **Account concurrency:** peak use was 7 of 10 during the saturation test. Rejected requests briefly occupy executions, so the quota, not the admission pools, is the hard ceiling for bursts.
+
+
+## 11. Online duels (milestone 9A)
+
+Online duels use no engine capacity. Their load is polling: about 0.47 requests/s per game with both tabs visible, about $0.10/hour at 20 concurrent games (estimate, DESIGN §9). Measured end to end from India (E14): status median 76 ms; action median 99 ms; move visible on the other device after 2.5–3.0 s, set by the polling interval.

@@ -235,4 +235,5 @@ def termination_text(result: dict | None) -> str:
         "round_limit": "round limit reached",
         "king_frozen": f"{loser}'s king froze",
         "resignation": f"{loser} resigned",
+        "abandonment": f"{loser} left the game",
     }.get(result["reason"], result["reason"])

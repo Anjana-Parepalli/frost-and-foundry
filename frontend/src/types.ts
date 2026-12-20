@@ -129,7 +129,28 @@ export interface Config {
   weather_transitions: Record<WeatherName, Partial<Record<WeatherName, number>>>
 }
 
-export type GameMode = 'versus' | 'local' | 'spectate'
+export type GameMode = 'versus' | 'local' | 'spectate' | 'online'
+
+/** Online games: this browser's seat, whether the opponent has joined, and the invitation's expiry (Unix seconds). */
+export interface OnlineSeat {
+  seat: Colour
+  joined: boolean
+  host: Colour
+  invite_expires: number | null
+  /** Seconds since the opponent last polled or moved, and whether this seat may claim the game. */
+  opponent_idle: number
+  claimable: boolean
+  abandon_after: number
+}
+
+/** The lightweight poll for online games. */
+export interface OnlineStatus {
+  revision: number
+  over: boolean
+  joined: boolean
+  opponent_idle?: number
+  claimable?: boolean
+}
 export type Seat = { type: 'human' } | { type: 'ai'; preset: string; label: string }
 
 /** A past position, rebuilt by the server for reviewing earlier moves. */
@@ -170,7 +191,8 @@ export interface Snapshot {
   legal_actions: GameAction[]
   /** King-safe moves that only lack coal: shown, never playable. */
   unaffordable_moves: MoveAction[]
-  awaiting: 'human' | 'ai' | null
+  awaiting: 'human' | 'ai' | 'opponent' | null
+  online?: OnlineSeat
   last_ai: AiInfo | null
   history: HistoryEntry[]
   config: Config

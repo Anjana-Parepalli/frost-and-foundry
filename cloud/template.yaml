@@ -150,6 +150,12 @@ Resources:
         "POST /api/games/{id}/spectate-move":
           ThrottlingBurstLimit: 2
           ThrottlingRateLimit: 1
+        "POST /api/games/{id}/join":
+          ThrottlingBurstLimit: 5
+          ThrottlingRateLimit: 1
+        "GET /api/games/{id}/status":
+          ThrottlingBurstLimit: 60
+          ThrottlingRateLimit: 30
       AccessLogSettings:
         DestinationArn: !GetAtt ApiAccessLogs.Arn
         # No headers, query strings or bodies: session keys never reach the logs.
@@ -200,6 +206,8 @@ Resources:
         Record: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/api/games/{id}/record" } }
         RecordText: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/api/games/{id}/record.txt" } }
         Positions: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/api/games/{id}/positions" } }
+        Status: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/api/games/{id}/status" } }
+        Join: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/api/games/{id}/join" } }
 
   InteractiveAiFunction:
     Type: AWS::Serverless::Function

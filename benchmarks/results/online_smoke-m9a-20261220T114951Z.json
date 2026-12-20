@@ -1,0 +1,55 @@
+{
+ "meta": {
+  "timestamp_utc": "2026-12-20T11:49:51+00:00",
+  "git_revision": "d4bfdea1e749a47e5a4c2fa2d7fe896a65bbd1f5",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "base": "https://dq5zk8dlcb0yl.cloudfront.net",
+ "checks": {
+  "host_waits_before_join": true,
+  "no_move_before_join": true,
+  "guest_joins_as_white": true,
+  "join_retry_same_key_ok": true,
+  "second_guest_rejected": true,
+  "read_without_key_rejected": true,
+  "off_turn_seat_rejected": true,
+  "six_alternating_actions": true,
+  "host_resigns_own_side": true,
+  "guest_sees_game_over_by_poll": true,
+  "both_seats_export": true,
+  "no_secret_in_responses": true,
+  "race_exactly_one_join": true
+ },
+ "all_passed": true,
+ "race_outcomes": [
+  200,
+  "invite_used",
+  429,
+  "invite_used",
+  "invite_used",
+  "invite_used",
+  "invite_used",
+  "invite_used"
+ ],
+ "latency": {
+  "status": {
+   "n": 6,
+   "median_ms": 76.0,
+   "max_ms": 137.4
+  },
+  "get": {
+   "n": 6,
+   "median_ms": 111.9,
+   "max_ms": 163.8
+  },
+  "act": {
+   "n": 6,
+   "median_ms": 98.6,
+   "max_ms": 176.2
+  }
+ }
+}

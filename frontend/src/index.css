@@ -677,3 +677,11 @@ button.link { background: none; border: none; padding: 0; color: var(--ice); tex
 .deploy-shadow-under.deploy-shadow-white .shadow-turns { left: -1px; right: auto; bottom: auto; top: -6px; }
 .deploy-shadow-under.deploy-shadow-black .shadow-turns { right: -1px; left: auto; bottom: auto; top: -6px; }
 .deploy-shadow-pair.deploy-shadow-black:not(.deploy-shadow-under) .shadow-turns { right: 3px; }
+
+/* Online games: seat and invitation. */
+.online-panel { border: 1px solid rgba(140, 190, 225, 0.35); background: rgba(20, 30, 38, 0.6); padding: 0.6rem 0.75rem; border-radius: 6px; margin-bottom: 0.75rem; }
+.online-panel p { margin: 0 0 0.4rem; }
+.invite-row { display: flex; gap: 0.4rem; }
+.invite-row input { flex: 1; min-width: 0; font-size: 0.8rem; padding: 0.3rem 0.4rem; background: #11161a; color: inherit; border: 1px solid #3a444c; border-radius: 4px; }
+
+.online-panel .claim { border-top: 1px solid rgba(140, 190, 225, 0.25); padding-top: 0.5rem; margin-top: 0.4rem; }
