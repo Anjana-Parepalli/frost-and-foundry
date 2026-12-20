@@ -297,6 +297,7 @@ A small Boreas sample must then show that the engine does not freeze needlessly.
 | lean-coal (exploratory) | greedy v greedy | 40 | 6 checkmate, 28 round limit, 6 frozen | 7% | 6 (2) | 28 |
 | lean-coal (exploratory) | random v random | 40 | 36 round limit, 4 frozen | 5% | 4 (0) | 32 |
 
+- **Correction (added in milestone 7):** in these self-play rows the colour-swapped game of each pair is identical to the first (same agent kinds, agent seeds and weather), so each "40 games" row is 20 distinct games counted twice. The shares above are unaffected; the sample is half the stated size. Verified on every self-play file with `benchmarks/economy_screen.py`.
 - Every random-vs-random run with the baseline and the single changes ended all 40 games at the round limit, with no decision at risk.
 - Players held 0.8–0.9 coal deposits on average.
 - **Baseline per player-game, greedy:** 98 passive and 168 territorial coal earned, against 85 burned for heating and 38 for production. Coal accumulates: the mean reserve in rounds 41+ is 179.
@@ -433,3 +434,106 @@ Files: `trajectory-baseline-boreas-persist-vs-boreas-e9-20261219T153336Z.json`, 
 - All four weather models found both weather-sensitive moves, so those positions do not separate them.
 
 **Benchmark wall-clock for E7–E10:** 250 s coal screen, 170 s exploratory and held-out coal, 103 s tuning check, 614 s E8 and E9, 222 s E10. That totals 1,359 s (22.7 min), within the 30-minute cap. The profile in E6 (16.7 s) and the analytic coal flows are not included.
+
+---
+
+## Milestone 7 pre-registration (written before the runs below)
+
+**Question:** with movement fuel, reduced coal income, dearer king heating and gradual cold exposure, does coal become a constraint that shapes play, can a cold king recover, and do frozen kings stay a minority?
+
+**Configurations** (`ECONOMIES` in `benchmarks/trajectory.py`; ruleset names are recorded in every game):
+1. `m7-legacy`: the milestone 6 rules (`LEGACY_CONFIG`): 30 starting coal, 2 passive, heating 1/2/3, immediate freezing, free movement.
+2. `m7-cold`: 25 starting coal, 1 passive, heating 2/3/4 and exposure threshold 3, with free movement.
+3. `m7-candidate`: the same plus the movement costs of the milestone specification (the new default).
+4. `m7-cheap-move`: the candidate with every positive movement cost one lower (zero costs stay zero).
+5. Only if none of 2–4 meets the targets: one modest change to starting coal or passive income, justified here before it runs.
+
+**Agents, held fixed across configurations:**
+- Screening: `greedy-winter` (one-step greedy with `WINTER_WEIGHTS`; identical to the milestone 6 improved weights under legacy rules) against itself, and `random` against itself.
+- Confirmation: the difficulty engine `boreas-persist` (milestone 7 weights, fuel-aware ordering) at a fixed 300 nodes per decision against `greedy-winter`.
+
+**Seeds:** screening 0–19 (20 pairs, both colour assignments: 40 games per configuration and policy). Confirmation on fresh held-out seeds 2000–2007 (8 pairs, 16 games). Seeds 2000+ were never used before.
+
+**Round limits:** greedy and Boreas games at 60 rounds, as in E7 (disclosed: shorter than the real 100). Random games at the full 100 rounds.
+
+**Metrics, with denominators stated** (games for endings, player-games for exposure):
+- coal by stage, passive and territorial income, heating, factory and movement spending
+- unpaid heatings, exposure incidence (any turn start ending cold), maximum exposure, recoveries to warm, cold turns before a freeze (visible warnings)
+- unaffordable share of geometric moves by piece and weather, decisions with at least one unaffordable move
+- check decisions with an unaffordable evasion, checkmates or stalemates where a move lacked only fuel
+- deposit control, production pauses and held orders, action mix, research, endings and game length
+- resource reconciliation failures (must be 0)
+
+**Targets (provisional design targets, not proof of enjoyment), judged on greedy-winter v greedy-winter:**
+1. Exposure (at least one unpaid heating) in at least 20% of player-games.
+2. Frozen kings end at most 20% of games.
+3. Round-limit draws rise by at most 10 percentage points against `m7-legacy`.
+4. Checkmate stays viable: checkmates fall by at most 15 points against `m7-legacy`.
+5. Recovery: most cold episodes not ending the game return to warm.
+
+**Adoption rule, decided in advance:** keep the candidate (configuration 3) as the default if it meets targets 1–4 on the screen and its held-out Boreas sample shows no needless freezes (no Boreas freeze without at least one earlier cold turn). If it fails, prefer `m7-cheap-move`, then `m7-cold`, under the same rule. If none passes, keep the safest tested configuration (fewest freezes) and ask for a product decision before changing the default.
+
+**Hypotheses:**
+- H1: the candidate meets targets 1–4.
+- H2: movement fuel, not heating alone, is what makes coal bind: `m7-cold` shows less exposure and fewer fuel-constrained decisions than the candidate.
+- H3: `m7-cheap-move` lies between `m7-cold` and the candidate.
+
+**If time remains (lower priority):** persistence, hybrid H=1 and stochastic Boreas under the adopted economy, paired seeds 2100–2103 at 0.5 s. Hypothesis: fuel-dependent mobility and survival raise the value of weather foresight. The default weather model changes only on clear evidence.
+
+**Budget:** total benchmark wall-clock capped at 25 minutes; partial runs are saved and disclosed.
+
+**Addendum before configuration 5 (written after the screen of 1–4, before running 5):**
+- None of configurations 2–4 met all targets on the screen (results in E11). The candidate came closest: exposure 30% of player-games but frozen kings in 25% of games, against the 20% limit.
+- The candidate's greedy freezes came in rounds 25–59, after 2–6 unpaid heatings, from small shortfalls of a few heatings, not from an opening collapse.
+- **Configuration 5, `m7-start-35`:** the candidate with 35 starting coal instead of 25 (5 more than the legacy 30). A one-time reserve of about three Snowfall heatings should rescue marginal mid-game shortfalls while leaving every per-turn flow, and so the fuel pressure, unchanged. Same agents, seeds and limits as the screen.
+- **Method correction found while analysing the screen:** in self-play the colour-swapped game of a pair is the same game as the first (same agent kinds, agent seeds and weather), so each self-play cell holds 20 distinct games, each counted twice. Shares are unaffected; denominators are reported as distinct games from here on. The same applies to the self-play rows of E7.
+
+## E11. The winter economy (milestone 7)
+
+**Question:** which economy makes coal a real, survivable constraint? Pre-registration, targets and adoption rule are above, all written before the runs.
+
+**Method and configuration:**
+- **Screen:** `benchmarks.trajectory`, seeds 0–19 colour-swapped, `--keep 2`, 15 workers. Five configurations from `benchmarks/trajectory.VARIANTS`: `m7-legacy`, `m7-cold`, `m7-candidate` (= `DEFAULT_CONFIG`, ruleset `winter-economy-1`), `m7-cheap-move`, and `m7-start-35`, added under the addendum above. Policies: `greedy-winter` self-play, 60-round limit; `random` self-play, 100-round limit.
+- **Held-out confirmation:** `boreas-persist` (the difficulty engine, `IMPROVED` = winter weights plus fuel-aware ordering) at `--max-nodes 300` against `greedy-winter`, seeds 2000–2007 colour-swapped (16 distinct games), 60-round limit, for legacy, candidate, cheap-move and start-35.
+- **Summary:** `benchmarks/economy_screen.py`, which checks the targets against `m7-legacy` with the same agents and verifies the self-play duplication.
+- Revision `ca7c925` plus uncommitted milestone 7 changes (files record `dirty: true`).
+
+**Files** (`benchmarks/results/`): `trajectory-m7-*-m7-screen-20261219T16*.json` (10), `trajectory-m7-*-m7-heldout-20261219T16*.json` (4), summaries `economy_summary-m7-screen-final-20261219T165337Z.json` and `economy_summary-m7-heldout-20261220T032346Z.json`. Earlier summaries `economy_summary-m7-screen-20261219T164939Z.json` and `-with-5-20261219T165249Z.json` are the same numbers before the distinct-game count was added.
+
+**Results, screen** (20 distinct games per row; "cold" = share of player-games with at least one unpaid heating; recoveries = cold spells that returned to Warm):
+
+| Config | Policy | Checkmate | Round limit | Frozen | Cold | Recovered | Coal per player-game: moves / heating / production | Failed targets |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| legacy | greedy | 45% | 55% | 0% | 0% | – | 0 / 94 / 41 | reference |
+| legacy | random | 10% | 90% | 0% | 0% | – | 0 / 154 / 38 | reference |
+| cold | greedy | 75% | 20% | 5% | 5% | 10/14 | 0 / 117 / 35 | exposure |
+| cold | random | 10% | 80% | 10% | 10% | 12/16 | 0 / 224 / 37 | exposure |
+| candidate | greedy | 70% | 5% | 25% | 30% | 28/44 | 40 / 110 / 31 | frozen |
+| candidate | random | 15% | 25% | 60% | 38% | 24/50 | 67 / 159 / 27 | frozen |
+| cheap-move | greedy | 70% | 25% | 5% | 10% | 0/8 | 19 / 135 / 39 | exposure, recovery |
+| cheap-move | random | 5% | 75% | 20% | 15% | 6/14 | 36 / 209 / 35 | exposure |
+| start-35 | greedy | 45% | 40% | 15% | 17% | 20/34 | 45 / 126 / 35 | exposure |
+| start-35 | random | 10% | 35% | 55% | 33% | 14/38 | 76 / 179 / 30 | frozen |
+
+(Episode counts are counted over both copies of each duplicated self-play game, so they are doubled; the ratios are unaffected.)
+
+**Results, held out with Boreas** (16 distinct games each):
+
+| Config | Checkmate | Round limit | Frozen | Cold | Recovered | Boreas score | Freezes by side | Failed targets |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| legacy | 88% | 12% | 0% | 0% | – | 14.0/16 | – | reference |
+| candidate | 75% | 6% | 19% | 28% | 5/9 | 14.5/16 | 3 greedy, 0 Boreas | none |
+| cheap-move | 75% | 6% | 19% | 19% | 11/14 | 15.5/16 | 3 greedy, 0 Boreas | exposure |
+| start-35 | 69% | 6% | 25% | 28% | 18/25 | 11.5/16 | 2 greedy, 2 Boreas | frozen, checkmate fall |
+
+- Round-limit draws fell under every winter rule set (the target was a rise of at most 10 points), and reconciliation failures were 0 in all 264 recorded games (200 screen recordings, 64 held out).
+- Benchmark time: about 583 s for the first screen, 143 s for configuration 5, and about 390 s held out (87 s measured for the candidate; the other three estimated from file timestamps), about 18.6 minutes in total, inside the 25-minute cap. The optional weather-model comparison was not run.
+
+**Interpretation:**
+- **Adoption rule outcome: no configuration adopted.** The rule required targets 1–4 on the screen first. The candidate failed the frozen-king limit (25% of greedy games, 60% of random ones), cheap-move and cold failed the exposure target, and start-35 failed exposure (greedy) and frozen (random). So the rule's fallback applies: keep the safest tested configuration and ask for a product decision before changing the default. `DEFAULT_CONFIG` stays the candidate the milestone specified; nothing was changed on these results.
+- **Decision (2026-12-20, product owner, after these results):** retain the candidate as the default. Recorded as a product decision, not as an outcome of the rule.
+- **Evidence for the decision:** on held-out seeds with the real engine the candidate met every target, and Boreas itself never froze (no needless freezes), while still losing kings' warmth in 28% of player-games and recovering from most cold spells. Its screen failure comes from the greedy and random agents running out of coal. The safest winter configuration by freezes is `m7-cold` (5% / 10%), but it hardly creates cold kings, which defeats the milestone's goal.
+- H1 (the candidate meets 1–4) is rejected on the screen and supported held out. H2 is supported: cold showed 5% / 10% cold player-games and no fuel-constrained decisions, against 30% / 38% and 5.5% / 4% of decisions for the candidate. H3 is supported: cheap-move lies between them on exposure (10% / 15%) and fuel-constrained decisions (0.5% / 0.9%).
+- **Balance note found in play:** on passive income alone in Clear weather (1 coal against 2 upkeep) a king without coal deposits oscillates Cold ↔ Critical rather than freezing at once, because every second turn is affordable. The meter and warnings show this correctly.
+
+**Limitations:** 16–20 distinct games per row; greedy and random are weak proxies for human coal management; wall-clock thresholds untested beyond 300 nodes; the start-35 variant was added after seeing the screen and is exploratory.

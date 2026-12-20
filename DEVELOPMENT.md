@@ -4,9 +4,10 @@ This document maintains implementation continuity across development sessions. I
 
 ## Current Status
 
-- **Current milestone:** 6 (Boreas strength, economic balance and experimental validation) is complete but not committed. AWS deployment has not started, and no cloud resources are provisioned.
-- **Commits:** milestones 1–5 and 4B are committed; the latest is `f8cdd99` on branch `milestone-5-identity-and-records`. `CLAUDE_CODE_PROMPT.md` is deliberately never committed.
-- **Last verified results:** see "Milestone 6 record" under Testing and Performance.
+- **Current milestone:** 7 (the winter economy) is complete but not committed. AWS deployment has not started, and no cloud resources are provisioned.
+- **Commits:** milestones 1–6 are committed; the latest is `ca7c925` on branch `milestone-6-boreas-balance`. `CLAUDE_CODE_PROMPT.md` is deliberately never committed.
+- **Economy:** the candidate (`winter-economy-1`) is the adopted default, by product decision on 2026-12-20 after E11's pre-registered rule adopted nothing.
+- **Last verified results:** see "Milestone 7 record" under Testing and Performance.
 
 ## Implementation Progress
 
@@ -147,6 +148,14 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
   - At most `MAX_CONCURRENT_SEARCHES = 4` searches run at once across all games. A request waits up to 10 s for a slot, then gets `409 busy`. The per-game lock still refuses overlapping requests for one game.
 - **E. Lab:** new sections "Strengthening Boreas" (E8–E10) and "Is coal a real constraint?" (E7), computed from the result files at request time.
 
+### Milestone 7 — The winter economy (done, uncommitted)
+
+- **Rules (`ruleset="winter-economy-1"`, `DEFAULT_CONFIG`):** 25 starting and 1 passive coal, king upkeep 2/3/4, movement costs by piece and weather (`GameConfig.movement_cost`), and king cold exposure with `exposure_threshold=3`. `LEGACY_CONFIG` reproduces milestone 6 exactly (threshold 1, free moves).
+- **One authority:** `core.economy.movement_cost(state, move)` prices a move; `core/rules.py` filters unaffordable moves out of legal actions, charges exactly once in `_apply_move`, and exposes `unaffordable_moves(state)` for the UI. `_heat_king` returns whether it paid; an unpaid turn skips `advance_production` but still deploys finished pieces. Freezing is checked before every other terminal condition.
+- **Engine:** `IMPROVED` = `IMPROVED_M6` + `WINTER_WEIGHTS` (nonlinear cold-level penalty, chance of unpaid heating, movement in the coal runway, stranded-piece penalty) + `fuel_aware` ordering, which never drops captures, promotions, checks or any evasion. `ENGINE_VERSION = "boreas-m7"`. `BASELINE` and its golden decisions run under `LEGACY_CONFIG`, unchanged.
+- **API, records, UI:** snapshots carry `movement_cost`, legal moves' `coal`, `unaffordable_moves`, per-player `exposure`, `heating_now` and `heating_outlook`. Records are version 3 / FFN-3 with `fuel` and `exposure` events and the full config. The UI shows the exposure meter, heating and freezing warnings, per-piece move costs in the weather band, the selected piece's cost badge, dashed unclickable "needs coal" squares, and the engine's coal use in its readout.
+- **Experiments:** E11 in `EXPERIMENTS.md`; lab section "The winter economy".
+
 ## Technical Decisions
 
 - **Coordinates:** square = `rank * 8 + file`, a1 = 0, h8 = 63; White moves toward increasing rank.
@@ -254,6 +263,15 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - **Difficulties use `persist`.** The pre-declared rule chose it because it scored 0.66 against stochastic at equal time, against 0.50 and 0.53 for the hybrids. This departs from the README's "initial candidate" of explicit chance nodes, so the change is recorded here and in the README. Reverting is one line: `DIFFICULTY_ENGINE` in `engine/presets.py`. The readout then shows weather branches again.
 - **Difficulties differ only in thinking time.** Search width and weights are the same at every level, so a stronger level always looks at least as deep on the same machine.
 - **API tests:** they run quickly through an opt-in `fast_ai` fixture (`tests/conftest.py`). It swaps the engine behind the real preset ids for the greedy agent. Real Boreas still runs through the API in `test_boreas_response_reports_search_statistics`, and the preset wiring is checked directly.
+
+### Milestone 7 decisions
+
+- **Attacks never depend on coal.** Attack maps, influence, check detection and the attacker pre-filter are untouched; only legal-move generation filters by affordability. So an unfuelled piece still gives check and defends, and a player whose only answers to check are unaffordable is checkmated.
+- **Exposure is net, not consecutive.** Each paid heating warms one level, so "three unheated turns in a row" is wrong wording; the UI and notation say "cold exposure reached N".
+- **Heating outlook is computed on the server** (`api/serialize.heating_outlook`) from the authoritative upkeep and transition table; the browser only displays it. For Black while White acts, it uses the current weather row, since the round has not ended.
+- **The engine's cold penalty is level-based** (0 / 2 / 8 pawns for Warm / Cold / Critical) plus the probability of an unpaid next heating times the next step's increment, so it only bites near the threshold and vanishes under `LEGACY_CONFIG`.
+- **Candidate retained by product decision.** E11's rule adopted nothing; the product owner then chose to keep the candidate (2026-12-20). The experiment did not adopt it; the decision did.
+- **Self-play duplication.** Colour-swapped self-play games are identical, so E7 and E11 self-play rows hold 20 distinct games; `benchmarks/economy_screen.py` verifies this (ignoring wall-clock latency fields) and reports it.
 
 ## Assumptions and Specification Clarifications
 
@@ -405,7 +423,17 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
   - The console showed only the expected 404 for a stale game id, plus two AudioContext autoplay warnings caused by script-dispatched clicks, which don't count as user gestures.
 - **Benchmarks:** 22.7 minutes in total for E7–E10 (see `EXPERIMENTS.md`). The improved engine scored 0.72 at equal work and 0.81 at equal time against the previous one. `persist` scored 0.66 against stochastic. Commander scored 0.625 against Recruit.
 
+### Milestone 7 record (2026-12-20)
+
+- **Python:** 291 tests pass (`.venv/bin/python -m pytest`, about 67 s; one third-party Starlette deprecation warning). New: `tests/test_winter_economy.py` (47), `tests/test_winter_engine_api.py` (12), and a winter-section test in `tests/test_lab.py`. Legacy-rule tests were pinned to `LEGACY_CONFIG` with their expectations unchanged.
+- **Frontend:** `tsc`, `npm run lint` and `npm run build` are clean.
+- **Browser** (Playwright, built frontend, 1440×900 and 390×844; prepared positions from a scratch server not in the repo): unaffordable moves shown dashed and unclickable with the right hint and badge; Critical ledger warning; recovery Critical → Cold with `[K@e1 warming]`; a freeze ending with the correct result, meter and history; an AI turn spending fuel, shown in history and the readout; text and JSON exports (version 3, FFN-3, `winter-economy-1`, exposure); local and spectate modes; the phone layout; the lab's winter section. Console: only the expected 404 for a stale game id.
+- **Benchmarks:** about 18.6 minutes for E11, within the 25-minute cap; 0 reconciliation failures in 264 recorded games.
+
 ## Open Questions
+
+- **Economy (decided 2026-12-20):** the candidate is retained as the default by product decision, because it passed every target held out with Boreas and never froze Boreas. Accepted risk: weak players freeze often (25% of greedy and 60% of random self-play games on the screen). Revisit after human playtests.
+- **Not run:** the optional weather-model comparison under the winter economy, and General/Marshal under the new rules.
 
 - **Research costs and technology strength are provisional.** E5 only shows that the agents use research. Balancing needs real playtests or larger engine matches.
 - **Historical benchmarks predate research.** Rerunning E1–E4 with today's default config includes research actions. Reproducing their rules needs `GameConfig(research_cost={})`, which the benchmark CLIs don't expose yet.
@@ -434,6 +462,8 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
   - `BoreasAgent(SearchConfig(time_budget_s=...)).choose(state)` returns a legal action, and `agent.last_info` holds depth, nodes, value and elapsed time.
   - The controller should validate human actions with `apply_action`, sample weather with its own seeded RNG from `weather_outcomes(after)`, then call `advance_turn`.
   - Agents never see future weather.
+- **Milestone 7 benchmarks:** economies are `benchmarks/trajectory.ECONOMIES` (`--variant m7-legacy|m7-cold|m7-candidate|m7-cheap-move|m7-start-35`); summarize with `python -m benchmarks.economy_screen FILES --save NAME`. To show a run in the lab, add it to `WINTER_SCREEN` or `WINTER_HELDOUT` in `api/lab.py`.
+- **Deployment implications of milestone 7:** none beyond milestone 6 — the rules add no state outside `GameState`, and no new dependencies. Search latency under the new rules was not benchmarked (E11 used fixed node counts); in browser play Recruit's moves finished in 0.50 s against a 0.5 s budget. Games remain in memory, so one instance is still required.
 - **Benchmarks:** `python -m benchmarks.match A B --pairs N --budget S --round-limit R` saves to `benchmarks/results/`. Record every run in `EXPERIMENTS.md`. To show a new run in the Engine lab, add its file to `MATCHES` in `api/lab.py` with the right label: before or with technologies.
 - **Milestone 6 benchmarks:**
   - Use `benchmarks.trajectory` for paired runs with per-decision records. Agent names come from `engine/presets.VARIANTS`; `name@seconds` gives that agent its own budget. Summarize with `benchmarks.compare` (head-to-head) or `benchmarks.analyze_trajectories` (economy).

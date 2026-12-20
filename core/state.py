@@ -101,6 +101,9 @@ class GameState:
     # Researched technologies, indexed by Player.value; they apply to every
     # current and future piece and factory of that player.
     technologies: tuple[frozenset[Technology], frozenset[Technology]] = (frozenset(), frozenset())
+    # Cold exposure of each king, indexed by Player.value: 0 is warm; reaching
+    # ``config.exposure_threshold`` freezes the king.
+    exposure: tuple[int, int] = (0, 0)
 
     def has_tech(self, player: Player, tech: Technology) -> bool:
         return tech in self.technologies[player.value]

@@ -106,8 +106,37 @@ interface DepthRow {
   latency_max_s: number
 }
 
+interface WinterRow {
+  source: Source
+  variant: string
+  ruleset: string
+  agents: string[]
+  stage: 'screen' | 'held-out'
+  games: number
+  distinct_games: number
+  player_games: number
+  seeds: number[]
+  round_limit: number
+  endings: Record<string, number>
+  checkmate_share: number
+  round_limit_share: number
+  frozen_share: number
+  exposed_player_share: number
+  critical_player_share: number
+  cold_episodes: number
+  cold_recoveries: number
+  cold_episodes_frozen: number
+  movement_coal: number
+  heating_coal: number
+  production_coal: number
+  fuel_constrained_decision_share: number | null
+  reconciliation_failures: number
+  targets: Record<string, boolean | null>
+}
+
 interface LabData {
   coal: { rows: CoalRow[] }
+  winter: { rows: WinterRow[] }
   engine: { runs: EngineRun[]; difficulty_depth: { source: Source; weather_positions: Source; rows: DepthRow[] } }
   factory_cap: { source: Source; era: string; seeds: number; round_limit: number; rows: CapRow[] }
   transitions: { sources: Source[]; era: string; samples: { random_plies: number; greedy_decisions: number }; rows: TransitionRow[] }
@@ -141,10 +170,18 @@ const ENGINE: Record<string, string> = {
   'boreas-persist@1': 'Commander (1 s)',
   'boreas-persist@0.5': 'Recruit (0.5 s)',
   greedy: 'Greedy',
+  'greedy-winter': 'Greedy (winter evaluation)',
   random: 'Random',
 }
+const ECONOMY: Record<string, string> = {
+  'm7-legacy': 'Milestone 6 rules: free moves, king freezes at once',
+  'm7-cold': 'Less coal, dearer heating, cold exposure; free moves',
+  'm7-candidate': 'Same, plus coal to move (current rules)',
+  'm7-cheap-move': 'Same, moves one coal cheaper',
+  'm7-start-35': 'Current rules with 35 starting coal',
+}
 const VARIANT: Record<string, string> = {
-  baseline: 'Current rules',
+  baseline: 'Milestone 6 rules',
   'start-coal-15': 'Start with 15 coal',
   'passive-coal-1': '1 passive coal a turn',
   'blizzard-king-4': 'King burns 4 in a blizzard',
@@ -574,11 +611,101 @@ function CoalStudy({ rows }: { rows: CoalRow[] }) {
         </table>
       </div>
       <p className="lab-note">
-        No single change put any king at risk: under the current rules coal piles up, and the lowest reserve in a typical
+        Rules of milestone 6, before the winter economy. No single change put any king at risk: under those rules coal piles up, and the lowest reserve in a typical
         game is the starting stock or more. Cutting two coal sources at once did create freezes, but almost none were
         warned, and more games ran to the round limit. So the rules were not changed. The variant that cuts two sources
         was added after the screen and is exploratory. Experiment E7.
       </p>
+    </section>
+  )
+}
+
+const TARGETS: [string, string][] = [
+  ['exposure_at_least_20pct_player_games', 'cold in at least 20% of player-games'],
+  ['frozen_at_most_20pct_games', 'frozen kings in at most 20% of games'],
+  ['round_limit_rise_at_most_10pp', 'round-limit draws up by at most 10 points'],
+  ['checkmate_fall_at_most_15pp', 'checkmates down by at most 15 points'],
+]
+
+const WINTER_NOTE =
+  'No configuration met every target on the screen, so by the rule fixed in advance none was adopted, and the default ' +
+  'stayed the specified candidate; it was then kept by product decision. On the screen the candidate froze kings in 25% of greedy ' +
+  'games (limit 20%); cheaper moves and free moves left too few kings cold; 35 starting coal still froze 15% and cut ' +
+  'cold spells below 20%. On held-out seeds with Boreas the candidate met every target: 19% frozen, all of them the ' +
+  "greedy side, and Boreas never froze. Random players freeze often under every winter rule set because they ignore coal. " +
+  'Samples are small (16–20 distinct games per row). Experiment E11.'
+
+function WinterStudy({ rows }: { rows: WinterRow[] }) {
+  return (
+    <section className="lab-section">
+      <header>
+        <h2>The winter economy</h2>
+      </header>
+      <p className="lab-lede">
+        Five rule sets, each played by the same agents from the same seeds. "Cold" counts player-games in which a king
+        went unheated at least once; "recovered" counts cold spells that ended warm again. In self-play the colour-swapped
+        game repeats the first, so the distinct game count is shown. Greedy and Boreas games stop at 60 rounds, random
+        games run the full 100.
+      </p>
+      <div className="table-scroll">
+        <table className="lab-table">
+          <thead>
+            <tr>
+              <th scope="col">Rules</th>
+              <th scope="col">Players</th>
+              <th scope="col">Seeds</th>
+              <th scope="col">Distinct games</th>
+              <th scope="col">Checkmate</th>
+              <th scope="col">Round limit</th>
+              <th scope="col">Frozen</th>
+              <th scope="col">Cold</th>
+              <th scope="col">Recovered</th>
+              <th scope="col">Coal per player: moves, heating, factories</th>
+              <th scope="col">Targets met</th>
+              <th scope="col">Evidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const judged = TARGETS.filter(([k]) => r.targets[k] !== undefined && r.targets[k] !== null)
+              const met = judged.filter(([k]) => r.targets[k]).length
+              const missed = judged.filter(([k]) => !r.targets[k]).map(([, label]) => label)
+              return (
+                <tr key={r.source.file}>
+                  <th scope="row">{ECONOMY[r.variant] ?? r.variant}</th>
+                  <td>
+                    {ENGINE[r.agents[0]] ?? r.agents[0]} v {ENGINE[r.agents[1]] ?? r.agents[1]}
+                  </td>
+                  <td>
+                    {r.stage === 'held-out' ? 'Held out ' : ''}
+                    {r.seeds[0]}–{r.seeds[1]}
+                  </td>
+                  <td>{r.distinct_games}</td>
+                  <td>{pct(r.checkmate_share)}</td>
+                  <td>{pct(r.round_limit_share)}</td>
+                  <td>{pct(r.frozen_share)}</td>
+                  <td>{pct(r.exposed_player_share)}</td>
+                  <td>
+                    {r.cold_episodes ? `${r.cold_recoveries} of ${r.cold_episodes}` : 'none'}
+                  </td>
+                  <td>
+                    {fmt(r.movement_coal, 0)}, {fmt(r.heating_coal, 0)}, {fmt(r.production_coal, 0)}
+                  </td>
+                  <td title={missed.length ? `Missed: ${missed.join('; ')}` : 'All met'}>
+                    {r.variant === 'm7-legacy' ? 'reference' : `${met} of ${judged.length}`}
+                  </td>
+                  <td>
+                    <a href={evidenceUrl(r.source.file)} target="_blank" rel="noreferrer">
+                      JSON
+                    </a>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="lab-note">{WINTER_NOTE}</p>
     </section>
   )
 }
@@ -730,6 +857,7 @@ export function Lab() {
         {data && (
           <>
             <EngineStudy d={data.engine} />
+            <WinterStudy rows={data.winter.rows} />
             <CoalStudy rows={data.coal.rows} />
             <FactoryCap d={data.factory_cap} />
             <Transitions d={data.transitions} />

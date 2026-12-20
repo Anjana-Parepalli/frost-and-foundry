@@ -5,6 +5,16 @@ from core.economy import add, can_afford, controlled_squares, spend, territorial
 from core.rules import apply_action, initial_state
 from core.state import Move
 from tests.helpers import make_state, play
+from dataclasses import replace  # noqa: E402
+from functools import partial  # noqa: E402
+
+from core.config import LEGACY_CONFIG  # noqa: E402
+
+# This module's expectations were written for the rules before the winter economy
+# (milestone 7); they are pinned to LEGACY_CONFIG so they keep testing those exact
+# values. The current rules are covered in tests/test_winter_economy.py.
+make_state = partial(make_state, config=LEGACY_CONFIG)
+
 
 sq = parse_square
 W, B = Player.WHITE, Player.BLACK
@@ -45,7 +55,7 @@ def test_each_deposit_type_yields_its_configured_amount():
 
 
 def test_initial_territory_and_income_on_turn_start_only():
-    state = initial_state()
+    state = initial_state(LEGACY_CONFIG)
     assert territorial_income(state, W) == (0, 3, 4)  # c3 iron, g3 coal
     black = play(state, ["e2e4"])
     assert black.inventories[W.value] == state.inventories[W.value]  # no income on opponent's turn

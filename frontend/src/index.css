@@ -179,6 +179,18 @@ button.primary:hover:not(:disabled) { background: var(--amber-hot); }
 .square.target-deploy { box-shadow: inset 0 0 0 2px rgba(205, 229, 242, 0.9); }
 .square.target-capture::before { content: ''; inset: 5%; border-radius: 50%; border: 3px solid var(--ember); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
 .square.target-site::before { content: ''; inset: 6%; border: 2px dashed var(--amber); border-radius: 2px; }
+/* Reachable but unfuelled: a dashed, cold ring that never reads as a playable target. */
+.square.target-nofuel::before {
+  content: ''; width: 30%; height: 30%; border-radius: 50%; border: 2px dashed var(--frost-dim);
+}
+.square.light.target-nofuel::before { border-color: #4b555d; }
+.square.target-nofuel { cursor: not-allowed; }
+.fuel-badge {
+  position: absolute; right: 3%; top: 3%; z-index: 3; min-width: 1.05em; padding: 0 0.18em; border-radius: 3px;
+  font: 700 clamp(0.55rem, 1.3vw, 0.72rem) / 1.25 var(--numeric); text-align: center; pointer-events: none;
+  color: #f2ede4; background: var(--coal); box-shadow: 0 0 0 1px rgba(10, 12, 13, 0.6);
+}
+.fuel-badge.fuel-short { color: #ffb4a3; background: rgba(18, 20, 22, 0.85); box-shadow: 0 0 0 1px var(--ember); }
 .square.target-factory { box-shadow: inset 0 0 0 3px rgba(244, 182, 96, 0.95); }
 .square.deploy-preview { box-shadow: inset 0 0 0 3px var(--ice-bright); }
 .square.in-check { background-image: radial-gradient(circle, rgba(232, 96, 64, 0.95) 0%, rgba(160, 44, 24, 0.85) 72%); }
@@ -273,6 +285,31 @@ button.primary:hover:not(:disabled) { background: var(--amber-hot); }
 .badge-danger { background: var(--ember); color: #fff; }
 .warning { font-size: 0.83rem; color: var(--amber-hot); }
 .warning-danger { color: #ffb4a3; border-left: 3px solid var(--ember); padding-left: 0.5rem; }
+.warning-cold { color: var(--ice-bright); border-left: 3px solid var(--ice); padding-left: 0.5rem; }
+.warning-recover { color: var(--frost-dim); }
+.hint-danger { color: #ffb4a3; }
+
+/* Cold exposure: one riveted segment per level before freezing. */
+.exposure { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.4rem; font-size: 0.85rem; flex-wrap: wrap; }
+.exposure-steps { display: inline-flex; gap: 3px; }
+.exposure-steps i {
+  width: 1.15rem; height: 0.55rem; border-radius: 2px; background: var(--seam); box-shadow: inset 0 0 0 1px var(--shadow-line);
+}
+.exposure-warm .exposure-steps i.on { background: var(--amber); }
+.exposure-cold .exposure-steps i.on { background: var(--ice); }
+.exposure-critical .exposure-steps i.on, .exposure-frozen .exposure-steps i.on { background: var(--ice-bright); }
+.exposure-critical b { color: #ffb4a3; }
+.exposure-left { color: var(--frost-dim); font-size: 0.78rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .exposure-critical .exposure-steps i.on { animation: cold-pulse 1.6s ease-in-out infinite; }
+}
+@keyframes cold-pulse { 50% { opacity: 0.55; } }
+
+.weather-moves { display: flex; align-items: center; gap: 0 0.55rem; }
+.weather-moves .mini-piece { width: 1.05rem; height: 1.05rem; }
+.weather-moves .unit { color: var(--frost-dim); }
+.move-costs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.7rem; font-size: 0.83rem; color: var(--frost-dim); }
+.move-cost { display: inline-flex; align-items: center; gap: 0.15rem; font-family: var(--numeric); color: var(--frost); }
 .legend { font-size: 0.8rem; color: var(--frost-dim); line-height: 1.9; }
 .legend .deposit { position: static; margin: 0 0.2rem 0 0.5rem; }
 .legend .deposit:first-child { margin-left: 0; }

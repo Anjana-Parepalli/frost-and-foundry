@@ -29,6 +29,16 @@ from core.technology import TECH_INFO, king_upkeep, production_upkeep  # noqa: E
 from engine.evaluation import evaluate, technology_value  # noqa: E402
 from engine.search import SearchConfig, _order, search  # noqa: E402
 from tests.helpers import legal_moves, make_state, play  # noqa: E402
+from dataclasses import replace  # noqa: E402
+from functools import partial  # noqa: E402
+
+from core.config import LEGACY_CONFIG  # noqa: E402
+
+# This module's expectations were written for the rules before the winter economy
+# (milestone 7); they are pinned to LEGACY_CONFIG so they keep testing those exact
+# values. The current rules are covered in tests/test_winter_economy.py.
+make_state = partial(make_state, config=LEGACY_CONFIG)
+
 
 W, B = Player.WHITE, Player.BLACK
 MR = Technology.MECHANIZED_ROOKS
@@ -54,7 +64,7 @@ def research(state) -> list[Research]:
 
 
 def test_research_spends_gold_and_is_owned_by_the_researcher_only():
-    state = initial_state()
+    state = initial_state(LEGACY_CONFIG)
     assert set(research(state)) == {Research(t) for t in Technology}
     after = apply_action(state, Research(MR))
     gold = Resource.GOLD.value
@@ -67,7 +77,7 @@ def test_research_spends_gold_and_is_owned_by_the_researcher_only():
 
 
 def test_research_consumes_the_turn():
-    after = apply_action(initial_state(), Research(EF))
+    after = apply_action(initial_state(LEGACY_CONFIG), Research(EF))
     assert after.active is W  # apply_action performs only the voluntary action
     nxt = advance_turn(after)
     assert nxt.active is B and nxt.has_tech(W, EF)
@@ -216,7 +226,7 @@ def test_royal_insulation_can_save_a_freezing_king():
 
 
 def test_evaluation_values_owned_technology_modestly():
-    state = initial_state()
+    state = initial_state(LEGACY_CONFIG)
     for tech in Technology:
         value = technology_value(state, W, tech)
         assert 0 < value < 1, tech  # well under a pawn
@@ -224,7 +234,7 @@ def test_evaluation_values_owned_technology_modestly():
 
 
 def test_ordering_keeps_every_research_action():
-    state = initial_state()
+    state = initial_state(LEGACY_CONFIG)
     full = _order(state, legal_actions(state), SearchConfig(selective=False), 1, lambda: None)
     assert {a for a in full if isinstance(a, Research)} == set(research(state))
 

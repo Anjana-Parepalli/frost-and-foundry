@@ -2,7 +2,7 @@
 
 from api.notation import action_token, check_marker, ply_text, result_score, termination_text, transition_events
 from core.board import PieceType, Player, parse_square as sq
-from core.config import Technology, Weather
+from core.config import LEGACY_CONFIG, Technology, Weather
 from core.rules import advance_turn, apply_action, initial_state
 from core.state import BuildFactory, Factory, Manufacture, Move, ProductionOrder, Research
 from tests.helpers import make_state
@@ -15,7 +15,7 @@ def ply(state, action, weather=None):
     """Run one authoritative transition and return (notation, events, next state)."""
     after = apply_action(state, action)
     nxt = advance_turn(after, weather)
-    return action_token(state, action) + check_marker(nxt), transition_events(state, after, nxt, weather), nxt
+    return action_token(state, action) + check_marker(nxt), transition_events(state, after, nxt, weather, action), nxt
 
 
 def mv(uci: str) -> Move:
@@ -83,16 +83,20 @@ def test_factory_destruction_and_capture_events():
     notation, events, _ = ply(make_state({"e1": "R", "a1": "K", "h8": "k"}, factories=(enemy,)), mv("e1e5"))
     assert notation == "Re5" and tokens(events) == ["xF@e5"]
     notation, events, _ = ply(make_state({"e1": "R", "e5": "n", "a1": "K", "h8": "k"}, factories=(enemy,)), mv("e1e5"))
-    assert notation == "Rxe5" and [e["type"] for e in events if e["phase"] == "action"] == ["factory_destroyed", "capture"]
+    # The rook burns 1 coal to move in Clear (recorded without a token), then destroys and captures.
+    assert notation == "Rxe5" and [e["type"] for e in events if e["phase"] == "action"] == ["fuel", "factory_destroyed", "capture"]
+    assert next(e for e in events if e["type"] == "fuel")["coal"] == 1
 
 
 def test_paused_and_blocked_production_events():
+    # 2 coal + 1 passive pays the 3-coal Snowfall heating, leaving nothing for production.
     paused = make_state(
-        {"a1": "K", "h8": "k"}, active=B, weather=Weather.SNOWFALL, inventories=((50, 30, 0), (50, 30, 30)),
+        {"a1": "K", "h8": "k"}, active=B, weather=Weather.SNOWFALL, inventories=((50, 30, 2), (50, 30, 30)),
         factories=(Factory(sq("e3"), W, sq("e4"), ProductionOrder(N, 1)),),
     )
     _, events, _ = ply(paused, mv("h8g8"), Weather.SNOWFALL)
     assert tokens(events) == ["F@e3 paused"]
+    assert next(e for e in events if e["type"] == "production_paused")["held_for_king"] is False
     blocked = make_state(
         {"a1": "K", "h8": "k", "e4": "p"}, active=B, factories=(Factory(sq("e3"), W, sq("e4"), ProductionOrder(P, 1)),),
     )
@@ -101,7 +105,9 @@ def test_paused_and_blocked_production_events():
 
 
 def test_king_freezing_event_and_no_check_marker():
-    poor = make_state({"a1": "K", "h8": "k"}, active=B, weather=Weather.BLIZZARD, inventories=((50, 30, 0), (50, 30, 30)))
+    # Legacy rules: the first unpaid heating freezes the king.
+    poor = make_state({"a1": "K", "h8": "k"}, active=B, weather=Weather.BLIZZARD, inventories=((50, 30, 0), (50, 30, 30)),
+                      config=LEGACY_CONFIG)
     notation, events, nxt = ply(poor, mv("h8g8"), Weather.BLIZZARD)
     assert notation == "Kg8" and tokens(events) == ["K@a1 frozen"]
     assert events[-1]["player"] == "white" and nxt.result.winner is B

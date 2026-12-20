@@ -17,7 +17,7 @@ from core.board import Player, Resource, square_name
 from core.state import GameState
 
 RECORD_FORMAT = "frost-and-foundry/game-record"
-RECORD_VERSION = 2  # 2: research plies, FFN-2 and per-player technologies
+RECORD_VERSION = 3  # 2: research plies, FFN-2, technologies; 3: winter economy (fuel, exposure, FFN-3)
 
 
 def placement(state: GameState) -> str:
@@ -51,6 +51,7 @@ def _start(state: GameState) -> dict:
         },
         "factories": [],
         "technologies": {p: sorted(t.value for t in techs) for p, techs in zip(("white", "black"), state.technologies)},
+        "exposure": dict(zip(("white", "black"), state.exposure)),
     }
 
 
@@ -89,6 +90,11 @@ def game_record(game: Game) -> dict:
             "technologies": {
                 p: sorted(t.value for t in techs) for p, techs in zip(("white", "black"), game.state.technologies)
             },
+            "inventories": {
+                p: {r.name.lower(): inv[r.value] for r in Resource}
+                for p, inv in zip(("white", "black"), game.state.inventories)
+            },
+            "exposure": dict(zip(("white", "black"), game.state.exposure)),
         },
     }
 
@@ -111,7 +117,7 @@ def record_text(record: dict) -> str:
         ("Black", _player_name(record, "black")),
         ("Mode", record["mode"]),
         ("Engine", "; ".join(engines) or "none"),
-        ("Rules", record["rules"]["fingerprint"]),
+        ("Rules", f'{record["rules"]["config"]["ruleset"]} {record["rules"]["fingerprint"]}'),
         ("Position", record["start"]["position"]),
         ("Deposits", " ".join(f"{d['square']}:{d['resource']}" for d in record["start"]["deposits"])),
         ("Weather", record["start"]["weather"]),
@@ -123,9 +129,10 @@ def record_text(record: dict) -> str:
     lines = [f'[{k} "{v}"]' for k, v in tags]
     lines += [
         "",
-        "; FFN-2: SAN moves; F@sq>dep builds a factory; F@sq:X orders piece X there; T:XX researches a technology.",
+        "; FFN-3: SAN moves; F@sq>dep builds a factory; F@sq:X orders piece X there; T:XX researches a technology.",
         "; +/# describe the player to move after weather and turn-start events.",
-        "; [..] automatic events: ~Weather change, X@sq deployment, xF@sq factory destroyed.",
+        "; [..] automatic events: ~Weather change, X@sq deployment, xF@sq factory destroyed,",
+        "; K@sq cold/critical/warming/warm/frozen cold exposure. Coal burned by moves is in the JSON record.",
         "",
     ]
     rounds: dict[int, list[dict]] = {}

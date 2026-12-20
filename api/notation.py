@@ -1,4 +1,4 @@
-"""Frost & Foundry Notation (FFN-1), derived from authoritative transitions.
+"""Frost & Foundry Notation (FFN-3), derived from authoritative transitions.
 
 Every token here is computed from states the core produced during a real
 transition: the state before the action (for SAN disambiguation), the state
@@ -21,20 +21,38 @@ Automatic events follow in square brackets, in the order they happened:
     [xF@e3]           a factory destroyed by the action
     [~Snowfall]       the weather changed at the round boundary (unchanged weather is omitted)
     [N@d4]            a manufactured knight deployed on d4 at its owner's turn start
-    [F@e3 paused]     production paused for lack of coal
+    [F@e3 paused]     production paused for lack of coal (or held: coal kept for the king)
     [F@e3 blocked]    a finished piece is waiting because its deployment square is occupied
-    [K@e8 frozen]     the king could not be heated; its owner loses
+    [K@e8 cold]       the king went unheated: cold exposure rose to 1 (``critical`` at 2)
+    [K@e8 warming]    heating was paid and exposure fell (``warm`` once back at 0)
+    [K@e8 frozen]     cold exposure reached the threshold; its owner loses
+
+FFN-3 adds the cold exposure tokens. Coal burned by a move is recorded as a
+structured ``fuel`` event without a token, so action notation is unchanged.
 """
 
 from __future__ import annotations
 
 from core.board import PieceType, Player, Resource, square_name
 from core.config import Technology, Weather
+from core.economy import movement_cost
 from core.rules import find_king, is_in_check, legal_actions
+from core.technology import king_upkeep
 from core.state import Action, BuildFactory, GameState, Move, Research, TerminalReason
 from core.technology import TECH_INFO
 
-NOTATION = "FFN-2"  # FFN-1 plus the research token T:XX
+NOTATION = "FFN-3"  # FFN-2 (research token T:XX) plus cold exposure tokens
+
+COLD_NAMES = ("warm", "cold", "critical")
+
+
+def cold_name(level: int, threshold: int) -> str:
+    """Warm, cold or critical below the threshold (critical = one step from freezing)."""
+    if level >= threshold:
+        return "frozen"
+    if level == 0:
+        return "warm"
+    return "critical" if level == threshold - 1 else "cold"
 
 
 def tech_code(tech: Technology) -> str:
@@ -107,7 +125,7 @@ def _event(kind: str, phase: str, token: str | None, text: str, **fields) -> dic
 
 
 def transition_events(
-    before: GameState, after: GameState, decision: GameState, weather: Weather | None
+    before: GameState, after: GameState, decision: GameState, weather: Weather | None, action: Action | None = None
 ) -> list[dict]:
     """Structured events of one ply, in the order they happened.
 
@@ -117,6 +135,12 @@ def transition_events(
     """
     events = []
     mover = before.active
+    if isinstance(action, Move):
+        fuel = movement_cost(before, action)[Resource.COAL.value]
+        if fuel:
+            piece = before.board[action.from_sq]
+            events.append(_event("fuel", "action", None, f"{_colour(mover).capitalize()} {_name(piece.kind)} burns {fuel} coal to move",
+                                 player=_colour(mover), piece=_name(piece.kind), coal=fuel))
     for f in before.factories:
         if after.factory_at(f.square) is None:
             sq = square_name(f.square)
@@ -143,11 +167,29 @@ def transition_events(
         parts = ", ".join(f"{d:+d} {r}" for r, d in delta.items() if d)
         events.append(_event("resources", "turn_start", None, f"{who} turn start (income, heating, production): {parts}",
                              player=_colour(player), delta=delta))
-    if decision.result is not None and decision.result.reason is TerminalReason.KING_FROZEN:
-        king = square_name(find_king(decision, player))
+    threshold = decision.config.exposure_threshold
+    old, new = after.exposure[player.value], decision.exposure[player.value]
+    king = square_name(find_king(decision, player))
+    frozen = decision.result is not None and decision.result.reason is TerminalReason.KING_FROZEN
+    if new != old and not frozen:
+        upkeep = king_upkeep(decision, player)
+        name = cold_name(new, threshold)
+        if new > old:
+            text = (f"{who}'s king on {king} went unheated ({upkeep} coal needed): {name}, "
+                    f"exposure {new} of {threshold}")
+            token = f"K@{king} {name}"
+        else:
+            text = f"{who}'s king on {king} was heated ({upkeep} coal): exposure {old} to {new}, {name}"
+            token = f"K@{king} {'warm' if new == 0 else 'warming'}"
+        events.append(_event("exposure", "turn_start", token, text, player=_colour(player), square=king,
+                             **{"from": old, "to": new, "threshold": threshold, "level": name, "heating": upkeep}))
+    if frozen:
         events.append(_event("king_frozen", "turn_start", f"K@{king} frozen",
-                             f"{who}'s king on {king} froze: not enough coal for heating", player=_colour(player), square=king))
+                             f"{who}'s king on {king} froze: not enough coal for heating"
+                             + (f" (cold exposure reached {threshold})" if threshold > 1 else ""),
+                             player=_colour(player), square=king))
         return events
+    held = new > old  # unpaid heating: unfinished orders keep their coal for the king
     for f in after.factories:
         if f.owner is not player or f.order is None:
             continue
@@ -157,8 +199,10 @@ def transition_events(
             events.append(_event("deployed", "turn_start", f"{letter(kind)}@{deploy}", f"{who} {_name(kind)} deployed on {deploy}",
                                  player=_colour(player), piece=_name(kind), square=deploy, factory=sq))
         elif now.order.remaining > 0 and now.order.remaining == f.order.remaining:
+            reason = "coal kept for the unheated king" if held else "not enough coal"
             events.append(_event("production_paused", "turn_start", f"F@{sq} paused",
-                                 f"Production at {sq} paused: not enough coal", player=_colour(player), factory=sq, piece=_name(kind)))
+                                 f"Production at {sq} paused: {reason}", player=_colour(player), factory=sq,
+                                 piece=_name(kind), held_for_king=held))
         elif now.order.remaining == 0:
             events.append(_event("deployment_blocked", "turn_start", f"F@{sq} blocked",
                                  f"Finished {_name(kind)} at {sq} waits: {deploy} is occupied",

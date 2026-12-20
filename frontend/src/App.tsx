@@ -15,7 +15,7 @@ import {
   type Mode,
   type WeatherChange,
 } from './Panels'
-import type { Difficulty, GameAction, ManufactureAction, MoveAction, NewGameOptions, Snapshot } from './types'
+import type { Difficulty, GameAction, ManufactureAction, MoveAction, NewGameOptions, Snapshot, WeatherName } from './types'
 import { WeatherLayer } from './Weather'
 import { actingColour, coalOutlook, other, plyCues } from './derive'
 import { sound } from './sound'
@@ -133,7 +133,7 @@ export default function App() {
     plyCues(fresh).forEach((cues, i) => cues.forEach((cue, j) => sound.play(cue, i * 0.45 + j * 0.25)))
     if (s.mode !== 'spectate') {
       const me = actingColour(s)
-      if (coalOutlook(s, me).freeze && !coalOutlook(prev, me).freeze) sound.play('coal', 0.6)
+      if (coalOutlook(s, me).unpaid && !coalOutlook(prev, me).unpaid) sound.play('coal', 0.6)
     }
     if (s.result && !prev.result) {
       const { winner, reason } = s.result
@@ -144,7 +144,7 @@ export default function App() {
     const turned = fresh.flatMap((h) => h.events).filter((e) => e.type === 'weather' && e.from !== e.to).at(-1)
     if (turned?.from && turned.to) {
       const key = Date.now()
-      setWeatherChange({ from: turned.from, to: turned.to, key })
+      setWeatherChange({ from: turned.from as WeatherName, to: turned.to as WeatherName, key })
       window.setTimeout(() => setWeatherChange((c) => (c && c.key === key ? null : c)), 9000)
     }
   }, [])
@@ -279,12 +279,22 @@ export default function App() {
   const lastMove = lastMoveAction?.type === 'move' ? { from: lastMoveAction.from, to: lastMoveAction.to } : null
 
   const marks: Marks = useMemo(() => {
-    const targets = new Map<string, 'move' | 'capture' | 'site' | 'deploy' | 'factory'>()
+    const targets = new Map<string, 'move' | 'capture' | 'site' | 'deploy' | 'factory' | 'nofuel'>()
+    const costs = new Map<string, number>()
     if (!snapshot || !yourTurn) return { selected, targets }
     const legal = snapshot.legal_actions
     const occupied = new Set(snapshot.pieces.map((p) => p.square))
     if (mode === 'move' && selected) {
-      for (const a of legal) if (a.type === 'move' && a.from === selected) targets.set(a.to, occupied.has(a.to) ? 'capture' : 'move')
+      for (const a of snapshot.unaffordable_moves)
+        if (a.from === selected) {
+          targets.set(a.to, 'nofuel')
+          costs.set(a.to, a.coal ?? 0)
+        }
+      for (const a of legal)
+        if (a.type === 'move' && a.from === selected) {
+          targets.set(a.to, occupied.has(a.to) ? 'capture' : 'move')
+          costs.set(a.to, a.coal ?? 0)
+        }
     }
     if (mode === 'build') {
       if (selected) {
@@ -297,7 +307,12 @@ export default function App() {
       for (const f of snapshot.factories) if (f.owner === actingColour(snapshot)) targets.set(f.square, 'factory')
     }
     const factory = snapshot.factories.find((f) => f.square === selected)
-    return { selected, targets, deployPreview: mode === 'manufacture' && factory ? factory.deploy : null }
+    const anyCost = selected ? costs.values().next().value : undefined
+    const fuel =
+      mode === 'move' && selected && anyCost !== undefined
+        ? { square: selected, cost: anyCost, short: ![...targets.values()].some((t) => t !== 'nofuel') }
+        : null
+    return { selected, targets, costs, fuel, deployPreview: mode === 'manufacture' && factory ? factory.deploy : null }
   }, [snapshot, mode, selected, yourTurn])
 
   const onSquare = (square: string) => {
@@ -309,9 +324,14 @@ export default function App() {
         const moves = legal.filter((a): a is MoveAction => a.type === 'move' && a.from === selected && a.to === square)
         if (moves.length === 1) return void submit(moves[0])
         if (moves.length > 1) return setPromotion(moves)
+        // A destination the piece lacks coal for: keep the selection and its explanation.
+        if (snapshot.unaffordable_moves.some((a) => a.from === selected && a.to === square)) return
       }
       const own = snapshot.pieces.find((p) => p.square === square && p.owner === actingColour(snapshot))
-      setSelected(own && legal.some((a) => a.type === 'move' && a.from === square) ? (selected === square ? null : square) : null)
+      // A piece that only lacks coal can still be selected, to show where fuel would take it.
+      const movable =
+        legal.some((a) => a.type === 'move' && a.from === square) || snapshot.unaffordable_moves.some((a) => a.from === square)
+      setSelected(own && movable ? (selected === square ? null : square) : null)
     } else if (mode === 'build') {
       if (selected) {
         const build = legal.find((a) => a.type === 'build' && a.square === selected && a.deploy === square)

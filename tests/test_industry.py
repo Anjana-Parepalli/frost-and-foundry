@@ -14,6 +14,16 @@ from core.rules import (
 )
 from core.state import BuildFactory, Factory, Manufacture, Move, ProductionOrder, Research, TerminalReason
 from tests.helpers import legal_moves, make_state, play
+from dataclasses import replace  # noqa: E402
+from functools import partial  # noqa: E402
+
+from core.config import LEGACY_CONFIG  # noqa: E402
+
+# This module's expectations were written for the rules before the winter economy
+# (milestone 7); they are pinned to LEGACY_CONFIG so they keep testing those exact
+# values. The current rules are covered in tests/test_winter_economy.py.
+make_state = partial(make_state, config=LEGACY_CONFIG)
+
 
 sq = parse_square
 W, B = Player.WHITE, Player.BLACK
@@ -37,7 +47,7 @@ def factory(at: str, owner: Player, deploy: str, kind=None, remaining=0) -> Fact
 
 
 def test_build_factory_pays_gold_and_consumes_turn():
-    state = initial_state()
+    state = initial_state(LEGACY_CONFIG)
     after = apply_action(state, build("e3", "e4"))
     assert after.inventories[W.value] == (55 - 25, 35, 35)
     assert after.factories == (Factory(sq("e3"), W, sq("e4")),)
@@ -58,7 +68,7 @@ def test_build_factory_pays_gold_and_consumes_turn():
 )
 def test_invalid_construction_rejected(action):
     with pytest.raises(IllegalActionError):
-        apply_action(initial_state(), action)
+        apply_action(initial_state(LEGACY_CONFIG), action)
 
 
 def test_construction_requires_strictly_superior_influence_free_site_and_gold():
@@ -126,7 +136,7 @@ def test_friendly_piece_on_factory_keeps_it_and_factories_do_not_block():
 
 
 def test_production_timing_from_order_to_deployment():
-    state = play(initial_state(), [build("e3", "e4"), "a7a6", make("e3", N), "a6a5"])
+    state = play(initial_state(LEGACY_CONFIG), [build("e3", "e4"), "a7a6", make("e3", N), "a6a5"])
     assert state.factory_at(sq("e3")).order == ProductionOrder(N, 1)  # first tick this phase
     assert state.piece_at(sq("e4")) is None
     state = play(state, ["b1c3", "h7h6"])
@@ -136,7 +146,7 @@ def test_production_timing_from_order_to_deployment():
 
 
 def test_pawn_deploys_at_next_owner_phase_without_double_step():
-    state = play(initial_state(), [build("e3", "d3"), "a7a6", make("e3", P), "a6a5"])
+    state = play(initial_state(LEGACY_CONFIG), [build("e3", "d3"), "a7a6", make("e3", P), "a6a5"])
     pawn = state.piece_at(sq("d3"))
     assert pawn == Piece(W, P) and not pawn.can_double_step
     assert {m.uci() for m in legal_moves(state) if m.from_sq == sq("d3")} == {"d3d4"}

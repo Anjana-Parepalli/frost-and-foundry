@@ -44,7 +44,7 @@ DEFAULT_AI = "commander"
 # Ids accepted from earlier releases, mapped to the difficulty with the same budget.
 LEGACY_PRESETS = {"boreas-0.5s": "recruit", "boreas-1s": "commander", "boreas-2s": "general"}
 AI_PRESETS = {k: f"{v['name']}, about {v['time_budget_s']:g} s per move" for k, v in DIFFICULTIES.items()}
-ENGINE_VERSION = "boreas-m6"  # improved evaluation and tactical ordering (engine.presets.DIFFICULTY_ENGINE)
+ENGINE_VERSION = "boreas-m7"  # winter economy evaluation and fuel-aware ordering (engine.presets.DIFFICULTY_ENGINE)
 # Engine settings behind each preset, recorded in game records.
 ENGINE_SETTINGS = {
     k: {"engine": "boreas", "version": ENGINE_VERSION, "time_budget_s": v["time_budget_s"],
@@ -284,7 +284,7 @@ def _commit(game: Game, action: Action, actor: str, engine: dict | None = None) 
         "notation": action_token(before, action) + marker,
         "check": marker == "+",
         "checkmate": marker == "#",
-        "events": transition_events(before, after, nxt, weather),
+        "events": transition_events(before, after, nxt, weather, action),
         # The acting player's own resource change caused by the action itself:
         # costs are negative, capture rewards positive.
         "action_delta": {

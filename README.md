@@ -32,7 +32,7 @@ This README is the initial design specification, not a claim of implemented func
 
 ### Resources and territory
 
-Gold pays for construction and research; iron pays for manufacturing; coal powers factories and keeps the king alive. Represent inventories and costs using resource identifiers and quantities, not separate hard-coded transaction logic per resource. All transactions must preserve nonnegative balances.
+Gold pays for construction and research; iron pays for manufacturing; coal moves pieces, powers factories and keeps the king alive. Represent inventories and costs using resource identifiers and quantities, not separate hard-coded transaction logic per resource. All transactions must preserve nonnegative balances.
 
 A tile has terrain and an optional resource deposit. Pieces and infrastructure are independent board layers. Deposits are inexhaustible in the initial version.
 
@@ -44,7 +44,7 @@ At the beginning of a player's turn, collect fixed passive income and the yield 
 | --- | ---: | ---: | ---: |
 | Gold | 50 | 5 | 3 |
 | Iron | 30 | 2 | 3 |
-| Coal | 30 | 2 | 4 |
+| Coal | 25 | 1 | 4 |
 
 Capture rewards: pawn 1, knight/bishop 3, rook 5, queen 9 gold. The king is never captured.
 
@@ -79,10 +79,24 @@ Weather states: Clear, Snowfall, Blizzard. A freeze is a transition toward colde
 | Effect | Clear | Snowfall | Blizzard |
 | --- | ---: | ---: | ---: |
 | Maximum sliding range | 7 | 4 | 2 |
-| King coal upkeep | 1 | 2 | 3 |
+| King coal upkeep (heating) | 2 | 3 | 4 |
 | Active factory coal upkeep | 1 | 2 | 3 |
 
-Pawns, knights and kings retain their normal movement. Sliding range affects attacks as well as movement. King upkeep is paid before factory upkeep; if the player cannot afford it after collecting income, that player loses immediately. Other pieces have no coal upkeep initially. Passive coal income is deliberately below blizzard king upkeep so that sustained scarcity is possible.
+Pawns, knights and kings retain their normal movement. Sliding range affects attacks as well as movement. Passive coal income is deliberately below every king upkeep, so a player must hold coal deposits or draw down reserves.
+
+**Moving burns coal** (milestone 7, ruleset `winter-economy-1`). A piece move costs coal by the moving piece's type and the current weather, whatever the distance. Captures, promotions and technology-granted steps cost the same; a promoting pawn pays the pawn cost. Deployment and the king are free.
+
+| Piece | Clear | Snowfall | Blizzard |
+| --- | ---: | ---: | ---: |
+| Pawn | 0 | 1 | 1 |
+| Knight, bishop | 1 | 1 | 2 |
+| Rook | 1 | 2 | 3 |
+| Queen | 2 | 3 | 4 |
+| King | 0 | 0 | 0 |
+
+A move its owner cannot pay for is not legal. **Attacks ignore coal**: an unfuelled piece still attacks, gives check, defends and counts for influence, so attack maps, deposit control and check detection never depend on inventories. A check must be answered by a move that is both affordable and king-safe; with none, it is checkmate. There is no pass and no emergency coal market, so a player whose only legal moves are unaffordable is stalemated (or mated).
+
+**King cold exposure.** Each king has an exposure level, starting at 0 (Warm). At the owner's turn start, after income, the king is heated: if the player can pay the full upkeep, they pay and exposure falls by 1 (to at least 0); otherwise nothing is paid and exposure rises by 1. Levels are Warm, Cold, Critical and, at the threshold of 3, Frozen: the game ends at once and that player loses. On an unpaid heating turn the player's unfinished factory orders do not advance (their coal is kept for the king); completed pieces still deploy. The threshold lives in `GameConfig.exposure_threshold`; `LEGACY_CONFIG` reproduces the earlier rules (threshold 1, free movement, 30 starting and 2 passive coal, upkeep 1/2/3). The values above were chosen by experiment E11 (`EXPERIMENTS.md`).
 
 Optional water: impassable in Clear and Snowfall, traversable in Blizzard. Sliding rays cannot cross unfrozen water; knights can jump over it but cannot land there. A non-king stranded by a thaw cannot move or attack until refrozen. To avoid unresolved king-stranding semantics, kings may not enter water tiles in this initial extension. This is a provisional simplification, not a required feature.
 
@@ -106,24 +120,24 @@ A decision state is a state after all automatic turn-start operations. The initi
 
 1. At a new round boundary, apply the explicitly supplied weather outcome.
 2. Compute influence and collect the active player's income.
-3. Pay king upkeep; terminate immediately on failure.
-4. Advance the active player's factories and deploy completed pieces in stable order.
+3. Heat the king: pay its upkeep and warm it one level, or pay nothing and chill it one level. Terminate immediately if it reaches the freezing threshold.
+4. Advance the active player's factories (only if the king was heated) and deploy completed pieces in stable order.
 5. Recompute attacks and determine legal actions.
 6. If there are no legal actions, checkmate if the active king is attacked, otherwise stalemate. If the round limit has been reached, draw unless a higher-priority terminal condition applies.
-7. Select and apply exactly one legal voluntary action; it must leave the acting king safe.
+7. Select and apply exactly one legal voluntary action; it must leave the acting king safe, and a piece move must be paid for in coal.
 8. Switch active player, increment the completed-round count after Black, and enter the next automatic phase.
 
 Automatic events may put either or both kings in check. Only the active player's king must be safe after that player's voluntary action. Never reject a weather outcome because of check. Do not declare checkmate immediately after an opponent's action: automatic deployment or weather may resolve it. Kings cannot be captured, and king adjacency remains prohibited in voluntary moves. Evaluate terminal states before exposing a decision to an agent. Resignation is supported at the game-controller level. Use a configurable 100-completed-round draw limit initially. Conventional insufficient-material, fifty-move and repetition rules are deferred because resources and production alter their meaning.
 
 ## Game notation and records
 
-Games are recorded in **Frost & Foundry Notation, version FFN-2**. Every token is derived on the server from the authoritative transition, never re-derived by the browser:
+Games are recorded in **Frost & Foundry Notation, version FFN-3**. Every token is derived on the server from the authoritative transition, never re-derived by the browser:
 - the state before the action, which is used for SAN disambiguation
 - the state after it
 - the weather that was actually drawn
 - the next decision state
 
-FFN-2 is FFN-1 plus a research token. It keeps SAN where the rules agree with chess. It is **not** SAN-compatible: there is no castling or en passant, and check markers are evaluated differently (see below).
+FFN-2 added a research token; FFN-3 adds cold-exposure events (movement fuel is recorded in the JSON record, not the text). It keeps SAN where the rules agree with chess. It is **not** SAN-compatible: there is no castling or en passant, and check markers are evaluated differently (see below).
 
 | Voluntary action | Token | Notes |
 | --- | --- | --- |
@@ -147,13 +161,15 @@ FFN-2 is FFN-1 plus a research token. It keeps SAN where the rules agree with ch
 | Manufactured piece deployed at its owner's turn start | `[N@d4]` |
 | Production paused for lack of coal | `[F@e3 paused]` |
 | Finished piece waiting because its deployment square is occupied | `[F@e3 blocked]` |
-| King could not be heated; its owner loses | `[K@e1 frozen]` |
+| King went unheated and got colder | `[K@e1 cold]`, `[K@e1 critical]` |
+| King heated again and warmed one level | `[K@e1 warming]`, `[K@e1 warm]` |
+| King reached the freezing threshold; its owner loses | `[K@e1 frozen]` |
 
 **Results** use `1-0`, `0-1`, `1/2-1/2` or `*` (in progress), followed by the reason in braces, for example `0-1 {White's king froze}`. Other reasons are checkmate, stalemate, round limit and resignation. The text record has one round per line:
 
 ```
 [Event "Frost & Foundry"]
-[Notation "FFN-2"]
+[Notation "FFN-3"]
 [White "Human"]
 [Black "Boreas Commander"]
 [Position "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"]
@@ -166,12 +182,12 @@ FFN-2 is FFN-1 plus a research token. It keeps SAN where the rules agree with ch
 *
 ```
 
-**The JSON record** (`frost-and-foundry/game-record`, version 2) holds enough structured data for a future replay:
+**The JSON record** (`frost-and-foundry/game-record`, version 3) holds enough structured data for a future replay:
 - game id, mode, and each player: a human, or an engine preset with its settings
 - the full rule configuration and a short `sha256` fingerprint of it
 - the starting position, deposit map, inventories and technologies
-- every ply: structured action, description, notation, check flags, events with their phase, and Boreas's search statistics for its own moves
-- the realized weather of each round, the final position and the result
+- every ply: structured action, description, notation, check flags, events with their phase (including coal burned by the move and changes in cold exposure), and Boreas's search statistics for its own moves
+- the realized weather of each round, the final position, inventories and exposure, and the result
 
 The weather seed fixes every future weather draw, so it appears only once the game has ended. The weather RNG state never appears at all. In the browser, the game record panel can copy the text record or download it as text or JSON. The same records are served at `GET /api/games/{id}/record.txt` and `GET /api/games/{id}/record`.
 

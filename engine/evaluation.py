@@ -10,7 +10,7 @@ safety, deposit control and heating-risk terms.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from core.board import NUM_SQUARES, PieceType, Player, Resource, Square, rank_of
 from core.config import Technology
@@ -60,6 +60,18 @@ class EvalWeights:
     coal_runway_turns: int = 6
     coal_surplus: float = 0.0
     runway_risk: float = 0.0  # penalty as the projected coal runway falls below 10 turns
+    # --- winter economy terms (milestone 7); zero keeps the milestone 6 evaluation ---
+    # Penalty by current cold exposure level (index = level; level 0 is warm). Rising
+    # steeply, it makes a critical king a serious threat while a frozen king (a
+    # terminal result, worth ``win``) still dominates.
+    cold_levels: tuple[float, ...] = ()
+    # Times the probability that the next heating goes unpaid without freezing the
+    # king (the freezing case is ``heating_risk``), scaled by the next level's penalty.
+    cold_risk: float = 0.0
+    # Expected share of turns spent moving a typical piece, for the coal runway; only
+    # the expected flow includes it, never the worst-case need.
+    move_fuel_share: float = 0.0
+    stranded: float = 0.0  # per unit of piece value that cannot afford to move now
 
 
 DEFAULT_WEIGHTS = EvalWeights()
@@ -74,6 +86,17 @@ IMPROVED_WEIGHTS = EvalWeights(
     coal_runway=0.06,
     coal_surplus=0.004,
     runway_risk=1.5,
+)
+# Winter economy evaluation (milestone 7): the improved terms plus cold exposure,
+# fuel in the coal runway and stranded pieces. Under ``LEGACY_CONFIG`` (free moves,
+# immediate freezing) every new term is zero, so it equals ``IMPROVED_WEIGHTS``
+# there. Hand-set, not tuned on held-out seeds.
+WINTER_WEIGHTS = replace(
+    IMPROVED_WEIGHTS,
+    cold_levels=(0.0, 2.0, 8.0),
+    cold_risk=1.0,
+    move_fuel_share=0.5,
+    stranded=0.05,
 )
 KING_ATTACKER = 100.0  # a king can capture only undefended pieces
 
@@ -129,6 +152,17 @@ def _heating_risk(state: GameState, player: Player, coal_income: int) -> float:
     return sum(p for w, p in outcomes if king_upkeep(state, player, w) > available)
 
 
+def move_cost_in(state: GameState, kind: PieceType, weather) -> int:
+    """Coal to move a ``kind`` piece in ``weather`` (the authoritative table, for estimates)."""
+    return state.config.movement_cost[kind][weather]
+
+
+def typical_move_cost(state: GameState, player: Player, weather) -> float:
+    """Mean coal to move one of the player's non-king pieces in ``weather``."""
+    costs = [move_cost_in(state, p.kind, weather) for _, p in state.pieces(player) if p.kind is not PieceType.KING]
+    return sum(costs) / len(costs) if costs else 0.0
+
+
 def attack_info(state: GameState, player: Player) -> tuple[list[int], list[float]]:
     """Per square: how many of ``player``'s pieces attack it, and the cheapest attacker's value."""
     counts = [0] * NUM_SQUARES
@@ -156,14 +190,20 @@ def exposure(state: GameState, player: Player, mine, theirs, least_theirs) -> li
     return sorted(losses, reverse=True)
 
 
-def coal_flow(state: GameState, player: Player, coal_income: int) -> tuple[float, int]:
-    """Expected net coal per turn (current income, next weather row) and worst-case need per turn."""
+def coal_flow(state: GameState, player: Player, coal_income: int, move_fuel_share: float = 0.0) -> tuple[float, int]:
+    """Expected net coal per turn (current income, next weather row) and worst-case need per turn.
+
+    ``move_fuel_share`` adds that share of a typical piece move to the expected
+    spending only: movement is optional, so it never enters the worst-case need.
+    """
     running = sum(
         1 for f in state.factories if f.owner is player and f.order is not None and f.order.remaining > 0
     )
     row = state.config.weather_transitions[state.weather]
     expected_spend = sum(
-        p * (king_upkeep(state, player, w) + running * production_upkeep(state, player, w)) for w, p in row.items()
+        p * (king_upkeep(state, player, w) + running * production_upkeep(state, player, w)
+             + (move_fuel_share * typical_move_cost(state, player, w) if move_fuel_share else 0.0))
+        for w, p in row.items()
     )
     worst = max(king_upkeep(state, player, w) + running * production_upkeep(state, player, w) for w in row)
     return coal_income - expected_spend, worst
@@ -214,11 +254,27 @@ def _side_score(
             score += weights.deposit_control * yield_
             if tile.deposit is Resource.COAL:
                 coal_income += yield_
-    score -= weights.heating_risk * _heating_risk(state, player, coal_income)
+    # The next unpaid heating freezes the king only at the last exposure level below
+    # the threshold (always, under the legacy threshold of 1).
+    level = state.exposure[player.value]
+    p_unpaid = _heating_risk(state, player, coal_income)
+    freezes = level + 1 >= config.exposure_threshold
+    score -= weights.heating_risk * (p_unpaid if freezes else 0.0)
+    if weights.cold_levels:
+        levels = weights.cold_levels
+        penalty = lambda n: levels[min(n, len(levels) - 1)]  # noqa: E731
+        score -= penalty(level)
+        if not freezes:
+            score -= weights.cold_risk * p_unpaid * (penalty(level + 1) - penalty(level))
     score += weights.technology * sum(technology_value(state, player, t) for t in state.technologies[player.value])
+    if weights.stranded:
+        score -= weights.stranded * sum(
+            PIECE_VALUES[p.kind] for _, p in state.pieces(player)
+            if p.kind is not PieceType.KING and move_cost_in(state, p.kind, state.weather) > coal
+        )
 
     if weights.coal_runway:
-        net, worst = coal_flow(state, player, coal_income)
+        net, worst = coal_flow(state, player, coal_income, weights.move_fuel_share)
         need = weights.coal_runway_turns * worst
         score += weights.coal_runway * min(coal, need) + weights.coal_surplus * max(0, coal - need)
         if net < 0:

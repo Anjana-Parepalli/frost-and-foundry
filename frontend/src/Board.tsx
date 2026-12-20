@@ -10,7 +10,12 @@ function squareIndex(name: string): number {
 
 export type Marks = {
   selected?: string | null
-  targets?: Map<string, 'move' | 'capture' | 'site' | 'deploy' | 'factory'>
+  /** ``nofuel``: the selected piece could go there but lacks coal; never a playable target. */
+  targets?: Map<string, 'move' | 'capture' | 'site' | 'deploy' | 'factory' | 'nofuel'>
+  /** Coal cost of moving the selected piece to each target square (server figures), for labels. */
+  costs?: Map<string, number>
+  /** The selected piece's move cost, badged on its square; ``short`` when it cannot be paid. */
+  fuel?: { square: string; cost: number; short: boolean } | null
   deployPreview?: string | null
 }
 
@@ -61,6 +66,7 @@ export function Board({
               const feeds = deploys.get(name)
               const deposit = deposits.get(name)
               const target = marks.targets?.get(name)
+              const cost = marks.costs?.get(name)
               const white = snapshot.influence.white[index]
               const black = snapshot.influence.black[index]
               const control = white > black ? 'white' : black > white ? 'black' : null
@@ -86,6 +92,8 @@ export function Board({
                 factory && `${factory.owner} factory`,
                 feeds && `deployment square of the ${feeds.owner} factory on ${feeds.square}`,
                 deposit && `${deposit.resource} deposit`,
+                target === 'nofuel' && `needs ${cost} coal to move here`,
+                target && target !== 'nofuel' && cost ? `move costs ${cost} coal` : null,
               ]
                 .filter(Boolean)
                 .join(', ')
@@ -112,6 +120,12 @@ export function Board({
                   )}
                   {factory && <FactoryMark factory={factory} smokeKey={smoke.get(name)} />}
                   {piece && <PieceIcon kind={piece.kind} owner={piece.owner} />}
+                  {marks.fuel?.square === name && marks.fuel.cost > 0 && (
+                    <span className={`fuel-badge ${marks.fuel.short ? 'fuel-short' : ''}`} aria-hidden
+                      title={`Moving this piece costs ${marks.fuel.cost} coal`}>
+                      {marks.fuel.cost}
+                    </span>
+                  )}
                   {showInfluence && (white > 0 || black > 0) && (
                     <span className="influence" aria-hidden>
                       <span className="inf-white">{white}</span>

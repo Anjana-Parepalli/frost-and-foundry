@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 
 from core.board import Player, parse_square
-from core.config import DEFAULT_CONFIG, Technology, Weather, _frozen
+from core.config import DEFAULT_CONFIG, LEGACY_CONFIG, Technology, Weather, _frozen
 from core.rules import advance_turn, apply_action, is_round_boundary, legal_actions
 from core.state import Move, TerminalReason
 from engine.presets import BASELINE, IMPROVED, VARIANTS
@@ -153,11 +153,12 @@ def test_uses_a_mechanized_rook_diagonal_capture():
 
 
 def test_secures_coal_when_the_king_would_otherwise_freeze():
-    # White has no coal or gold; passive income is 2 and Blizzard heating costs 3, so
-    # the king freezes next turn with probability 0.65 unless White controls the g3
-    # coal deposit by then. Only Ne4 or Nf5 brings it under control.
+    # Legacy rules (immediate freezing, free moves). White has no coal or gold; passive
+    # income is 2 and Blizzard heating costs 3, so the king freezes next turn with
+    # probability 0.65 unless White controls the g3 coal deposit by then. Only Ne4 or
+    # Nf5 brings it under control.
     state = make_state({"a1": "K", "d6": "N", "h8": "k", "a7": "p"}, weather=Weather.BLIZZARD,
-                       inventories=((0, 0, 0), (50, 30, 30)))
+                       inventories=((0, 0, 0), (50, 30, 30)), config=LEGACY_CONFIG)
     action = best(state)
     assert action in (Move.from_uci("d6e4"), Move.from_uci("d6f5"))
     reply = advance_turn(apply_action(state, action))
@@ -203,12 +204,12 @@ def test_coal_variants_change_only_their_named_parameters(variant):
 
     from benchmarks.trajectory import COAL_VARIANTS
 
-    changed = {f.name for f in fields(DEFAULT_CONFIG)
-               if getattr(COAL_VARIANTS[variant], f.name) != getattr(DEFAULT_CONFIG, f.name)}
+    changed = {f.name for f in fields(LEGACY_CONFIG)
+               if getattr(COAL_VARIANTS[variant], f.name) != getattr(LEGACY_CONFIG, f.name)}
     expected = {
         "start-coal-15": {"initial_stock"}, "passive-coal-1": {"passive_income"},
         "blizzard-king-4": {"king_upkeep"}, "coal-yield-3": {"deposit_yield"},
         "lean-coal": {"passive_income", "deposit_yield"},
     }[variant]
     assert changed == expected
-    assert COAL_VARIANTS["baseline"] == DEFAULT_CONFIG
+    assert COAL_VARIANTS["baseline"] == LEGACY_CONFIG

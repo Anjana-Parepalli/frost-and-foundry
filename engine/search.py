@@ -26,6 +26,10 @@ Milestone 6 options (all off in ``engine.presets.BASELINE``): ``ordering =
 "tactical"``, bounded capture ``quiescence`` at the horizon, and
 ``stop_on_forced = False``, which keeps deepening after an apparently forced
 result because selective search does not prove it.
+
+Milestone 7 option: ``fuel_aware`` tactical ordering ranks quiet moves lower by
+their coal cost, more so when coal is short of the king's heating reserve.
+Captures, promotions, checks, rescues and every check evasion are still kept.
 """
 
 from __future__ import annotations
@@ -35,6 +39,7 @@ import time
 from dataclasses import dataclass, field, replace
 
 from core.board import PieceType, Resource, file_of, rank_of
+from core.economy import movement_cost
 from core.config import Weather
 from core.movement import may_reach, attack_map, piece_attacks
 from core.rules import (
@@ -83,6 +88,7 @@ class SearchConfig:
     quiescence: int = 0  # capture plies searched past the horizon (0 = off)
     quiescence_width: int = 4
     stop_on_forced: bool = True  # baseline: stop deepening once |value| >= win / 2
+    fuel_aware: bool = False  # tactical ordering: quiet moves ranked lower by coal cost
 
     def __post_init__(self) -> None:
         if self.weather_model not in WEATHER_MODELS:
@@ -229,6 +235,10 @@ def _order_tactical(state: GameState, actions: list[Action], config: SearchConfi
     }
     bonus: dict[int, float] = {}
     forcing: set[int] = set()
+    coal = state.inventories[player.value][Resource.COAL.value]
+    row = state.config.weather_transitions[state.weather]
+    # Coal worth keeping for two worst-case heatings over the next weather row.
+    reserve = 2 * max(king_upkeep(state, player, w) for w, p in row.items() if p > 0)
     for index, action in enumerate(base):
         if not isinstance(action, Move):
             continue
@@ -253,6 +263,10 @@ def _order_tactical(state: GameState, actions: list[Action], config: SearchConfi
         if action.from_sq in exposed and not unsafe:
             score += 3 * value
             forcing.add(index)
+        elif config.fuel_aware and victim is None and action.promotion is None:
+            fuel = movement_cost(state, action)[Resource.COAL.value]
+            if fuel:
+                score -= fuel * (0.5 if coal - fuel >= reserve else 3.0)
         if may_reach(action.to_sq, action.promotion or piece.kind, enemy_king) and enemy_king in piece_attacks(
             apply_trusted_action(state, action), action.to_sq
         ):

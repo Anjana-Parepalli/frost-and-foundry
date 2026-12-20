@@ -9,10 +9,16 @@ Usage:
   python -m benchmarks.trajectory greedy random --pairs 20 --variant baseline --round-limit 60
   python -m benchmarks.trajectory boreas greedy --pairs 4 --max-nodes 300 --round-limit 40
 
-Agents: random, greedy, boreas[-persist|-hybrid1|-hybrid2], boreas-base (frozen
-baseline engine). Coal variants (``--variant``) are named GameConfig changes; see
-``COAL_VARIANTS``. Each pair plays both colour assignments from one seed, with
-weather from Random(seed) and agent seeds 2*seed and 2*seed+1.
+Agents: random, greedy, greedy-winter (greedy with the winter evaluation),
+boreas[-persist|-hybrid1|-hybrid2], boreas-base (frozen baseline engine). Rule
+variants (``--variant``) are named GameConfig values: ``COAL_VARIANTS`` (milestone
+6, relative to the legacy rules) and ``ECONOMIES`` (milestone 7). Each pair plays
+both colour assignments from one seed, with weather from Random(seed) and agent
+seeds 2*seed and 2*seed+1.
+
+Milestone 7 accounting: every automatic phase reconciles heating paid or unpaid
+against cold exposure, held production and income; every move reconciles its coal
+against ``economy.movement_cost``.
 """
 
 from __future__ import annotations
@@ -27,9 +33,14 @@ from dataclasses import replace
 
 from benchmarks.records import run_metadata, write_result
 from core.board import Player, Resource
-from core.config import DEFAULT_CONFIG, GameConfig, Weather, _frozen
-from core.economy import controlled_squares, territorial_income
-from core.rules import advance_turn, apply_action, initial_state, is_in_check, legal_actions, weather_outcomes
+from core.config import (
+    DEFAULT_CONFIG, FREE_MOVEMENT, LEGACY_CONFIG, WINTER_MOVEMENT_COST, GameConfig, Weather, _frozen, _movement_table,
+)
+from core.economy import can_afford_move, controlled_squares, movement_cost, territorial_income
+from core.movement import pseudo_legal_moves
+from core.rules import (
+    advance_turn, apply_action, initial_state, is_in_check, legal_actions, unaffordable_moves, weather_outcomes,
+)
 from core.state import Move
 from core.technology import king_upkeep, production_upkeep
 from engine.evaluation import PIECE_VALUES
@@ -38,12 +49,13 @@ COAL = Resource.COAL.value
 
 
 def _variant(**changes) -> GameConfig:
-    return replace(DEFAULT_CONFIG, **changes)
+    return replace(LEGACY_CONFIG, **changes)
 
 
-# Minimal, single-parameter coal alternatives (plus the unchanged default).
+# Milestone 6 (E7): minimal, single-parameter coal alternatives to the rules of that
+# time, which are now LEGACY_CONFIG ("baseline" here).
 COAL_VARIANTS = {
-    "baseline": DEFAULT_CONFIG,
+    "baseline": LEGACY_CONFIG,
     "start-coal-15": _variant(initial_stock=(50, 30, 15)),
     "passive-coal-1": _variant(passive_income=(5, 2, 1)),
     "blizzard-king-4": _variant(
@@ -60,23 +72,41 @@ COAL_VARIANTS = {
 }
 
 
+# Milestone 7 (E11): the winter economy screen. "candidate" is the new default.
+ECONOMIES = {
+    "m7-legacy": LEGACY_CONFIG,
+    # Reduced coal income, higher king heating and cold exposure, but free movement.
+    "m7-cold": replace(DEFAULT_CONFIG, ruleset="m7-cold", movement_cost=_movement_table(FREE_MOVEMENT)),
+    "m7-candidate": DEFAULT_CONFIG,
+    # The candidate with every positive movement cost one lower (zero costs stay zero).
+    "m7-cheap-move": replace(DEFAULT_CONFIG, ruleset="m7-cheap-move", movement_cost=_movement_table(
+        {k: tuple(max(0, c - 1) for c in v) for k, v in WINTER_MOVEMENT_COST.items()})),
+    # Configuration 5 (justified in EXPERIMENTS.md before it ran): 35 starting coal.
+    "m7-start-35": replace(DEFAULT_CONFIG, ruleset="m7-start-35", initial_stock=(50, 30, 35)),
+}
+VARIANTS = {**COAL_VARIANTS, **ECONOMIES}
+
+
 def material(state, player) -> float:
     return sum(PIECE_VALUES[p.kind] for _, p in state.pieces(player))
 
 
-def next_heating_risk(state, player) -> tuple[float, int]:
-    """Probability that ``player``'s next king heating is unaffordable, and the worst-case
-    margin, assuming current territorial income and no further production spending.
-    Both colours' next phase follows exactly one weather transition from now."""
+def next_heating_risk(state, player) -> tuple[float, int, float]:
+    """For ``player``'s next king heating: probability it freezes the king, worst-case
+    coal margin, and probability it goes unpaid, assuming current territorial income
+    and no further spending. The acting player's next phase follows exactly one
+    weather transition from now. Under the legacy threshold of 1 an unpaid heating
+    always freezes, so the first and third values agree."""
     available = (
         state.inventories[player.value][COAL]
         + state.config.passive_income[COAL]
         + territorial_income(state, player)[COAL]
     )
     outcomes = state.config.weather_transitions[state.weather].items()
-    p_freeze = sum(p for w, p in outcomes if p > 0 and king_upkeep(state, player, w) > available)
+    p_unpaid = sum(p for w, p in outcomes if p > 0 and king_upkeep(state, player, w) > available)
     worst = max(king_upkeep(state, player, w) for w, p in outcomes if p > 0)
-    return p_freeze, available - worst
+    freezes = state.exposure[player.value] + 1 >= state.config.exposure_threshold
+    return (p_unpaid if freezes else 0.0), available - worst, p_unpaid
 
 
 def phase_record(trace: list) -> dict:
@@ -103,19 +133,28 @@ def phase_record(trace: list) -> dict:
     }
     ok = [a - b for a, b in zip(inv(states["income"]), inv(start))] == [p + t for p, t in zip(passive, territorial)]
     heating_state = states["heating"]
+    due = king_upkeep(start, player)
+    before_exposure = start.exposure[player.value]
+    after_exposure = heating_state.exposure[player.value]
+    paid = after_exposure == max(0, before_exposure - 1) and heating_state.result is None
+    record["heating_due"] = due
+    record["heating_coal"] = inv(states["income"])[COAL] - inv(heating_state)[COAL]
+    record["heating_paid"] = paid
+    record["exposure_before"], record["exposure_after"] = before_exposure, after_exposure
+    if paid:
+        ok = ok and record["heating_coal"] == due
+    else:  # unpaid: nothing spent, exposure up by one, and heating really was unaffordable
+        ok = (ok and record["heating_coal"] == 0 and after_exposure == before_exposure + 1
+              and inv(states["income"])[COAL] < due)
     record["frozen"] = heating_state.result is not None
     if record["frozen"]:
-        record["heating_coal"] = 0
-        record["heating_due"] = king_upkeep(start, player)
-        record["reconciled"] = ok
+        record["reconciled"] = ok and after_exposure >= start.config.exposure_threshold
         record["inventory_end"] = inv(heating_state)
         return record
-    record["heating_coal"] = inv(states["income"])[COAL] - inv(heating_state)[COAL]
-    ok = ok and record["heating_coal"] == king_upkeep(start, player)
     produced = states["production"]
     before = {f.square: f for f in heating_state.factories if f.owner is player}
     after = {f.square: f for f in produced.factories if f.owner is player}
-    advanced = paused = waiting = idle = 0
+    advanced = paused = held = waiting = idle = 0
     for sq, f in before.items():
         if f.order is None:
             idle += 1
@@ -123,10 +162,13 @@ def phase_record(trace: list) -> dict:
             waiting += 1
         elif after[sq].order.remaining < f.order.remaining:
             advanced += 1
+        elif not paid:
+            held += 1  # unpaid heating: coal kept for the king
         else:
             paused += 1
     record["production_coal"] = inv(heating_state)[COAL] - inv(produced)[COAL]
     ok = ok and record["production_coal"] == advanced * production_upkeep(start, player)
+    ok = ok and (paid or advanced == 0)
     deployed_state = states["deployment"]
     deployed = sum(
         1 for sq, f in after.items()
@@ -134,7 +176,7 @@ def phase_record(trace: list) -> dict:
         and next(g for g in deployed_state.factories if g.square == sq).order is None
     )
     record.update({
-        "factories": len(before), "advanced": advanced, "paused": paused, "idle": idle,
+        "factories": len(before), "advanced": advanced, "paused": paused, "held": held, "idle": idle,
         "waiting": waiting, "deployed": deployed, "blocked": sum(
             1 for g in deployed_state.factories if g.owner is player and g.order is not None and g.order.remaining == 0
         ),
@@ -152,12 +194,16 @@ def make_agent(kind: str, seed: int, max_nodes: int | None, budget: float | None
         return RandomAgent(seed)
     if kind == "greedy":
         return GreedyAgent(seed)
+    if kind == "greedy-winter":
+        from engine.evaluation import WINTER_WEIGHTS
+
+        return GreedyAgent(seed, weights=WINTER_WEIGHTS)
     return BoreasAgent(benchmark_search_config(kind, max_nodes=max_nodes, time_budget_s=budget))
 
 
 def play(args: tuple) -> dict:
     white, black, seed, variant, round_limit, max_nodes, budget, keep = args
-    config = replace(COAL_VARIANTS[variant], round_limit=round_limit)
+    config = replace(VARIANTS[variant], round_limit=round_limit)
     agents = {Player.WHITE: make_agent(white, 2 * seed, max_nodes, budget),
               Player.BLACK: make_agent(black, 2 * seed + 1, max_nodes, budget)}
     weather_rng = random.Random(seed)
@@ -174,11 +220,27 @@ def play(args: tuple) -> dict:
         after = apply_action(state, action)
         delta = [a - b for a, b in zip(after.inventories[player.value], state.inventories[player.value])]
         capture = isinstance(action, Move) and state.board[action.to_sq] is not None
-        p_freeze, margin = next_heating_risk(state, player)
+        p_freeze, margin, p_unpaid = next_heating_risk(state, player)
         info = agents[player].last_info
+        in_check = is_in_check(state, player)
+        # Geometric (pseudo-legal) moves by piece, and how many lack fuel; king safety
+        # is not checked here, so this measures fuel pressure rather than legality.
+        reach: dict[str, list[int]] = {}
+        for move in pseudo_legal_moves(state, player):
+            counts = reach.setdefault(state.board[move.from_sq].kind.name, [0, 0])
+            counts[0] += 1
+            counts[1] += not can_afford_move(state, move)
+        fuel = movement_cost(state, action)[COAL] if isinstance(action, Move) else 0
+        fuel_ok = not isinstance(action, Move) or delta[COAL] == -fuel
+        evasions = None
+        if in_check:  # affordable (legal) and unaffordable king-safe evasions
+            evasions = [sum(isinstance(a, Move) for a in legal_actions(state)), len(unaffordable_moves(state))]
         decisions.append({
             "round": state.completed_rounds + 1, "player": player.name, "weather": state.weather.name,
-            "action": type(action).__name__, "branching": legal, "in_check": is_in_check(state, player),
+            "action": type(action).__name__, "branching": legal, "in_check": in_check,
+            "piece": state.board[action.from_sq].kind.name if isinstance(action, Move) else None,
+            "fuel": fuel, "fuel_reconciled": fuel_ok, "reach": reach, "evasions": evasions,
+            "exposure": state.exposure[player.value], "p_unpaid_next": p_unpaid,
             "inventory": list(state.inventories[player.value]), "action_delta": delta,
             "capture_reward": delta if capture else [0, 0, 0],
             "p_freeze_next": p_freeze, "heating_margin": margin,
@@ -195,10 +257,14 @@ def play(args: tuple) -> dict:
         phases.append(phase_record(trace))
     result = state.result
     game = {
-        "seed": seed, "white": white, "black": black, "variant": variant,
+        "seed": seed, "white": white, "black": black, "variant": variant, "ruleset": config.ruleset,
         "winner": result.winner.name if result.winner else None, "reason": result.reason.name,
         "rounds": state.completed_rounds, "plies": len(decisions),
-        "reconciliation_failures": sum(not p["reconciled"] for p in phases),
+        "reconciliation_failures": sum(not p["reconciled"] for p in phases)
+        + sum(not d["fuel_reconciled"] for d in decisions),
+        # Checkmate or stalemate while some king-safe move lacked only fuel.
+        "fuel_bound_terminal": result.reason.name in ("CHECKMATE", "STALEMATE") and bool(unaffordable_moves(
+            replace(state, result=None))),
         "players": {p.name: summarize_player(p.name, decisions, phases) for p in Player},
     }
     if keep:
@@ -230,6 +296,21 @@ def summarize_player(colour: str, decisions: list[dict], phases: list[dict]) -> 
             if not flag:
                 break
             warned += 1
+    cold = [p["exposure_after"] > 0 for p in auto]  # turn starts that ended cold or worse
+    cold_runs = _episodes(cold)
+    recovered = sum(1 for i, p in enumerate(auto)
+                    if p["exposure_after"] == 0 and p["exposure_before"] > 0)
+    fuel_by_piece = Counter()
+    for d in mine:
+        if d["fuel"]:
+            fuel_by_piece[d["piece"]] += d["fuel"]
+    reach: dict[str, dict[str, list[int]]] = {}
+    for d in mine:
+        for kind, (total, lacking) in d["reach"].items():
+            cell = reach.setdefault(d["weather"], {}).setdefault(kind, [0, 0])
+            cell[0] += total
+            cell[1] += lacking
+    checks = [d for d in mine if d["in_check"]]
     factory_turns = sum(p.get("factories", 0) for p in auto)
     return {
         "coal_min": min(coal), "coal_final": coal[-1],
@@ -240,6 +321,20 @@ def summarize_player(colour: str, decisions: list[dict], phases: list[dict]) -> 
         "iron_min": min((d["inventory"][1] for d in mine), default=0),
         "risk_decisions": sum(risk), "risk_episodes": len(_episodes(risk)),
         "risk_longest": max(_episodes(risk), default=0), "frozen": frozen, "warned_before_freeze": warned,
+        "unpaid_heatings": sum(not p["heating_paid"] for p in auto),
+        "exposure_max": max((p["exposure_after"] for p in auto), default=0),
+        "cold_turns": sum(cold), "cold_episodes": len(cold_runs), "cold_recoveries": recovered,
+        # Visible warning before a freeze: turn starts already cold (exposure >= 1) just before it.
+        "cold_turns_before_freeze": (cold_runs[-1] - 1) if frozen and cold_runs else 0,
+        "held_production": sum(p.get("held", 0) for p in auto),
+        "movement_coal": sum(d["fuel"] for d in mine), "movement_coal_by_piece": dict(fuel_by_piece),
+        "moves_paid": sum(1 for d in mine if d["fuel"]),
+        "fuel_constrained_decisions": sum(1 for d in mine if any(c[1] for c in d["reach"].values())),
+        "reach": reach,
+        "check_decisions": len(checks),
+        "checks_with_unaffordable_evasion": sum(1 for d in checks if d["evasions"] and d["evasions"][1]),
+        "affordable_evasions_mean": _mean([d["evasions"][0] for d in checks if d["evasions"]]),
+        "unpaid_risk_decisions": sum(1 for d in mine if d["p_unpaid_next"] > 0),
         "heating_coal": sum(p.get("heating_coal", 0) for p in auto),
         "production_coal": sum(p.get("production_coal", 0) for p in auto),
         "passive_coal": sum(p["income_passive"][COAL] for p in auto),
@@ -291,7 +386,7 @@ def main() -> None:
     parser.add_argument("second")
     parser.add_argument("--pairs", type=int, default=10)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--variant", choices=sorted(COAL_VARIANTS), default="baseline")
+    parser.add_argument("--variant", choices=sorted(VARIANTS), default="baseline")
     parser.add_argument("--round-limit", type=int, default=60)
     parser.add_argument("--max-nodes", type=int, default=None)
     parser.add_argument("--budget", type=float, default=None, help="seconds per Boreas decision")
@@ -306,7 +401,7 @@ def main() -> None:
     payload = {
         "experiment": "trajectory", "metadata": run_metadata(), "agents": [args.first, args.second],
         "engine_configs": _engine_configs((args.first, args.second), args.max_nodes, args.budget),
-        "variant": args.variant, "game_config": COAL_VARIANTS[args.variant], "pairs": args.pairs,
+        "variant": args.variant, "game_config": VARIANTS[args.variant], "pairs": args.pairs,
         "seeds": list(range(args.seed, args.seed + args.pairs)), "round_limit": args.round_limit,
         "max_nodes": args.max_nodes, "budget_s": args.budget, "workers": args.workers,
         "elapsed_s": elapsed, "games": games,

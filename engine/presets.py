@@ -12,11 +12,15 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from engine.evaluation import IMPROVED_WEIGHTS
+from engine.evaluation import IMPROVED_WEIGHTS, WINTER_WEIGHTS
 from engine.search import SearchConfig
 
 BASELINE = SearchConfig()
-IMPROVED = replace(BASELINE, weights=IMPROVED_WEIGHTS, ordering="tactical", stop_on_forced=False)
+# The improved engine as of milestone 6, kept for comparison.
+IMPROVED_M6 = replace(BASELINE, weights=IMPROVED_WEIGHTS, ordering="tactical", stop_on_forced=False)
+# Milestone 7: the same search with the winter economy evaluation and fuel-aware
+# ordering. Under LEGACY_CONFIG its new terms are zero.
+IMPROVED = replace(IMPROVED_M6, weights=WINTER_WEIGHTS, fuel_aware=True)
 
 # Benchmark agent names -> search configuration (budgets are set per run).
 VARIANTS = {
@@ -26,7 +30,9 @@ VARIANTS = {
     "boreas-persist": replace(IMPROVED, weather_model="persist"),
     "boreas-hybrid1": replace(IMPROVED, weather_model="hybrid", weather_horizon=1),
     "boreas-hybrid2": replace(IMPROVED, weather_model="hybrid", weather_horizon=2),
-    "boreas-q": replace(IMPROVED, quiescence=2),  # called "boreas" in the tuning-check file
+    "boreas-q": replace(IMPROVED_M6, quiescence=2),  # milestone 6 tuning check (called "boreas" there)
+    "boreas-m6": IMPROVED_M6,
+    "boreas-m6-persist": replace(IMPROVED_M6, weather_model="persist"),
 }
 
 # Engine behind the player-facing difficulties: the improved search assuming the

@@ -59,6 +59,27 @@ ENGINE_RUNS: tuple[tuple[str, str, str], ...] = (
     ("trajectory-baseline-boreas-persist@1-vs-boreas-persist@0.5-e10-ladder-20261219T154155Z.json", "E10",
      "Adjacent difficulties"),
 )
+# Milestone 7 (E11): the winter economy screen and its held-out Boreas confirmation.
+WINTER_SCREEN = tuple(
+    f"trajectory-m7-{v}-{a}-m7-screen-{t}.json"
+    for v, a, t in (
+        ("legacy", "greedy-winter-vs-greedy-winter", "20261219T164053Z"),
+        ("legacy", "random-vs-random", "20261219T164106Z"),
+        ("cold", "greedy-winter-vs-greedy-winter", "20261219T164316Z"),
+        ("cold", "random-vs-random", "20261219T164326Z"),
+        ("candidate", "greedy-winter-vs-greedy-winter", "20261219T164545Z"),
+        ("candidate", "random-vs-random", "20261219T164555Z"),
+        ("cheap-move", "greedy-winter-vs-greedy-winter", "20261219T164828Z"),
+        ("cheap-move", "random-vs-random", "20261219T164841Z"),
+        ("start-35", "greedy-winter-vs-greedy-winter", "20261219T165237Z"),
+        ("start-35", "random-vs-random", "20261219T165246Z"),
+    )
+)
+WINTER_HELDOUT = tuple(
+    f"trajectory-m7-{v}-boreas-persist-vs-greedy-winter-m7-heldout-{t}.json"
+    for v, t in (("legacy", "20261219T165942Z"), ("candidate", "20261219T165441Z"),
+                 ("cheap-move", "20261219T165758Z"), ("start-35", "20261219T165622Z"))
+)
 DIFFICULTY_DEPTH = "difficulty_depth-20261219T153921Z.json"
 WEATHER_POSITIONS = "weather_models-20261219T154011Z.json"
 
@@ -67,7 +88,8 @@ EXTRA_EVIDENCE = ("match-smoke-unsaved-json-20261219.log",)
 
 EVIDENCE = frozenset(
     (FACTORY_CAP, *TRANSITIONS, SEARCH_BUDGET, *(f for f, _, _ in MATCHES), *EXTRA_EVIDENCE,
-     *COAL_SCREEN, *COAL_HELDOUT, *(f for f, _, _ in ENGINE_RUNS), DIFFICULTY_DEPTH, WEATHER_POSITIONS)
+     *COAL_SCREEN, *COAL_HELDOUT, *(f for f, _, _ in ENGINE_RUNS), DIFFICULTY_DEPTH, WEATHER_POSITIONS,
+     *WINTER_SCREEN, *WINTER_HELDOUT)
 )
 
 
@@ -177,6 +199,27 @@ def _coal() -> dict:
     return {"rows": rows}
 
 
+def _winter() -> dict:
+    """E11: each economy's endings, cold exposure and coal flows, computed from the raw files."""
+    from benchmarks.economy_screen import summarize, targets
+
+    rows = [dict(summarize(RESULTS / name), stage=stage)
+            for name, stage in [(f, "screen") for f in WINTER_SCREEN] + [(f, "held-out") for f in WINTER_HELDOUT]]
+    legacy = {(tuple(r["agents"]), r["stage"]): r for r in rows if r["variant"] == "m7-legacy"}
+    keep = ("variant", "ruleset", "agents", "stage", "games", "distinct_games", "seeds", "round_limit", "endings",
+            "checkmate_share", "round_limit_share", "frozen_share", "exposed_player_share", "critical_player_share",
+            "cold_episodes", "cold_recoveries", "cold_episodes_frozen", "movement_coal", "heating_coal",
+            "production_coal", "fuel_constrained_decision_share", "reconciliation_failures", "player_games")
+    out = []
+    for r in rows:
+        row = {k: r[k] for k in keep}
+        row["seeds"] = [r["seeds"][0], r["seeds"][-1]]
+        row["targets"] = targets(r, legacy.get((tuple(r["agents"]), r["stage"])))
+        row["source"] = _meta(r["file"], _load(r["file"]))
+        out.append(row)
+    return {"rows": out}
+
+
 def _engine() -> dict:
     runs = []
     for name, experiment, question in ENGINE_RUNS:
@@ -202,6 +245,7 @@ def _engine() -> dict:
 def lab_data() -> dict:
     return {
         "coal": _coal(),
+        "winter": _winter(),
         "engine": _engine(),
         "factory_cap": _factory_cap(),
         "transitions": _transitions(),

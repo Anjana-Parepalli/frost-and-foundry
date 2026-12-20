@@ -55,3 +55,14 @@ def test_milestone_6_sections_are_computed_from_the_result_files():
     assert first["wins"] + first["losses"] + first["draws"] == first["games"]
     depth = lab["engine"]["difficulty_depth"]
     assert [r["preset"] for r in depth["rows"]] == ["recruit", "commander", "general", "marshal"]
+
+
+def test_winter_economy_section_reads_the_e11_files():
+    lab = client.get("/api/lab").json()
+    rows = lab["winter"]["rows"]
+    assert len(rows) == 14 and {r["stage"] for r in rows} == {"screen", "held-out"}
+    assert all(r["source"]["file"] in EVIDENCE and r["reconciliation_failures"] == 0 for r in rows)
+    candidate = next(r for r in rows if r["variant"] == "m7-candidate" and r["stage"] == "screen"
+                     and r["agents"][0] == "greedy-winter")
+    assert candidate["distinct_games"] == 20
+    assert candidate["targets"]["frozen_at_most_20pct_games"] is False

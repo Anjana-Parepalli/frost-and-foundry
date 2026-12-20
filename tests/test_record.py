@@ -30,14 +30,20 @@ ORDER = {"type": "manufacture", "factory": "e3", "piece": "pawn"}
 def test_record_metadata_while_in_progress():
     g = play(new_game(), E4, BUILD)
     record = client.get(f"/api/games/{g['id']}/record").json()
-    assert (record["format"], record["version"], record["notation"]) == ("frost-and-foundry/game-record", 2, "FFN-2")
+    assert (record["format"], record["version"], record["notation"]) == ("frost-and-foundry/game-record", 3, "FFN-3")
     assert record["game_id"] == g["id"] and record["created"]
     assert record["mode"] == "versus" and record["players"]["white"] == {"type": "human"}
     black = record["players"]["black"]
     assert black["type"] == "engine" and black["preset"] == "recruit" and black["engine"] == "boreas"
-    assert black["version"] == "boreas-m6" and black["time_budget_s"] == 0.5 and black["label"].startswith("Recruit")
+    assert black["version"] == "boreas-m7" and black["time_budget_s"] == 0.5 and black["label"].startswith("Recruit")
     assert black["weather_model"] == "persist"
     assert record["rules"]["fingerprint"].startswith("sha256:") and record["rules"]["config"]["round_limit"] == 100
+    # The actual configuration, including the winter economy, is recorded.
+    rules = record["rules"]["config"]
+    assert rules["ruleset"] == "winter-economy-1" and rules["exposure_threshold"] == 3
+    assert rules["initial_stock"] == {"gold": 50, "iron": 30, "coal": 25}
+    assert rules["movement_cost"]["queen"] == {"clear": 2, "snowfall": 3, "blizzard": 4}
+    assert record["start"]["exposure"] == {"white": 0, "black": 0}
     assert record["start"]["position"] == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
     assert record["start"]["deposits"] and record["start"]["weather"] == "clear"
     assert [p["notation"] for p in record["plies"]][0::2] == ["e4", "F@e3>d4"]
@@ -46,9 +52,9 @@ def test_record_metadata_while_in_progress():
     assert record["seed"] is None and record["result"] is None and g["seed"] is None
 
     text = client.get(f"/api/games/{g['id']}/record.txt").text
-    assert '[Notation "FFN-2"]' in text and '[Seed "hidden until the game ends"]' in text
+    assert '[Notation "FFN-3"]' in text and '[Seed "hidden until the game ends"]' in text
     assert '[White "Human"]' in text and '[Black "Boreas Recruit"]' in text
-    assert '[Engine "black: recruit (Recruit, about 0.5 s per move; engine boreas-m6, persist weather)"]' in text
+    assert '[Engine "black: recruit (Recruit, about 0.5 s per move; engine boreas-m7, persist weather)"]' in text
     assert "\n1. e4 " in text and "\n2. F@e3>d4 " in text and text.endswith("\n*\n")
 
 

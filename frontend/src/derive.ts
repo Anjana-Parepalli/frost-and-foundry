@@ -2,7 +2,7 @@
 // the server's per-player, technology-adjusted costs and never decide legality.
 
 import type { Cue } from './sound'
-import type { Colour, HistoryEntry, Snapshot, WeatherName } from './types'
+import type { Colour, HistoryEntry, Snapshot } from './types'
 
 export const other = (c: Colour): Colour => (c === 'white' ? 'black' : 'white')
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -24,18 +24,18 @@ export function seatName(s: Snapshot, colour: Colour): string {
   return s.mode === 'versus' ? 'You' : cap(colour)
 }
 
-/** Whether this side's coal covers its next turn start, in the worst forecast weather. */
+/** This side's next heating, read from the server's outlook (coal now plus income, before further spending). */
 export function coalOutlook(s: Snapshot, colour: Colour) {
   const p = s.players[colour]
-  const next = [...new Set<WeatherName>([s.weather, ...s.forecast.map((f) => f.weather)])]
-  const worstHeating = Math.max(...next.map((w) => p.heating[w]))
+  const o = p.heating_outlook
+  const worstHeating = Math.max(...o.costs.map((c) => c.heating))
+  const unpaid = o.p_unpaid > 0 // the next heating may go unpaid
+  const freeze = unpaid && o.freezes_if_unpaid // and that would freeze the king
   const producing = s.factories.filter((f) => f.owner === colour && f.order && f.order.remaining > 0).length
-  const worstProduction = producing * Math.max(...next.map((w) => p.production_upkeep[w]))
-  const available = p.inventory.coal + p.income_per_turn.coal
-  const freeze = available < worstHeating
-  const pause = !freeze && producing > 0 && available < worstHeating + worstProduction
-  const low = !freeze && !pause && p.inventory.coal < 3 * Math.max(...Object.values(p.heating))
-  return { worstHeating, freeze, pause, low }
+  const worstProduction = producing * Math.max(...o.costs.map((c) => p.production_upkeep[c.weather]))
+  const pause = !unpaid && producing > 0 && o.available < worstHeating + worstProduction
+  const low = !unpaid && !pause && p.inventory.coal < 3 * Math.max(...Object.values(p.heating))
+  return { worstHeating, unpaid, freeze, pUnpaid: o.p_unpaid, pause, low }
 }
 
 /** Sound cues for plies the client has not seen yet, in order. */

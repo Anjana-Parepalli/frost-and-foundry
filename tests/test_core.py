@@ -12,7 +12,7 @@ from core.board import (
     square_name,
     standard_map,
 )
-from core.config import GameConfig, Weather
+from core.config import LEGACY_CONFIG, GameConfig, Weather
 from core.movement import attack_map, piece_attacks, pseudo_legal_moves
 from core.rules import (
     IllegalActionError,
@@ -48,10 +48,13 @@ def test_initial_position_and_map():
     assert state.piece_at(sq("e2")).can_double_step
     assert state.active is Player.WHITE and state.weather is Weather.CLEAR
     assert state.result is None and state.completed_rounds == 0
-    # White's first automatic phase has run: passive income plus c3 (iron) and g3
-    # (coal), minus 1 coal king heating in Clear.
-    assert state.inventories[Player.WHITE.value] == (55, 35, 35)
-    assert state.inventories[Player.BLACK.value] == (50, 30, 30)
+    # White's first automatic phase has run: passive income (5/2/1) plus c3 (iron) and
+    # g3 (coal), minus 2 coal king heating in Clear.
+    assert state.inventories[Player.WHITE.value] == (55, 35, 28)
+    assert state.inventories[Player.BLACK.value] == (50, 30, 25)
+    assert state.exposure == (0, 0)
+    legacy = initial_state(LEGACY_CONFIG)  # the rules before milestone 7
+    assert legacy.inventories == ((55, 35, 35), (50, 30, 30))
     deposits = {square_name(s): t.deposit for s, t in enumerate(standard_map().tiles) if t.deposit}
     assert deposits == {
         "b6": Resource.COAL, "g3": Resource.COAL,

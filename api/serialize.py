@@ -8,13 +8,17 @@ distribution for the next round boundary.
 from __future__ import annotations
 
 from core.board import Player, Resource, square_name
-from core.economy import turn_income
+from core.economy import movement_cost, turn_income
 from core.movement import attack_map
 from core.config import Weather
 from core.movement import slide_range
-from core.rules import is_in_check, legal_actions
+from core.rules import is_in_check, legal_actions, unaffordable_moves
+from core.state import Move
 from core.technology import TECH_INFO, king_upkeep, production_upkeep
 from api.controller import AI_PRESETS, PIECE_NAMES, Game, action_to_dict
+from api.notation import cold_name
+
+COAL = Resource.COAL.value
 from engine.evaluation import PIECE_VALUES
 
 
@@ -25,7 +29,9 @@ def _resources(values) -> dict:
 def config_dict(state) -> dict:
     c = state.config
     return {
+        "ruleset": c.ruleset,
         "round_limit": c.round_limit,
+        "initial_stock": _resources(c.initial_stock),
         "passive_income": _resources(c.passive_income),
         "deposit_yield": {r.name.lower(): v for r, v in c.deposit_yield.items()},
         "capture_reward_gold": {PIECE_NAMES[k]: v[Resource.GOLD.value] for k, v in c.capture_reward.items()},
@@ -35,6 +41,8 @@ def config_dict(state) -> dict:
             PIECE_NAMES[k]: {"cost": _resources(s.cost), "ticks": s.ticks} for k, s in c.production.items()
         },
         "king_upkeep": {w.value: v for w, v in c.king_upkeep.items()},
+        "exposure_threshold": c.exposure_threshold,
+        "movement_cost": {PIECE_NAMES[k]: {w.value: v for w, v in row.items()} for k, row in c.movement_cost.items()},
         "factory_upkeep": {w.value: v for w, v in c.factory_upkeep.items()},
         "max_slide_range": {w.value: v for w, v in c.max_slide_range.items()},
         "research": [
@@ -50,6 +58,37 @@ def config_dict(state) -> dict:
         "weather_transitions": {
             w.value: {n.value: p for n, p in row.items()} for w, row in c.weather_transitions.items()
         },
+    }
+
+
+def _action_dict(state, action) -> dict:
+    """A legal action for the client; moves carry their authoritative coal cost."""
+    data = action_to_dict(action)
+    if isinstance(action, Move):
+        data["coal"] = movement_cost(state, action)[COAL]
+    return data
+
+
+def heating_outlook(state, player: Player) -> dict:
+    """The player's next king heating, before any further spending this turn.
+
+    The next turn start follows a weather change at the round boundary, except for
+    Black while White is to act (Black's turn start comes in the same round).
+    """
+    available = state.inventories[player.value][COAL] + turn_income(state, player)[COAL]
+    if state.active is Player.WHITE and player is Player.BLACK:
+        outcomes = [(state.weather, 1.0)]
+    else:
+        outcomes = [(w, p) for w, p in state.config.weather_transitions[state.weather].items() if p > 0]
+    level = state.exposure[player.value]
+    threshold = state.config.exposure_threshold
+    costs = [{"weather": w.value, "probability": p, "heating": king_upkeep(state, player, w)} for w, p in outcomes]
+    return {
+        "available": available,
+        "costs": costs,
+        "p_unpaid": sum(c["probability"] for c in costs if c["heating"] > available),
+        "freezes_if_unpaid": level + 1 >= threshold,
+        "unheated_turns_to_freeze": threshold - level,
     }
 
 
@@ -84,6 +123,13 @@ def snapshot(game: Game) -> dict:
             "heating": {w.value: king_upkeep(state, p, w) for w in Weather},
             "production_upkeep": {w.value: production_upkeep(state, p, w) for w in Weather},
             "slide_range": slide_range(state, p),
+            "exposure": {
+                "level": state.exposure[p.value],
+                "threshold": state.config.exposure_threshold,
+                "name": cold_name(state.exposure[p.value], state.config.exposure_threshold),
+            },
+            "heating_now": king_upkeep(state, p),
+            "heating_outlook": heating_outlook(state, p),
         }
     # Forecast for the next round boundary (applied after Black's action).
     forecast = [
@@ -109,6 +155,8 @@ def snapshot(game: Game) -> dict:
         "completed_rounds": state.completed_rounds,
         "weather": state.weather.value,
         "max_slide_range": state.config.max_slide_range[state.weather],
+        # Coal per move by piece in the current weather (the authoritative table).
+        "movement_cost": {PIECE_NAMES[k]: row[state.weather] for k, row in state.config.movement_cost.items()},
         "forecast": forecast,
         "forecast_after_this_turn": state.active is Player.BLACK,
         "pieces": [
@@ -132,7 +180,9 @@ def snapshot(game: Game) -> dict:
         "influence": {"white": list(white), "black": list(black)},
         "players": players,
         "result": result,
-        "legal_actions": [action_to_dict(a) for a in legal_actions(state)] if human_to_move else [],
+        "legal_actions": [_action_dict(state, a) for a in legal_actions(state)] if human_to_move else [],
+        # Moves that only lack coal: shown as unavailable, never playable.
+        "unaffordable_moves": [_action_dict(state, m) for m in unaffordable_moves(state)] if human_to_move else [],
         "awaiting": None if result else ("human" if human_to_move else "ai"),
         "last_ai": game.last_ai,
         "history": game.history,  # bounded by the round limit

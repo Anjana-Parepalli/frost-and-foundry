@@ -42,7 +42,8 @@ def test_create_game_snapshot_contents_and_no_rng_leak():
     assert g["human"] == "white" and g["active"] == "white" and g["awaiting"] == "human"
     # 20 moves, 58 factory builds and one research action per technology.
     assert len(g["legal_actions"]) == 78 + len(g["config"]["research"]) and g["revision"] == 0
-    assert g["players"]["white"]["inventory"] == {"gold": 55, "iron": 35, "coal": 35}
+    # Starting stock 50/30/25, passive income 5/2/1, c3 iron and g3 coal, then 2 coal heating.
+    assert g["players"]["white"]["inventory"] == {"gold": 55, "iron": 35, "coal": 28}
     assert g["config"]["max_factories_per_player"] == 2 and len(g["deposits"]) == 6
     assert {f["weather"] for f in g["forecast"]} == {"clear", "snowfall"}
     assert len(g["influence"]["white"]) == 64

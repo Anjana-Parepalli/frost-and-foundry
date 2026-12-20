@@ -3,7 +3,7 @@ import { api } from './api'
 import { PieceIcon } from './pieces'
 import { Tip } from './Tip'
 import { actingColour, coalOutlook, engineName, other, seatName } from './derive'
-import type { Colour, Difficulty, Factory, GameAction, GameMode, HistoryEntry, ManufactureAction, MoveAction, NewGameOptions, PieceKind, ResearchAction, Resource, Resources, Snapshot, WeatherName } from './types'
+import type { Colour, Difficulty, Factory, GameAction, GameMode, HistoryEntry, ManufactureAction, MoveAction, NewGameOptions, PieceKind, PlayerInfo, ResearchAction, Resource, Resources, Snapshot, WeatherName } from './types'
 
 const RESOURCES: Resource[] = ['gold', 'iron', 'coal']
 const WEATHER_LABEL: Record<WeatherName, string> = { clear: 'Clear', snowfall: 'Snowfall', blizzard: 'Blizzard' }
@@ -53,6 +53,17 @@ export function WeatherBand({ s, change }: { s: Snapshot; change: WeatherChange 
             {was(c.factory_upkeep[s.weather], c.factory_upkeep[from])}
             {yours(me.production_upkeep[s.weather], c.factory_upkeep[s.weather])}
           </li>
+          <li className="weather-moves">
+            <Tip text="Coal for one move by each piece in this weather, whatever the distance. Kings move free.">Moves</Tip>
+            {(['queen', 'rook', 'bishop', 'knight', 'pawn'] as PieceKind[]).map((k) => (
+              <span key={k} className="move-cost">
+                <PieceIcon kind={k} owner={actingColour(s)} className="mini-piece" />
+                <b>{s.movement_cost[k]}</b>
+                {was(s.movement_cost[k], c.movement_cost[k][from])}
+              </span>
+            ))}
+            <span className="unit">coal</span>
+          </li>
         </ul>
       </div>
       <div className="forecast">
@@ -88,7 +99,7 @@ export function WeatherBand({ s, change }: { s: Snapshot; change: WeatherChange 
 const RESOURCE_TIP: Record<Resource, string> = {
   gold: 'Gold pays for factories and research. It comes in every turn, from gold deposits you control and from captures.',
   iron: 'Iron pays for manufacturing new pieces. It comes in every turn and from iron deposits you control.',
-  coal: 'Coal heats your king at each of your turn starts and runs production. A king that cannot be heated freezes and loses.',
+  coal: 'Coal moves your pieces, heats your king at each of your turn starts and runs production. Each unpaid heating makes the king one step colder, each paid one warms it a step; at the last step it freezes and loses.',
 }
 
 function Delta({ delta }: { delta: Resources }) {
@@ -126,7 +137,12 @@ export function Ledger({ s, colour }: { s: Snapshot; colour: Colour }) {
   const other: Colour = colour === 'white' ? 'black' : 'white'
   const c = s.config
   const factories = s.factories.filter((f) => f.owner === colour)
-  const { worstHeating, freeze: freezeRisk, pause: pauseRisk, low } = coalOutlook(s, colour)
+  const outlook = coalOutlook(s, colour)
+  const live = !s.result // no forecasts once the game is over
+  const { worstHeating, pUnpaid } = outlook
+  const [unpaid, freezeRisk, pauseRisk, low] = [outlook.unpaid, outlook.freeze, outlook.pause, outlook.low].map((x) => live && x)
+  const cold = p.exposure
+  const chance = `${Math.round(pUnpaid * 100)}%`
   const advantage = p.material - s.players[other].material
   const { action, start } = lastChanges(s, colour)
   return (
@@ -211,14 +227,29 @@ export function Ledger({ s, colour }: { s: Snapshot; colour: Colour }) {
             ))}
         </div>
       )}
+      <ExposureMeter exposure={cold} />
       <p className="ledger-meta">
-        <Tip text="Coal burned at this side's turn start to keep the king warm. Worse weather costs more.">
-          Heating {p.heating[s.weather]} coal now, up to {worstHeating} next round
+        <Tip text="Coal burned at this side's turn start to keep the king warm. Worse weather costs more. If it cannot be paid in full, nothing is paid and the king gets colder.">
+          Heating {p.heating_now} coal now, up to {worstHeating} next round
         </Tip>
       </p>
       {freezeRisk && (
         <p className="warning warning-danger" role="alert">
-          Coal is short: if the weather worsens, this king cannot be heated next turn and freezes.
+          {cold.level > 0 ? 'Critical: ' : ''}if the next heating goes unpaid ({chance} chance at the current coal), this
+          king freezes and {seatName(s, colour) === 'You' ? 'you lose' : `${seatName(s, colour)} loses`}. Keep{' '}
+          {worstHeating} coal for the next turn start.
+        </p>
+      )}
+      {unpaid && !freezeRisk && (
+        <p className="warning warning-cold" role="status">
+          Next heating may go unpaid ({chance} chance at the current coal): the king would turn{' '}
+          {cold.level + 1 === cold.threshold - 1 ? 'critical' : 'cold'}. {cold.threshold - cold.level} unheated turns in a
+          row would freeze it.
+        </p>
+      )}
+      {live && !unpaid && cold.level > 0 && (
+        <p className="warning warning-recover" role="status">
+          Recovering: each fully paid heating warms the king one step.
         </p>
       )}
       {pauseRisk && <p className="warning">Coal may not cover production next turn: factories would pause.</p>}
@@ -227,12 +258,42 @@ export function Ledger({ s, colour }: { s: Snapshot; colour: Colour }) {
   )
 }
 
+const COLD_LABEL = ['Warm', 'Cold', 'Critical']
+
+/** Warm, Cold, Critical: one segment per level below the freezing threshold. */
+function ExposureMeter({ exposure }: { exposure: PlayerInfo['exposure'] }) {
+  const levels = Array.from({ length: exposure.threshold }, (_, i) => i)
+  const label = exposure.name === 'frozen' ? 'Frozen' : exposure.name[0].toUpperCase() + exposure.name.slice(1)
+  return (
+    <div className={`exposure exposure-${exposure.name}`}>
+      <Tip text="Cold exposure. Each turn start whose heating cannot be paid in full makes the king one step colder; each fully paid heating warms it one step. At the last step it freezes and its side loses.">
+        King
+      </Tip>
+      <span className="exposure-steps" role="meter" aria-valuemin={0} aria-valuemax={exposure.threshold}
+        aria-valuenow={exposure.level} aria-label={`Cold exposure ${exposure.level} of ${exposure.threshold}: ${label}`}>
+        {levels.map((i) => (
+          <i key={i} className={i <= exposure.level ? 'on' : ''} title={i < COLD_LABEL.length ? COLD_LABEL[i] : `Level ${i}`} />
+        ))}
+      </span>
+      <b>{label}</b>
+      {exposure.level > 0 && exposure.name !== 'frozen' && (
+        <span className="exposure-left">
+          {exposure.threshold - exposure.level} unheated {exposure.threshold - exposure.level === 1 ? 'turn' : 'turns'} from
+          freezing
+        </span>
+      )}
+    </div>
+  )
+}
+
 const GUIDE_STEPS = [
   ['One action per turn', 'Move a piece, build a factory or order a piece at one of your factories. Each uses your whole turn.'],
   ['Captures and territory pay', 'Captures pay gold. Each deposit pays its resource every turn to the side with more pieces bearing on it.'],
   ['Factories make pieces', 'A factory turns iron into a new piece over a few turns, burning coal as it works. The piece appears on its deployment square.'],
+  ['Moves burn coal', 'Moving a piece costs coal by piece and weather, whatever the distance: queens cost most, kings move free, and pawns are free only in clear weather. A piece without coal to move still attacks, defends and gives check.'],
   ['Weather bites', 'Snowfall and blizzards shorten rook, bishop and queen moves and raise coal costs. The forecast shows the odds for the next round.'],
-  ['Two ways to lose', 'Checkmate, or a king you cannot heat: with too little coal at your turn start, your king freezes.'],
+  ['Keep the king warm', 'Each of your turn starts burns coal to heat your king. If you cannot pay in full, it gets one step colder: Cold, then Critical, then frozen, and you lose. Each fully paid heating warms it one step.'],
+  ['Two ways to lose', 'Checkmate, or a frozen king.'],
 ]
 
 export function QuickStart({ onClose }: { onClose: () => void }) {
@@ -252,6 +313,44 @@ export function QuickStart({ onClose }: { onClose: () => void }) {
         ))}
       </ol>
     </section>
+  )
+}
+
+/** Coal costs for moves, from the server's figures for the current weather. */
+function MoveHint({ s, selected }: { s: Snapshot; selected: string | null }) {
+  const acting = actingColour(s)
+  const coal = s.players[acting].inventory.coal
+  const weather = WEATHER_LABEL[s.weather].toLowerCase()
+  const piece = selected ? s.pieces.find((p) => p.square === selected) : undefined
+  const legalFrom = s.legal_actions.filter((a): a is MoveAction => a.type === 'move' && a.from === selected)
+  const lackingFrom = s.unaffordable_moves.filter((a) => a.from === selected)
+  const unfuelled = new Set(s.unaffordable_moves.map((a) => a.from))
+  return (
+    <>
+      {piece ? (
+        legalFrom.length === 0 && lackingFrom.length > 0 ? (
+          <p className="hint hint-danger">
+            This {piece.kind} needs {s.movement_cost[piece.kind]} coal to move in {weather}; you have {coal}. Dashed
+            squares show where it could go with fuel. It still attacks, defends and holds deposits.
+          </p>
+        ) : (
+          <p>
+            {s.movement_cost[piece.kind] === 0
+              ? `This ${piece.kind} moves free in ${weather}.`
+              : `Moving this ${piece.kind} costs ${s.movement_cost[piece.kind]} coal in ${weather}, whatever the distance.`}{' '}
+            Pick a highlighted square; red rings are captures.
+          </p>
+        )
+      ) : (
+        <p>Select one of your pieces, then a highlighted square. Red rings are captures.</p>
+      )}
+      {unfuelled.size > 0 && !piece && (
+        <p className="hint">
+          {unfuelled.size} of your pieces cannot afford to move. Unfuelled pieces still attack: they give check, defend
+          and count for deposit control.
+        </p>
+      )}
+    </>
   )
 }
 
@@ -339,7 +438,7 @@ export function ActionPanel({
               </div>
             </>
           ) : (
-            <p>Select one of your pieces, then a highlighted square. Red rings are captures.</p>
+            <MoveHint s={s} selected={selected} />
           )}
         </div>
       )}
@@ -553,6 +652,10 @@ export function BoreasReadout({ s }: { s: Snapshot }) {
   const value = ai.value
   const name = engineName(ai.agent)
   const seat = s.seats[ai.player]
+  const aiSide = s.players[ai.player]
+  // Coal the engine's last move burned, from the recorded ply (the server's accounting).
+  const lastPly = s.history.findLast((h) => h.actor === 'ai' && h.player === ai.player)
+  const fuel = lastPly?.events.find((e) => e.type === 'fuel')?.coal ?? 0
   return (
     <section className="readout" aria-label="The engine's last decision">
       <h2>
@@ -572,6 +675,11 @@ export function BoreasReadout({ s }: { s: Snapshot }) {
             </dd>
             <dt>Time</dt>
             <dd>{ai.elapsed_s?.toFixed(2)} s</dd>
+            <dt>Coal</dt>
+            <dd>
+              {fuel ? `${fuel} burned by this move` : 'none burned by this action'}; {aiSide.inventory.coal} left, king{' '}
+              {aiSide.exposure.name}
+            </dd>
           </>
         )}
         {value !== undefined && value !== null && (
@@ -628,7 +736,7 @@ function saveFile(text: string, name: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-const SHOWN = new Set(['capture', 'factory_destroyed', 'deployed', 'production_paused', 'deployment_blocked', 'king_frozen'])
+const SHOWN = new Set(['capture', 'factory_destroyed', 'deployed', 'production_paused', 'deployment_blocked', 'king_frozen', 'fuel', 'exposure'])
 
 export function History({ s }: { s: Snapshot }) {
   const listRef = useRef<HTMLOListElement>(null)
@@ -739,7 +847,9 @@ export function ResultBanner({ s, onNewGame }: { s: Snapshot; onNewGame: () => v
   let detail = REASON[reason] ?? reason
   if (winner !== null && reason === 'king_frozen') {
     const loser = other(winner)
-    detail = `${versus && loser === s.human ? 'Your' : `${named(loser)}'s`} king froze for lack of coal`
+    const turns = s.config.exposure_threshold
+    detail = `${versus && loser === s.human ? 'Your' : `${named(loser)}'s`} king froze: ${
+      turns > 1 ? `cold exposure reached ${turns}` : 'no coal for heating'}`
   }
   const tone = winner === null ? 'draw' : versus ? (winner === s.human ? 'win' : 'loss') : 'win'
   return (
@@ -931,9 +1041,33 @@ export function Rules({ s }: { s: Snapshot | null }) {
       </p>
       <h3>Resources</h3>
       <p>
-        Gold pays for factories, iron for manufacturing, and coal heats your king and runs production. Every turn you
-        receive fixed income plus the yield of each deposit you control: a deposit is yours while more of your pieces
-        attack its square than Boreas's. Ties give nothing. Captures pay gold.
+        Gold pays for factories and research, iron for manufacturing, and coal moves your pieces, heats your king and
+        runs production. Every turn you receive fixed income plus the yield of each deposit you control: a deposit is
+        yours while more of your pieces attack its square than your opponent's. Ties give nothing. Captures pay gold.
+      </p>
+      <h3>Moving burns coal</h3>
+      <p>
+        Each move costs coal by piece and weather, whatever the distance
+        {c && (
+          <>
+            {' '}(clear / snowfall / blizzard):{' '}
+            {(['pawn', 'knight', 'bishop', 'rook', 'queen'] as PieceKind[])
+              .map((k) => `${k} ${c.movement_cost[k].clear}/${c.movement_cost[k].snowfall}/${c.movement_cost[k].blizzard}`)
+              .join(', ')}
+            ; kings move free
+          </>
+        )}
+        . Captures cost the same as any move by that piece, and a promotion pays the pawn's cost. Deployment is not a
+        move. A move you cannot pay for is not allowed, even to escape check. Fuel only limits movement: a piece
+        without coal still attacks, defends, gives check and counts for deposit control.
+      </p>
+      <h3>Keeping the king warm</h3>
+      <p>
+        At each of your turn starts, after income, your king burns coal: {c ? `${c.king_upkeep.clear}, ${c.king_upkeep.snowfall} or ${c.king_upkeep.blizzard}` : 'more'}{' '}
+        in clear, snowfall or blizzard. If you cannot pay in full you pay nothing, your king turns Cold, and coal for
+        unfinished factory orders is kept for the king that turn. Each unheated turn makes the king one step colder and
+        each fully paid heating warms it one step: Cold, then Critical, and at exposure {c?.exposure_threshold ?? 3}{' '}
+        it freezes.
       </p>
       <h3>Factories</h3>
       <p>
@@ -954,8 +1088,8 @@ export function Rules({ s }: { s: Snapshot | null }) {
       </p>
       <h3>Winning</h3>
       <p>
-        Checkmate wins. A king that cannot be heated at the start of its turn freezes and loses. No legal action is a
-        stalemate draw, and the game is drawn after {c?.round_limit ?? 100} rounds. Kings are never captured.
+        Checkmate wins. A frozen king loses, and freezing is decided before checkmate. No legal action, including moves
+        you cannot pay for, is a stalemate draw, and the game is drawn after {c?.round_limit ?? 100} rounds. Kings are never captured.
       </p>
       <p className="hint">
         Castling and en passant are not part of this game, and the fifty-move and repetition rules do not apply.
