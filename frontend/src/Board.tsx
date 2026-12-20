@@ -71,6 +71,8 @@ export function Board({
               const black = snapshot.influence.black[index]
               const control = white > black ? 'white' : black > white ? 'black' : null
               const inCheck = piece?.kind === 'king' && checkedKing.includes(piece.owner)
+              // Cold exposure from the server: warm, cold, critical or frozen.
+              const chill = piece?.kind === 'king' ? snapshot.players[piece.owner].exposure.name : 'warm'
               const classes = [
                 'square',
                 light ? 'light' : 'dark',
@@ -80,6 +82,7 @@ export function Board({
                 lastMove?.from === name && 'last-from',
                 lastMove?.to === name && 'last-to',
                 inCheck && 'in-check',
+                chill !== 'warm' && `king-${chill}`,
                 showInfluence && control && `control-${control}`,
               ]
                 .filter(Boolean)
@@ -88,6 +91,7 @@ export function Board({
                 name,
                 piece && `${piece.owner} ${piece.kind}`,
                 inCheck && 'in check',
+                chill !== 'warm' && `king ${chill === 'frozen' ? 'frozen solid' : chill}`,
                 lastMove?.to === name && 'moved last',
                 factory && `${factory.owner} factory`,
                 feeds && `deployment square of the ${feeds.owner} factory on ${feeds.square}`,
@@ -120,6 +124,7 @@ export function Board({
                   )}
                   {factory && <FactoryMark factory={factory} smokeKey={smoke.get(name)} />}
                   {piece && <PieceIcon kind={piece.kind} owner={piece.owner} />}
+                  {chill !== 'warm' && <IceOverlay level={chill} />}
                   {marks.fuel?.square === name && marks.fuel.cost > 0 && (
                     <span className={`fuel-badge ${marks.fuel.short ? 'fuel-short' : ''}`} aria-hidden
                       title={`Moving this piece costs ${marks.fuel.cost} coal`}>
@@ -169,5 +174,38 @@ function FactoryMark({ factory, smokeKey }: { factory: Factory; smokeKey?: strin
         </span>
       )}
     </span>
+  )
+}
+
+/** Frost that creeps over a king as it gets colder; a frozen king is sealed in a block of ice. */
+function IceOverlay({ level }: { level: string }) {
+  const critical = level === 'critical' || level === 'frozen'
+  return (
+    <svg className={`ice ice-${level}`} viewBox="0 0 100 100" aria-hidden focusable="false">
+      {/* Cold: rime along the base and a few crystal sprigs. */}
+      <path className="ice-rime" d="M14 92 Q22 84 30 90 Q38 82 46 89 Q54 81 62 89 Q70 83 78 90 Q84 85 88 92 Z" />
+      <g className="ice-sprig">
+        <path d="M24 90 L18 74 M21 82 L15 79 M21 82 L25 76" />
+        <path d="M76 90 L83 72 M80 81 L86 78 M80 81 L76 75" />
+      </g>
+      {critical && <path className="ice-crust" d="M8 96 L8 62 Q14 58 16 66 Q20 56 24 70 L28 96 Z M92 96 L92 60 Q86 56 84 64 Q80 54 76 68 L72 96 Z M30 96 Q40 80 50 88 Q60 78 70 96 Z" />}
+      {critical && (
+        <g className="ice-sprig ice-climb">
+          <path d="M16 70 L10 50 M13 60 L7 57 M13 60 L18 53 M11 54 L15 46" />
+          <path d="M84 68 L91 47 M88 58 L94 55 M88 58 L83 51 M90 51 L86 44" />
+          <path d="M50 91 L50 78 M50 84 L45 80 M50 84 L55 80" />
+          <path className="ice-icicle" d="M30 14 l3 9 l3 -9 Z M60 12 l2.5 11 l2.5 -11 Z M70 15 l2 7 l2 -7 Z" />
+        </g>
+      )}
+      {level === 'frozen' && (
+        <g className="ice-block">
+          <path className="ice-face" d="M8 18 L20 6 L92 6 L92 88 L80 98 L8 98 Z" />
+          <path className="ice-top" d="M8 18 L20 6 L92 6 L80 18 Z" />
+          <path className="ice-side" d="M80 18 L92 6 L92 88 L80 98 Z" />
+          <path className="ice-shine" d="M16 30 L30 22 M16 44 L42 28 M18 84 L26 78" />
+          <path className="ice-crack" d="M56 18 L50 36 L58 46 L52 62 M50 36 L42 40" />
+        </g>
+      )}
+    </svg>
   )
 }

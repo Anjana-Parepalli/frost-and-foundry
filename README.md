@@ -276,7 +276,9 @@ Milestones 1–6 and 4B are implemented:
 - **Sound:** synthesized in the browser with Web Audio. Cues play only for actions that actually happened. Optional wind follows the weather. Mute and volume settings are remembered.
 - **Engine laboratory:** a tab with charts and tables of the measured experiments. Every figure is read live from `benchmarks/results/`, and each section links its raw files.
 
-AWS deployment is not done yet. Optional features (water, procedural maps) are not implemented. Experimental results are recorded in `EXPERIMENTS.md` and `benchmarks/results/`.
+- **AWS deployment** (milestone 8B/8C): the game is live at **https://dq5zk8dlcb0yl.cloudfront.net**, in ap-south-1 (Mumbai). It uses CloudFront, a private S3 site bucket, an API Gateway HTTP API, three workload Lambda functions (gameplay, versus AI, spectator AI), DynamoDB for durable sessions and history, and a private S3 archive of finished games. Games survive refreshes and redeployments. Each game has a secret session key, and engine searches pass through bounded admission pools. Design: [`docs/cloud/ARCHITECTURE.md`](docs/cloud/ARCHITECTURE.md) and [`docs/cloud/DESIGN.md`](docs/cloud/DESIGN.md).
+
+Optional features (water, procedural maps) are not implemented. Experimental results are recorded in `EXPERIMENTS.md` and `benchmarks/results/`.
 
 Verified setup and tests (Python 3.11+, Node 20+):
 
@@ -294,7 +296,19 @@ cd frontend && npm install && npm run build && cd ..
 # open http://127.0.0.1:8000/
 ```
 
-Frontend development with hot reload: run the uvicorn command above, then `cd frontend && npm run dev` and open http://localhost:5173/; Vite proxies `/api` to port 8000. Games are held in server memory and are lost when the server restarts.
+Frontend development with hot reload: run the uvicorn command above, then `cd frontend && npm run dev` and open http://localhost:5173/; Vite proxies `/api` to port 8000. The local server keeps games in memory, so they are lost when it restarts; the cloud deployment stores them in DynamoDB.
+
+Deploy to AWS (needs the AWS CLI with credentials for the account, SAM CLI and Python 3.12; no Docker):
+
+```bash
+cloud/deploy.sh all        # backend stack, then the CloudFront stack, then the site
+cloud/deploy.sh backend    # code or configuration changes only
+cloud/deploy.sh site       # frontend changes only
+BUDGET_EMAIL=you@example.com cloud/deploy.sh backend   # monthly budget alerts (optional)
+EXTRA_PARAMS="InteractiveSlots=1 SpectatorSlots=0" cloud/deploy.sh backend   # throttle engine spend
+```
+
+Operations, spend monitoring and teardown that keeps the archives: [`docs/cloud/DESIGN.md`](docs/cloud/DESIGN.md) §8.
 
 Verified benchmark commands:
 
@@ -369,7 +383,7 @@ Preserve both positive and negative experimental findings. Do not exaggerate res
 We have a working local application. The remaining priorities are:
 
 1. Targeted improvements based on human playtesting.
-2. Meaningful and reliable AWS deployment.
+2. Meaningful and reliable AWS deployment. **Deployed** (milestone 8B/8C): see [`docs/cloud/ARCHITECTURE.md`](docs/cloud/ARCHITECTURE.md). Requirements and measured capacity: [`docs/cloud/REQUIREMENTS.md`](docs/cloud/REQUIREMENTS.md) and [`docs/cloud/CAPACITY.md`](docs/cloud/CAPACITY.md).
 3. End-to-end verification of the deployed application.
 4. Clear presentation of the computational problem and our technical contributions.
 5. Submission documentation and demonstration video.

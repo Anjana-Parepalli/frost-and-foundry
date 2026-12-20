@@ -1,0 +1,638 @@
+{
+ "experiment": "E13 cloud end-to-end measurements",
+ "base_url_kind": "cloudfront",
+ "region": "ap-south-1",
+ "release": "a343eee-dirty",
+ "client": "developer laptop (India), HTTPS over the public internet",
+ "configuration": {
+  "interactive_slots": 2,
+  "spectator_slots": 1,
+  "spectator_pause_s": 5,
+  "ai_memory_mb": 1769,
+  "gameplay_memory_mb": 1024,
+  "architecture": "arm64",
+  "lambda_concurrency_quota": 10
+ },
+ "wall_s": 115.7,
+ "results": {
+  "latency": {
+   "presets": {
+    "n": 10,
+    "median": 0.0567940595010441,
+    "p95": 0.12782559579845837,
+    "max": 0.13757331399756367,
+    "mean": 0.07555596489983145
+   },
+   "create_local": {
+    "n": 10,
+    "median": 0.11975286199958646,
+    "p95": 0.14478473345134257,
+    "max": 0.15848211200136575,
+    "mean": 0.11365860660007457
+   },
+   "get": {
+    "n": 10,
+    "median": 0.0620355754999764,
+    "p95": 0.06663199920003535,
+    "max": 0.06667507499878411,
+    "mean": 0.06265620510057487
+   },
+   "action": {
+    "n": 20,
+    "median": 0.08073438949941192,
+    "p95": 0.14047840389757768,
+    "max": 0.14952443500078516,
+    "mean": 0.1001751535000949
+   },
+   "record": {
+    "n": 10,
+    "median": 0.06297672049913672,
+    "p95": 0.07464921384871558,
+    "max": 0.07836338199922466,
+    "mean": 0.0638384051992034
+   },
+   "record_txt": {
+    "n": 10,
+    "median": 0.06646339600047213,
+    "p95": 0.12526925195052172,
+    "max": 0.12697264999951585,
+    "mean": 0.08454858229961246
+   },
+   "positions": {
+    "n": 10,
+    "median": 0.06400583149843442,
+    "p95": 0.07863019139931565,
+    "max": 0.08420144699994125,
+    "mean": 0.06707443799932662
+   },
+   "lab": {
+    "n": 5,
+    "median": 0.06544382300126017,
+    "p95": 0.10877569200019935,
+    "max": 0.10995432100025937,
+    "mean": 0.07830529220009338
+   },
+   "health": {
+    "n": 10,
+    "median": 0.0520661159989686,
+    "p95": 0.12554804075007264,
+    "max": 0.14149129100042046,
+    "mean": 0.06650542060015141
+   },
+   "sizes": {
+    "lab_bytes_on_wire": 5739,
+    "lab_content_encoding": "gzip"
+   },
+   "wall_s": 7.8
+  },
+  "engines": {
+   "recruit": {
+    "turns": [
+     {
+      "latency_s": 1.0869296170021698,
+      "elapsed_s": 0.5004152280000085,
+      "depth": 4,
+      "nodes": 449,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 1
+     },
+     {
+      "latency_s": 0.5893632920015079,
+      "elapsed_s": 0.5001725199999925,
+      "depth": 3,
+      "nodes": 450,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 3
+     },
+     {
+      "latency_s": 0.6020746289977978,
+      "elapsed_s": 0.5080032179999989,
+      "depth": 3,
+      "nodes": 383,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 5
+     },
+     {
+      "latency_s": 0.5900224120014173,
+      "elapsed_s": 0.5001068400000008,
+      "depth": 3,
+      "nodes": 439,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 7
+     },
+     {
+      "latency_s": 0.5909980340002221,
+      "elapsed_s": 0.500293690999996,
+      "depth": 3,
+      "nodes": 430,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 9
+     },
+     {
+      "latency_s": 0.6555534689978231,
+      "elapsed_s": 0.5093094030000032,
+      "depth": 3,
+      "nodes": 415,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 11
+     },
+     {
+      "latency_s": 0.5918058309980552,
+      "elapsed_s": 0.5002737539999913,
+      "depth": 2,
+      "nodes": 398,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 13
+     },
+     {
+      "latency_s": 0.6428194579966657,
+      "elapsed_s": 0.500987428000002,
+      "depth": 3,
+      "nodes": 354,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 15
+     }
+    ],
+    "latency_s": {
+     "n": 8,
+     "median": 0.5969402299979265,
+     "p95": 0.9359479652006482,
+     "max": 1.0869296170021698,
+     "mean": 0.6686958427494574
+    },
+    "engine_elapsed_s": {
+     "n": 8,
+     "median": 0.5003544595000022,
+     "p95": 0.5088522382500017,
+     "max": 0.5093094030000032,
+     "mean": 0.5024452602499991
+    },
+    "overhead_s": {
+     "n": 8,
+     "median": 0.0928017439979314,
+     "p95": 0.4324197759506416,
+     "max": 0.5865143890021614,
+     "mean": 0.16625058249945823
+    },
+    "depth_mean": 3.0,
+    "nodes": {
+     "n": 8,
+     "median": 422.5,
+     "p95": 449.65,
+     "max": 450,
+     "mean": 414.75
+    },
+    "fallbacks": 0
+   },
+   "commander": {
+    "turns": [
+     {
+      "latency_s": 1.1393249930006277,
+      "elapsed_s": 1.000433949000012,
+      "depth": 4,
+      "nodes": 969,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 1
+     },
+     {
+      "latency_s": 1.143497266999475,
+      "elapsed_s": 1.0046839110000008,
+      "depth": 4,
+      "nodes": 865,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 3
+     },
+     {
+      "latency_s": 1.0878820329999144,
+      "elapsed_s": 1.0001086880000116,
+      "depth": 4,
+      "nodes": 802,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 5
+     },
+     {
+      "latency_s": 1.1474603099995875,
+      "elapsed_s": 1.0041430269999978,
+      "depth": 4,
+      "nodes": 803,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 7
+     },
+     {
+      "latency_s": 1.1481379930010007,
+      "elapsed_s": 1.0042975420000033,
+      "depth": 4,
+      "nodes": 785,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 9
+     },
+     {
+      "latency_s": 1.1479779449982743,
+      "elapsed_s": 1.005592797999995,
+      "depth": 4,
+      "nodes": 760,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 11
+     },
+     {
+      "latency_s": 1.148851622998336,
+      "elapsed_s": 1.0000383419999963,
+      "depth": 3,
+      "nodes": 704,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 13
+     },
+     {
+      "latency_s": 1.0884236090023478,
+      "elapsed_s": 1.0004433020000079,
+      "depth": 3,
+      "nodes": 681,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 15
+     }
+    ],
+    "latency_s": {
+     "n": 8,
+     "median": 1.1454787884995312,
+     "p95": 1.1486018524992687,
+     "max": 1.148851622998336,
+     "mean": 1.1314444716249454
+    },
+    "engine_elapsed_s": {
+     "n": 8,
+     "median": 1.0022931645000028,
+     "p95": 1.005274687549997,
+     "max": 1.005592797999995,
+     "mean": 1.002467694875003
+    },
+    "overhead_s": {
+     "n": 8,
+     "median": 0.1406380954994475,
+     "p95": 0.14707279049926997,
+     "max": 0.1488132809983398,
+     "mean": 0.12897677674994235
+    },
+    "depth_mean": 3.75,
+    "nodes": {
+     "n": 8,
+     "median": 793.5,
+     "p95": 932.5999999999999,
+     "max": 969,
+     "mean": 796.125
+    },
+    "fallbacks": 0
+   },
+   "general": {
+    "turns": [
+     {
+      "latency_s": 2.1469230580005387,
+      "elapsed_s": 2.0064514990000077,
+      "depth": 5,
+      "nodes": 2063,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 1
+     },
+     {
+      "latency_s": 2.084497965999617,
+      "elapsed_s": 2.0041814319999958,
+      "depth": 4,
+      "nodes": 1798,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 3
+     },
+     {
+      "latency_s": 2.0900196170005074,
+      "elapsed_s": 2.006871152000002,
+      "depth": 5,
+      "nodes": 1649,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 5
+     },
+     {
+      "latency_s": 2.087489217003167,
+      "elapsed_s": 2.004554337000002,
+      "depth": 5,
+      "nodes": 1743,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 7
+     },
+     {
+      "latency_s": 2.148900093998236,
+      "elapsed_s": 2.0005431589999887,
+      "depth": 4,
+      "nodes": 1724,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 9
+     },
+     {
+      "latency_s": 2.1483844370013685,
+      "elapsed_s": 2.0056639370000084,
+      "depth": 4,
+      "nodes": 1668,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 11
+     },
+     {
+      "latency_s": 2.0853640740024275,
+      "elapsed_s": 2.0004015380000055,
+      "depth": 4,
+      "nodes": 1381,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 13
+     },
+     {
+      "latency_s": 2.1987536740016367,
+      "elapsed_s": 2.0007256860000098,
+      "depth": 5,
+      "nodes": 1327,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 15
+     }
+    ],
+    "latency_s": {
+     "n": 8,
+     "median": 2.118471337500523,
+     "p95": 2.1813049210004465,
+     "max": 2.1987536740016367,
+     "mean": 2.1237915171259374
+    },
+    "engine_elapsed_s": {
+     "n": 8,
+     "median": 2.004367884499999,
+     "p95": 2.006724273450004,
+     "max": 2.006871152000002,
+     "mean": 2.0036740925000025
+    },
+    "overhead_s": {
+     "n": 8,
+     "median": 0.11271704750147649,
+     "p95": 0.18064311945044406,
+     "max": 0.1980279880016269,
+     "mean": 0.12011742462593489
+    },
+    "depth_mean": 4.5,
+    "nodes": {
+     "n": 8,
+     "median": 1696.0,
+     "p95": 1970.2499999999998,
+     "max": 2063,
+     "mean": 1669.125
+    },
+    "fallbacks": 0
+   },
+   "marshal": {
+    "turns": [
+     {
+      "latency_s": 3.0915815089974785,
+      "elapsed_s": 3.000442561,
+      "depth": 5,
+      "nodes": 2735,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 1
+     },
+     {
+      "latency_s": 3.1416949720005505,
+      "elapsed_s": 3.000361163000008,
+      "depth": 5,
+      "nodes": 2642,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 3
+     },
+     {
+      "latency_s": 3.089098942000419,
+      "elapsed_s": 3.0000613670000007,
+      "depth": 5,
+      "nodes": 2415,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 5
+     },
+     {
+      "latency_s": 3.1457676379977784,
+      "elapsed_s": 3.000085645000013,
+      "depth": 5,
+      "nodes": 2475,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 7
+     },
+     {
+      "latency_s": 3.091459859999304,
+      "elapsed_s": 3.0004688930000043,
+      "depth": 4,
+      "nodes": 2442,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 9
+     },
+     {
+      "latency_s": 3.24393529399822,
+      "elapsed_s": 3.0005993979999914,
+      "depth": 4,
+      "nodes": 2348,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 11
+     },
+     {
+      "latency_s": 3.192741531998763,
+      "elapsed_s": 3.000092305999999,
+      "depth": 4,
+      "nodes": 2332,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 13
+     },
+     {
+      "latency_s": 3.087332900999172,
+      "elapsed_s": 3.0002397499999915,
+      "depth": 4,
+      "nodes": 2314,
+      "fallback": false,
+      "timed_out": true,
+      "ply": 15
+     }
+    ],
+    "latency_s": {
+     "n": 8,
+     "median": 3.1166382404990145,
+     "p95": 3.2260174772984103,
+     "max": 3.24393529399822,
+     "mean": 3.1354515809989607
+    },
+    "engine_elapsed_s": {
+     "n": 8,
+     "median": 3.0003004564999998,
+     "p95": 3.0005537212499958,
+     "max": 3.0005993979999914,
+     "mean": 3.000293885375001
+    },
+    "overhead_s": {
+     "n": 8,
+     "median": 0.11623637849901058,
+     "p95": 0.22559556149841595,
+     "max": 0.24333589599822858,
+     "mean": 0.13515769562395974
+    },
+    "depth_mean": 4.5,
+    "nodes": {
+     "n": 8,
+     "median": 2428.5,
+     "p95": 2702.45,
+     "max": 2735,
+     "mean": 2462.875
+    },
+    "fallbacks": 0
+   },
+   "wall_s": 59.9
+  },
+  "admission": {
+   "seconds": 45.0,
+   "clients": {
+    "interactive_general": 4,
+    "spectator_marshal": 3,
+    "local_human": 1
+   },
+   "summary": {
+    "interactive": {
+     "requests": 84,
+     "status_counts": {
+      "503": 42,
+      "200": 42
+     },
+     "latency_ok_s": {
+      "n": 42,
+      "median": 2.09573179400104,
+      "p95": 2.150434170547851,
+      "max": 2.9066840810010035,
+      "mean": 2.1244949094286443
+     },
+     "latency_rejected_s": {
+      "n": 42,
+      "median": 0.06857231200046954,
+      "p95": 0.14008021234931214,
+      "max": 0.9125842729990836,
+      "mean": 0.11366471057113986
+     }
+    },
+    "spectator": {
+     "requests": 31,
+     "status_counts": {
+      "503": 10,
+      "200": 11,
+      "429": 10
+     },
+     "latency_ok_s": {
+      "n": 11,
+      "median": 3.1424840340005176,
+      "p95": 3.1462275840003713,
+      "max": 3.1470531140003004,
+      "mean": 3.123629234455042
+     },
+     "latency_rejected_s": {
+      "n": 20,
+      "median": 0.06257964299948071,
+      "p95": 0.6367155672513037,
+      "max": 0.7763389720021223,
+      "mean": 0.13972427885037178
+     }
+    },
+    "human": {
+     "requests": 72,
+     "status_counts": {
+      "200": 72
+     },
+     "latency_ok_s": {
+      "n": 72,
+      "median": 0.08439548249953077,
+      "p95": 0.1508421942473433,
+      "max": 1.0974718510005914,
+      "mean": 0.11916630551387344
+     },
+     "latency_rejected_s": {
+      "n": 0,
+      "median": null,
+      "p95": null,
+      "max": null,
+      "mean": null
+     }
+    }
+   },
+   "wall_s": 46.8
+  },
+  "correctness": {
+   "duplicate_request": {
+    "first": 200,
+    "retry": 200,
+    "same_snapshot": true,
+    "revision": 1
+   },
+   "stale_request": {
+    "status": 409,
+    "code": "stale"
+   },
+   "unauthorized": {
+    "wrong_key_read": 401,
+    "no_key_read": 401,
+    "wrong_key_action": 401
+   },
+   "wrong_mode": {
+    "ai_move_on_local": [
+     409,
+     "wrong_mode"
+    ],
+    "spectate_move_on_local": [
+     409,
+     "wrong_mode"
+    ]
+   },
+   "illegal_action": {
+    "status": 422,
+    "revision_after": 1
+   },
+   "resign": {
+    "status": 200,
+    "result": {
+     "winner": "white",
+     "reason": "resignation"
+    },
+    "seed_revealed": true
+   },
+   "resigned_game_id": "354494842daf42a994b17fb9eb74c381",
+   "wall_s": 1.1
+  }
+ },
+ "timestamp_utc": "2026-12-20T10:34:47+00:00",
+ "git_revision": "a343eee8b472d5cf45ed90bc7dedd793c4a9cb17",
+ "git_dirty": true,
+ "python": "3.12.16",
+ "platform": "macOS-26.7.5-x86_64-i386-64bit",
+ "machine": "x86_64",
+ "processor": "i386"
+}

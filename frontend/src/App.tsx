@@ -15,7 +15,7 @@ import {
   type Mode,
   type WeatherChange,
 } from './Panels'
-import type { Difficulty, GameAction, ManufactureAction, MoveAction, NewGameOptions, Snapshot, WeatherName } from './types'
+import type { Difficulty, GameAction, ManufactureAction, MoveAction, NewGameOptions, Position, Snapshot, WeatherName } from './types'
 import { WeatherLayer } from './Weather'
 import { actingColour, coalOutlook, other, plyCues } from './derive'
 import { sound } from './sound'
@@ -35,11 +35,22 @@ const FALLBACK_DIFFICULTIES: Difficulty[] = [
 const DEFAULT_OPTIONS: NewGameOptions = { mode: 'versus', human: 'white', ai: 'commander', black_ai: 'commander', seed: null }
 
 const BUSY_MESSAGE = 'The server is busy with other games. Boreas will try again.'
+// Engine requests refused because capacity is full are retried this many times in a row, then left to the player.
+const MAX_BUSY_RETRIES = 12
+
+/** Busy engines (503) and spectator pacing (429) are retried after the server's Retry-After. */
+function retryable(error: unknown): error is ApiError {
+  return error instanceof ApiError && (error.code === 'busy' || error.code === 'paced')
+}
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === 'stale') return 'The game moved on since this screen was drawn. It has been refreshed; try again.'
-    if (error.code === 'busy' && error.message.startsWith('the server')) return BUSY_MESSAGE
+    if (error.code === 'busy') return BUSY_MESSAGE
+    if (error.code === 'paced') return 'Spectated games advance at most once every few seconds.'
+    if (error.code === 'rate_limited') return 'Too many new games from this connection. Please try again later.'
+    if (error.code === 'unauthorized' || error.code === 'unavailable')
+      return 'That game cannot be reopened in this browser. Start a new game.'
     return error.message
   }
   return 'Cannot reach the game server. Check that the API is running, then try again.'
@@ -54,12 +65,24 @@ export default function App() {
   const [selected, setSelected] = useState<string | null>(null)
   const [promotion, setPromotion] = useState<MoveAction[] | null>(null)
   const [showInfluence, setShowInfluence] = useState(false)
+  // Reviewing earlier moves: the ply on show (null means the live game) and the replayed positions.
+  // Both are tagged with their game, so a different game shows live without any reset.
+  const [reviewAt, setReviewAt] = useState<{ game: string; ply: number } | null>(null)
+  const [replayed, setReplayed] = useState<{ game: string; list: Position[] }>({ game: '', list: [] })
   const [dialog, setDialog] = useState<'rules' | 'new' | null>(() => (localStorage.getItem(STORAGE_KEY) ? null : 'new'))
   const [view, setView] = useState<'game' | 'lab'>('game')
   const [options, setOptions] = useState<NewGameOptions>(DEFAULT_OPTIONS)
   const [difficulties, setDifficulties] = useState<Difficulty[]>(FALLBACK_DIFFICULTIES)
+  // The server's minimum pause between spectated moves, in seconds (0 locally).
+  const [spectatorPause, setSpectatorPause] = useState(0)
+  const [seedsAllowed, setSeedsAllowed] = useState(true)
   useEffect(() => {
-    api.difficulties().then(setDifficulties, () => {}) // keep the built-in list if the server is unreachable
+    // Keep the built-in list if the server is unreachable.
+    api.presets().then((p) => {
+      setDifficulties(p.difficulties)
+      setSpectatorPause(p.spectatorPauseS)
+      setSeedsAllowed(p.seedsAllowed)
+    }, () => {})
   }, [])
   const aiRequested = useRef<string | null>(null)
   const [puffs, setPuffs] = useState<Puff[]>([])
@@ -72,6 +95,9 @@ export default function App() {
   const [playing, setPlaying] = useState(false)
   const [step, setStep] = useState(false)
   const [delay, setDelay] = useState(900)
+  // When the next engine request may be sent after a busy or paced refusal, and how many refusals in a row.
+  const [retryAt, setRetryAt] = useState(0)
+  const busyRetries = useRef(0)
   const [fullscreen, setFullscreen] = useState(false)
   // Turned relative to the default orientation (your own side at the bottom).
   const [turned, setTurned] = useState(() => localStorage.getItem(FLIP_KEY) === '1')
@@ -171,7 +197,12 @@ export default function App() {
     api
       .get(id)
       .then(load)
-      .catch(() => setDialog('new'))
+      .catch((e) => {
+        // Earlier releases kept games in server memory without session keys; those cannot be resumed.
+        localStorage.removeItem(STORAGE_KEY)
+        if (e instanceof ApiError && e.status !== 0) setError('Your previous game could not be reopened. Start a new game.')
+        setDialog('new')
+      })
   }, [load])
 
   const startGame = async (o: NewGameOptions) => {
@@ -235,28 +266,35 @@ export default function App() {
         setStep(false)
         setAiThinking(true)
         api
-          .aiMove(snapshot.id, snapshot.revision)
+          .aiMove(snapshot.id, snapshot.revision, spectating)
           .then((s) => {
+            busyRetries.current = 0
             setError((m) => (m === BUSY_MESSAGE ? null : m))
             receive(s)
           })
           .catch(async (e) => {
             if (snapshot.id !== activeId.current) return
-            // Server busy: ask again (the server itself waits before refusing). Spectating keeps playing.
-            const retry = e instanceof ApiError && e.code === 'busy' && e.message.startsWith('the server')
-            if (retry) aiRequested.current = null
-            else setPlaying(false)
-            setError(errorMessage(e))
+            // Full engines or spectator pacing: wait as the server asks, a bounded number of times.
+            if (retryable(e) && (e.code === 'paced' || busyRetries.current < MAX_BUSY_RETRIES)) {
+              if (e.code === 'busy') busyRetries.current += 1
+              aiRequested.current = null
+              setRetryAt(Date.now() + (e.retryAfter ?? 2) * 1000)
+              if (e.code === 'busy') setError(BUSY_MESSAGE)
+            } else {
+              busyRetries.current = 0
+              setPlaying(false)
+              setError(retryable(e) ? 'The engines are still busy. Use Step or Play to try again.' : errorMessage(e))
+            }
             await refresh(snapshot.id)
           })
           .finally(() => setAiThinking(false))
       },
-      spectating && !step ? delay : 0,
+      Math.max(spectating && !step ? Math.max(delay, spectatorPause * 1000) : 0, retryAt - Date.now()),
     )
     return () => {
       if (!sent) window.clearTimeout(timer)
     }
-  }, [snapshot, receive, refresh, playing, step, delay])
+  }, [snapshot, receive, refresh, playing, step, delay, spectatorPause, retryAt])
 
   const resign = async () => {
     if (!snapshot || snapshot.result) return
@@ -272,7 +310,65 @@ export default function App() {
     }
   }
 
-  const yourTurn = !!snapshot && snapshot.awaiting === 'human' && !pending && !aiThinking
+  const plies = snapshot?.history.length ?? 0
+  const review = snapshot && reviewAt?.game === snapshot.id ? reviewAt.ply : null
+  const positions = useMemo(
+    () => (snapshot && replayed.game === snapshot.id ? replayed.list : []),
+    [snapshot, replayed],
+  )
+  const setReview = useCallback(
+    (ply: number | null) => setReviewAt(ply === null || !snapshot ? null : { game: snapshot.id, ply }),
+    [snapshot],
+  )
+  const stepReview = useCallback(
+    async (delta: number) => {
+      if (!snapshot || plies === 0) return
+      const from = review ?? plies
+      const to = Math.max(0, Math.min(plies, from + delta))
+      if (to === plies) return setReview(null)
+      let list = positions
+      if (list.length !== plies + 1) {
+        try {
+          list = await api.positions(snapshot.id)
+        } catch (e) {
+          return setError(e instanceof Error ? e.message : String(e))
+        }
+        setReplayed({ game: snapshot.id, list })
+      }
+      setReview(Math.min(to, list.length - 1))
+    },
+    [snapshot, plies, review, positions, setReview],
+  )
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (dialog || view !== 'game' || e.altKey || e.ctrlKey || e.metaKey) return
+      if (e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable="true"]')) return
+      if (e.key === 'ArrowLeft') stepReview(-1)
+      else if (e.key === 'ArrowRight') stepReview(1)
+      else if (e.key === 'Escape' && review !== null) setReview(null)
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [stepReview, dialog, view, review, setReview])
+  const shown = review === null ? null : positions[review]
+  // The board as it was at the reviewed ply: only what the board draws is replaced.
+  const boardSnapshot: Snapshot | null =
+    snapshot && shown
+      ? {
+          ...snapshot,
+          pieces: shown.pieces,
+          factories: shown.factories,
+          weather: shown.weather,
+          players: {
+            white: { ...snapshot.players.white, in_check: false, exposure: { ...snapshot.players.white.exposure, name: shown.exposure.white } },
+            black: { ...snapshot.players.black, in_check: false, exposure: { ...snapshot.players.black.exposure, name: shown.exposure.black } },
+          },
+        }
+      : snapshot
+
+  const yourTurn = !!snapshot && snapshot.awaiting === 'human' && !pending && !aiThinking && review === null
   // The colour at the bottom of the board: your side against an AI, otherwise White; Flip board turns it.
   const bottom = snapshot ? (turned ? other(snapshot.human) : snapshot.human) : 'white'
   const lastMoveAction = snapshot?.history.findLast((h) => h.action.type === 'move')?.action
@@ -449,16 +545,34 @@ export default function App() {
           <section className="centre">
             <WeatherBand s={snapshot} change={weatherChange} />
             <ResultBanner s={snapshot} onNewGame={() => setDialog('new')} />
-            <div className="board-stage">
+            {shown ? (
+              <div className="review-bar" role="status">
+                <button type="button" onClick={() => stepReview(-1)} disabled={review === 0} aria-label="Previous move">
+                  ◀
+                </button>
+                <span>
+                  {shown.ply === 0 ? 'Starting position' : `Reviewing ply ${shown.ply} of ${plies}: ${shown.notation ?? ''}`}
+                </span>
+                <button type="button" onClick={() => stepReview(1)} aria-label="Next move">
+                  ▶
+                </button>
+                <button type="button" onClick={() => setReview(null)}>
+                  Back to game
+                </button>
+              </div>
+            ) : (
+              plies > 0 && <p className="review-tip">Press ← and → to review earlier moves.</p>
+            )}
+            <div className={`board-stage ${shown ? 'reviewing' : ''}`}>
               <Board
-                snapshot={snapshot}
+                snapshot={boardSnapshot!}
                 marks={marks}
                 showInfluence={showInfluence}
                 onSquare={onSquare}
                 disabled={!yourTurn}
                 puffs={puffs}
                 flipped={bottom === 'black'}
-                lastMove={lastMove}
+                lastMove={shown ? shown.last_move : lastMove}
               />
             </div>
           </section>
@@ -473,6 +587,7 @@ export default function App() {
                 delay={delay}
                 onDelay={setDelay}
                 thinking={aiThinking}
+                minPause={spectatorPause}
               />
             ) : (
             <ActionPanel
@@ -526,6 +641,7 @@ export default function App() {
                   difficulties={difficulties}
                   onStart={startGame}
                   onCancel={snapshot ? () => setDialog(null) : undefined}
+                  seedsAllowed={seedsAllowed}
                   abandoning={
                     snapshot && !snapshot.result && snapshot.history.length > 0 ? snapshot.completed_rounds + 1 : undefined
                   }

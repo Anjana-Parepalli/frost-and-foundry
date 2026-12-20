@@ -1,0 +1,368 @@
+{
+ "experiment": "E12",
+ "metadata": {
+  "timestamp_utc": "2026-12-20T07:05:10+00:00",
+  "git_revision": "a343eee8b472d5cf45ed90bc7dedd793c4a9cb17",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "command": "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/cloud_capacity.py --phases sizes --label m8a-sizes",
+ "hardware": {
+  "cpu": "Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz",
+  "logical_cpus": 16,
+  "physical_cpus": "8",
+  "memory_bytes": "17179869184"
+ },
+ "engine_version": "boreas-m7",
+ "ruleset": "winter-economy-1",
+ "engine": {
+  "time_budget_s": null,
+  "max_nodes": null,
+  "max_depth": 6,
+  "selective": true,
+  "root_width": 12,
+  "inner_width": 6,
+  "build_sites": 2,
+  "deploy_variants": 2,
+  "weather_model": "persist",
+  "weights": {
+   "win": 100000.0,
+   "material": 1.0,
+   "king_zone_pressure": 0.12,
+   "in_check": 0.5,
+   "gold": 0.12,
+   "iron": 0.12,
+   "coal": 0.0,
+   "factory": 1.2,
+   "production": 0.8,
+   "production_discount": 0.85,
+   "deposit_control": 0.25,
+   "heating_risk": 40.0,
+   "technology": 1.0,
+   "hang_to_move": [
+    0.15,
+    0.5
+   ],
+   "hang_waiting": [
+    0.75,
+    0.25
+   ],
+   "mobility": 0.02,
+   "undeveloped": 0.15,
+   "deploy_safety": 0.5,
+   "coal_runway": 0.06,
+   "coal_runway_turns": 6,
+   "coal_surplus": 0.004,
+   "runway_risk": 1.5,
+   "cold_levels": [
+    0.0,
+    2.0,
+    8.0
+   ],
+   "cold_risk": 1.0,
+   "move_fuel_share": 0.5,
+   "stranded": 0.05
+  },
+  "weather_horizon": 1,
+  "ordering": "tactical",
+  "tactical_extra": 4,
+  "economic_slots": 3,
+  "quiescence": 0,
+  "quiescence_width": 4,
+  "stop_on_forced": false,
+  "fuel_aware": true
+ },
+ "difficulties": {
+  "recruit": {
+   "name": "Recruit",
+   "time_budget_s": 0.5,
+   "description": "Thinks for about half a second: the quickest, shallowest search."
+  },
+  "commander": {
+   "name": "Commander",
+   "time_budget_s": 1.0,
+   "description": "Thinks for about a second. The standard opponent."
+  },
+  "general": {
+   "name": "General",
+   "time_budget_s": 2.0,
+   "description": "Thinks for about two seconds, so it looks further ahead."
+  },
+  "marshal": {
+   "name": "Marshal",
+   "time_budget_s": 3.0,
+   "description": "Thinks for about three seconds: the deepest search."
+  }
+ },
+ "position_seeds": [
+  3,
+  11
+ ],
+ "position_plies": [
+  0,
+  7,
+  24,
+  45
+ ],
+ "phases": {
+  "sizes": {
+   "game": {
+    "mode": "local",
+    "agents": "random v random (seeded)",
+    "seed": 7,
+    "seed_lengths_tried": {
+     "0": 80,
+     "1": 178,
+     "2": 96,
+     "3": 59,
+     "4": 72,
+     "5": 95,
+     "6": 57,
+     "7": 200
+    },
+    "note": "first seed from 0 whose random game reached 200 plies (else the longest)"
+   },
+   "checkpoints": [
+    {
+     "plies": 0,
+     "rounds": 0,
+     "result": null,
+     "snapshot_bytes": 10278,
+     "snapshot_gzip": 1892,
+     "snapshot_s": 0.003241387999878498,
+     "record_json_bytes": 3476,
+     "record_json_gzip": 1185,
+     "record_s": 0.00028738699984387495,
+     "record_text_bytes": 818,
+     "record_text_gzip": 553,
+     "history_bytes": 2,
+     "history_gzip": 22,
+     "scratch_state_bytes": 4340,
+     "scratch_config_bytes": 1320,
+     "scratch_rng_bytes": 6742,
+     "scratch_meta_bytes": 168,
+     "scratch_total_bytes": 12607,
+     "scratch_total_gzip": 4669,
+     "action_log_bytes": 2,
+     "replay_s": 0.0006256500000745291,
+     "replay_matches": true,
+     "rng_restorable_from_seed_and_draws": true
+    },
+    {
+     "plies": 20,
+     "rounds": 10,
+     "result": null,
+     "snapshot_bytes": 20451,
+     "snapshot_gzip": 3087,
+     "snapshot_s": 0.0041522240007907385,
+     "record_json_bytes": 15063,
+     "record_json_gzip": 2469,
+     "record_s": 0.0004195460005576024,
+     "record_text_bytes": 958,
+     "record_text_gzip": 648,
+     "history_bytes": 11253,
+     "history_gzip": 1304,
+     "scratch_state_bytes": 4701,
+     "scratch_config_bytes": 1320,
+     "scratch_rng_bytes": 6717,
+     "scratch_meta_bytes": 169,
+     "scratch_total_bytes": 24195,
+     "scratch_total_gzip": 6093,
+     "action_log_bytes": 1380,
+     "replay_s": 0.03908964299989748,
+     "replay_matches": true,
+     "rng_restorable_from_seed_and_draws": true
+    },
+    {
+     "plies": 60,
+     "rounds": 30,
+     "result": null,
+     "snapshot_bytes": 48246,
+     "snapshot_gzip": 4957,
+     "snapshot_s": 0.00566859500031569,
+     "record_json_bytes": 43176,
+     "record_json_gzip": 4373,
+     "record_s": 0.0007774580008117482,
+     "record_text_bytes": 1561,
+     "record_text_gzip": 872,
+     "history_bytes": 38641,
+     "history_gzip": 3078,
+     "scratch_state_bytes": 4888,
+     "scratch_config_bytes": 1320,
+     "scratch_rng_bytes": 6717,
+     "scratch_meta_bytes": 169,
+     "scratch_total_bytes": 51770,
+     "scratch_total_gzip": 8048,
+     "action_log_bytes": 4219,
+     "replay_s": 0.1541529799997079,
+     "replay_matches": true,
+     "rng_restorable_from_seed_and_draws": true
+    },
+    {
+     "plies": 120,
+     "rounds": 60,
+     "result": null,
+     "snapshot_bytes": 98404,
+     "snapshot_gzip": 7743,
+     "snapshot_s": 0.007299105998754385,
+     "record_json_bytes": 94455,
+     "record_json_gzip": 7266,
+     "record_s": 0.001552575999085093,
+     "record_text_bytes": 2985,
+     "record_text_gzip": 1211,
+     "history_bytes": 88862,
+     "history_gzip": 5816,
+     "scratch_state_bytes": 4691,
+     "scratch_config_bytes": 1320,
+     "scratch_rng_bytes": 6718,
+     "scratch_meta_bytes": 170,
+     "scratch_total_bytes": 101796,
+     "scratch_total_gzip": 10943,
+     "action_log_bytes": 8517,
+     "replay_s": 0.3671071770004346,
+     "replay_matches": true,
+     "rng_restorable_from_seed_and_draws": true
+    },
+    {
+     "plies": 200,
+     "rounds": 100,
+     "result": {
+      "winner": null,
+      "reason": "round_limit"
+     },
+     "snapshot_bytes": 164253,
+     "snapshot_gzip": 11246,
+     "snapshot_s": 0.004553239999950165,
+     "record_json_bytes": 164592,
+     "record_json_gzip": 11081,
+     "record_s": 0.0022748730007151607,
+     "record_text_bytes": 5062,
+     "record_text_gzip": 1626,
+     "history_bytes": 157625,
+     "history_gzip": 9404,
+     "scratch_state_bytes": 4494,
+     "scratch_config_bytes": 1320,
+     "scratch_rng_bytes": 6718,
+     "scratch_meta_bytes": 170,
+     "scratch_total_bytes": 170362,
+     "scratch_total_gzip": 14688,
+     "action_log_bytes": 14305,
+     "replay_s": 0.7142568409999512,
+     "replay_matches": true,
+     "rng_restorable_from_seed_and_draws": true
+    }
+   ],
+   "commit_s": {
+    "n": 200,
+    "median": 0.008640002999527496,
+    "p95": 0.013263468099466989,
+    "max": 0.015431829000590369,
+    "mean": 0.008542468445020858
+   },
+   "engine_history_entry_bytes": 634,
+   "engine_fields_bytes": 174,
+   "memory": {
+    "method": "tracemalloc traced Python allocations (not RSS)",
+    "fresh_game_bytes": 10108.68,
+    "by_plies": [
+     {
+      "plies": 20,
+      "traced_bytes": 67971
+     },
+     {
+      "plies": 60,
+      "traced_bytes": 181769
+     },
+     {
+      "plies": 120,
+      "traced_bytes": 380706
+     },
+     {
+      "plies": 200,
+      "traced_bytes": 651888
+     }
+    ]
+   }
+  }
+ },
+ "phase_seconds": {
+  "sizes": 19.697193063000668
+ },
+ "skipped": [],
+ "positions": [
+  {
+   "position": "g3p0",
+   "active": "WHITE",
+   "weather": "CLEAR",
+   "round": 1,
+   "coal": [
+    28,
+    25
+   ]
+  },
+  {
+   "position": "g3p7",
+   "active": "BLACK",
+   "weather": "CLEAR",
+   "round": 4,
+   "coal": [
+    36,
+    36
+   ]
+  },
+  {
+   "position": "g3p24",
+   "active": "WHITE",
+   "weather": "CLEAR",
+   "round": 13,
+   "coal": [
+    48,
+    37
+   ]
+  },
+  {
+   "position": "g3p45",
+   "active": "BLACK",
+   "weather": "CLEAR",
+   "round": 23,
+   "coal": [
+    84,
+    11
+   ]
+  },
+  {
+   "position": "g11p0",
+   "active": "WHITE",
+   "weather": "CLEAR",
+   "round": 1,
+   "coal": [
+    28,
+    25
+   ]
+  },
+  {
+   "position": "g11p7",
+   "active": "BLACK",
+   "weather": "CLEAR",
+   "round": 4,
+   "coal": [
+    36,
+    37
+   ]
+  },
+  {
+   "position": "g11p24",
+   "active": "WHITE",
+   "weather": "SNOWFALL",
+   "round": 13,
+   "coal": [
+    37,
+    17
+   ]
+  }
+ ],
+ "total_seconds": 26.212807883001005
+}

@@ -132,6 +132,18 @@ export interface Config {
 export type GameMode = 'versus' | 'local' | 'spectate'
 export type Seat = { type: 'human' } | { type: 'ai'; preset: string; label: string }
 
+/** A past position, rebuilt by the server for reviewing earlier moves. */
+export interface Position {
+  ply: number
+  completed_rounds: number
+  weather: WeatherName
+  last_move: { from: string; to: string } | null
+  notation: string | null
+  pieces: Snapshot['pieces']
+  factories: Factory[]
+  exposure: Record<Colour, Snapshot['players']['white']['exposure']['name']>
+}
+
 export interface Snapshot {
   id: string
   seed: number | null

@@ -1,0 +1,24 @@
+{
+  "experiment": "E13 inputs: AWS list prices for the cost estimate",
+  "source": "AWS Price List API (aws pricing get-products, us-east-1 endpoint), queried 2026-12-20T10:19:05Z",
+  "region": "ap-south-1 (Asia Pacific (Mumbai)); CloudFront from India edge",
+  "note": "On-demand list prices in USD, before Free-plan credits or free-tier allowances. Not a quote.",
+  "prices": {
+    "lambda_arm_gb_second_tier1": 0.0000133334,
+    "lambda_arm_request": 0.0000002,
+    "lambda_x86_gb_second_tier1": 0.0000166667,
+    "apigw_http_request_first_300m": 0.00000105,
+    "dynamodb_write_request_unit": 0.00000071,
+    "dynamodb_read_request_unit": 0.0000001425,
+    "dynamodb_storage_gb_month_beyond_25gb": 0.285,
+    "s3_standard_gb_month_first_50tb": 0.025,
+    "s3_put_request": 0.000005,
+    "s3_get_request": 0.0000004,
+    "cloudwatch_logs_ingest_gb": 0.67,
+    "cloudwatch_logs_storage_gb_month": 0.03,
+    "cloudfront_india_data_out_gb_first_10tb": 0.109,
+    "cloudfront_india_https_request": 0.0000012
+  },
+  "account": {"plan": "FREE", "remaining_credits_usd": 100.0, "plan_expires": "2027-06-20",
+              "lambda_concurrent_executions": 10, "quota_increase_request": "1000 requested, status CASE_OPENED"}
+}

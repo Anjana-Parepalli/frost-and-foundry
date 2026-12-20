@@ -1,0 +1,62 @@
+{
+ "experiment": "E13 cloud end-to-end measurements",
+ "base_url_kind": "cloudfront",
+ "region": "ap-south-1",
+ "release": "a343eee-dirty",
+ "client": "developer laptop (India), HTTPS over the public internet",
+ "configuration": {
+  "interactive_slots": 2,
+  "spectator_slots": 1,
+  "spectator_pause_s": 5,
+  "ai_memory_mb": 1769,
+  "gameplay_memory_mb": 1024,
+  "architecture": "arm64",
+  "lambda_concurrency_quota": 10
+ },
+ "wall_s": 3.8,
+ "results": {
+  "faults": {
+   "dead_leases_recovered": {
+    "status": 200,
+    "retry_after": null,
+    "latency_s": 0.6056097469991073,
+    "revision_after": 1
+   },
+   "live_leases_reject": {
+    "status": 503,
+    "retry_after": "2",
+    "latency_s": 0.11506533400097396,
+    "revision_after": 0
+   },
+   "after_release": {
+    "status": 200,
+    "retry_after": null,
+    "latency_s": 0.5869614139992336,
+    "revision_after": 1
+   },
+   "archive_retry": {
+    "game": "a359f4a6fa6c4943a3eed95076f26b84",
+    "inline": {
+     "archive": "archived",
+     "object_versions": 1
+    },
+    "sweep": {
+     "archived": 1,
+     "archive_failed": 0,
+     "expired": 0
+    },
+    "archive_after": "archived",
+    "object_versions_after": 1,
+    "still_indexed": false
+   },
+   "wall_s": 3.7
+  }
+ },
+ "timestamp_utc": "2026-12-20T10:39:14+00:00",
+ "git_revision": "a343eee8b472d5cf45ed90bc7dedd793c4a9cb17",
+ "git_dirty": true,
+ "python": "3.12.16",
+ "platform": "macOS-26.7.5-x86_64-i386-64bit",
+ "machine": "x86_64",
+ "processor": "i386"
+}

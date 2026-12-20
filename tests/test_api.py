@@ -228,3 +228,20 @@ def test_searches_beyond_the_server_limit_are_refused_as_busy(monkeypatch):
     finally:
         controller.SEARCH_SLOTS.release()
     assert ai(g).status_code == 200
+
+
+def test_positions_replay_every_ply_and_end_at_the_live_board():
+    game = client.post("/api/games", json={"mode": "local", "seed": 5}).json()
+    gid = game["id"]
+    for _ in range(6):
+        snap = client.get(f"/api/games/{gid}").json()
+        action = snap["legal_actions"][0]
+        snap = client.post(f"/api/games/{gid}/actions", json={"action": action, "revision": snap["revision"]}).json()
+    views = client.get(f"/api/games/{gid}/positions").json()
+    assert [v["ply"] for v in views] == list(range(7))
+    assert views[0]["last_move"] is None and views[0]["pieces"] == game["pieces"]
+    key = lambda ps: sorted((p["square"], p["owner"], p["kind"]) for p in ps)  # noqa: E731
+    assert key(views[-1]["pieces"]) == key(snap["pieces"])
+    assert views[-1]["factories"] == snap["factories"]
+    assert views[-1]["weather"] == snap["weather"]
+    assert client.get("/api/games/nope/positions").status_code == 404

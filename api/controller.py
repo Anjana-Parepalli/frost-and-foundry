@@ -317,35 +317,50 @@ def submit_human_action(game: Game, revision: int, action_data: dict) -> None:
         lock.release()
 
 
-def play_ai_turn(game: Game, revision: int) -> None:
+ENGINE_STAT_KEYS = ("completed_depth", "nodes", "chance_outcomes", "value", "elapsed_s", "timed_out", "fallback")
+
+
+def choose_ai_action(state: GameState, preset: str) -> tuple[Action, dict]:
+    """The search interface: an immutable state and a server-owned difficulty in,
+    the chosen action and its search statistics out. Independent of HTTP and storage."""
+    agent = make_agent(preset, 0)
+    action = agent.choose(state)
+    return action, dict(agent.last_info)
+
+
+def apply_ai_action(game: Game, action: Action, info: dict) -> None:
+    """Validate a searched action against the authoritative rules and commit it."""
+    state = game.state
+    if action not in legal_actions(state):
+        raise ControllerError("illegal", "the engine returned an illegal action")
+    preset = game.seats[state.active]
+    game.last_ai = {
+        "agent": preset,
+        "player": state.active.name.lower(),
+        "action": action_to_dict(action),
+        "description": describe_action(state, action),
+        **{k: info.get(k) for k in (
+            "value", "completed_depth", "nodes", "evaluations", "chance_outcomes",
+            "elapsed_s", "timed_out", "fallback", "root_candidates", "legal_actions", "candidates",
+        ) if k in info},
+    }
+    _commit(game, action, "ai", engine={"preset": preset, **{k: info.get(k) for k in ENGINE_STAT_KEYS if k in info}})
+
+
+def play_ai_turn(game: Game, revision: int, mode: str | None = None) -> None:
+    """One AI turn in this process. ``mode`` restricts the endpoint to one game mode."""
     lock = _locked(game)
     try:
+        if mode is not None and game.mode != mode:
+            raise ControllerError("wrong_mode", f"this endpoint serves {mode} games; this game is {game.mode}")
         _guard(game, revision, human=False)
-        state = game.state
-        preset = game.seats[state.active]
-        agent = game.agents[state.active]
         if not SEARCH_SLOTS.acquire(timeout=SEARCH_QUEUE_TIMEOUT_S):
             raise ControllerError("busy", "the server is running other searches; try again shortly")
         try:
-            action = agent.choose(state)
+            action, info = choose_ai_action(game.state, game.seats[game.state.active])
         finally:
             SEARCH_SLOTS.release()
-        info = dict(agent.last_info)
-        game.last_ai = {
-            "agent": preset,
-            "player": state.active.name.lower(),
-            "action": action_to_dict(action),
-            "description": describe_action(state, action),
-            **{k: info.get(k) for k in (
-                "value", "completed_depth", "nodes", "evaluations", "chance_outcomes",
-                "elapsed_s", "timed_out", "fallback", "root_candidates", "legal_actions", "candidates",
-            ) if k in info},
-        }
-        _commit(game, action, "ai", engine={
-            "preset": preset,
-            **{k: info.get(k) for k in ("completed_depth", "nodes", "chance_outcomes", "value", "elapsed_s", "timed_out", "fallback")
-               if k in info},
-        })
+        apply_ai_action(game, action, info)
     finally:
         lock.release()
 

@@ -12,10 +12,10 @@ from core.economy import movement_cost, turn_income
 from core.movement import attack_map
 from core.config import Weather
 from core.movement import slide_range
-from core.rules import is_in_check, legal_actions, unaffordable_moves
+from core.rules import advance_turn, apply_action, is_in_check, legal_actions, unaffordable_moves
 from core.state import Move
 from core.technology import TECH_INFO, king_upkeep, production_upkeep
-from api.controller import AI_PRESETS, PIECE_NAMES, Game, action_to_dict
+from api.controller import AI_PRESETS, PIECE_NAMES, Game, action_from_dict, action_to_dict
 from api.notation import cold_name
 
 COAL = Resource.COAL.value
@@ -190,3 +190,52 @@ def snapshot(game: Game) -> dict:
     }
 
 
+
+
+def _board_view(state, ply: int, entry: dict | None) -> dict:
+    """What the board looked like after a ply: enough to redraw it, nothing playable."""
+    action = entry["action"] if entry else None
+    return {
+        "ply": ply,
+        "completed_rounds": state.completed_rounds,
+        "weather": state.weather.value,
+        "last_move": {"from": action["from"], "to": action["to"]} if action and action["type"] == "move" else None,
+        "notation": entry.get("notation") if entry else None,
+        "pieces": [
+            {"square": square_name(sq), "owner": p.owner.name.lower(), "kind": PIECE_NAMES[p.kind]}
+            for sq, p in enumerate(state.board) if p is not None
+        ],
+        "factories": [
+            {
+                "square": square_name(f.square),
+                "owner": f.owner.name.lower(),
+                "deploy": square_name(f.deploy_sq),
+                "order": None if f.order is None else {
+                    "piece": PIECE_NAMES[f.order.kind],
+                    "remaining": f.order.remaining,
+                    "total": state.config.production[f.order.kind].ticks,
+                },
+            }
+            for f in state.factories
+        ],
+        "exposure": {
+            p.name.lower(): cold_name(state.exposure[p.value], state.config.exposure_threshold) for p in Player
+        },
+    }
+
+
+def positions(game: Game) -> list[dict]:
+    """Every position of the game so far, rebuilt by replaying the recorded actions and drawn weather.
+
+    For reviewing earlier moves; the live game is untouched. Index 0 is the start, index k follows ply k.
+    """
+    history = list(game.history)
+    state = game.start
+    views = [_board_view(state, 0, None)]
+    for ply, entry in enumerate(history, start=1):
+        after = apply_action(state, action_from_dict(entry["action"]))
+        # A weather event is recorded for every draw, unchanged weather included.
+        weather = next((e["to"] for e in entry["events"] if e["type"] == "weather"), None)
+        state = advance_turn(after, Weather(weather) if weather is not None else None)
+        views.append(_board_view(state, ply, entry))
+    return views
