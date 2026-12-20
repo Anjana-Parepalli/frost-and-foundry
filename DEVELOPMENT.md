@@ -4,10 +4,11 @@ This document maintains implementation continuity across development sessions. I
 
 ## Current Status
 
-- **Current milestone:** 8A (cloud requirements and capacity estimation) is complete but not committed. It stops before architecture selection: no AWS service is chosen and nothing is provisioned.
-- **Commits:** milestones 1–7 are committed; the latest is `a343eee` on branch `milestone-7-winter-economy`, which is pushed. `main` on GitHub is still at milestone 4, and the repository is private. `CLAUDE_CODE_PROMPT.md` is deliberately never committed.
-- **Economy:** the candidate (`winter-economy-1`) is the adopted default, by product decision on 2026-12-20 after E11's pre-registered rule adopted nothing.
-- **Last verified results:** see "Milestone 8A record" under Testing and Performance.
+- **Current milestone:** 9B (maps, technology tree, scarcity experiments) is complete and deployed; see "Milestone 9B record". The release before it is milestone 9A (`41e936e`, tagged locally `release-9a-stable`), which is the rollback checkpoint.
+- **Deployment:** https://dq5zk8dlcb0yl.cloudfront.net in ap-south-1 (stacks `frost-foundry` and `frost-foundry-edge`).
+- **Repository:** milestones 1–9B are merged into `main` on GitHub (still private). `CLAUDE_CODE_PROMPT.md` is a local-only file: it was tracked from the first commit until the 9B cleanup, which removed it and added it to `.gitignore`. Its first version remains in the Git history. The repository guide is at the top of `README.md`, and `benchmarks/README.md` maps each script to its experiments.
+- **Rules:** new games use ruleset `tech-tree-1` (the winter economy of milestone 7 plus the two-tier technology tree). `winter-economy-1` and `legacy-m6` stay registered with unchanged fingerprints for stored games and historical benchmarks.
+- **Economy:** unchanged by 9B. E15's pre-registered screen adopted no scarcer configuration (see EXPERIMENTS.md).
 
 ## Implementation Progress
 
@@ -361,6 +362,38 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
   - Commits copy presence forward from the loaded item, so a presence write that lands between load and commit is lost. That makes the player look silent for at most one extra poll interval, harmless against a 120 s limit.
 - **Pasted invitation links:** pasting a link into a tab already showing the site changes only the fragment, which doesn't reload the page. The app now reloads on such a change, so the join dialog appears (found in the live browser test).
 
+### Milestone 9B decisions (maps, technology tree)
+
+- **New ruleset instead of an in-place change.** `tech-tree-1` is now `DEFAULT_CONFIG`. `WINTER_ECONOMY_1` and `LEGACY_CONFIG` are defined explicitly with the five original technologies and no prerequisites, and a test pins their fingerprints (`sha256:99907262d72cf488`, `sha256:c6459b5b869dd0b1`).
+  - The public rules document adds a `requires` key only to entries that have a prerequisite, so the older rulesets' documents, and therefore their fingerprints, are byte-identical.
+  - Stored games decode under their own rules and never offer the new technologies.
+- **Technology identifiers:** tier I keeps the original ids (`mechanized_rooks`…). Tier II ids end in `_2` (`mechanized_rooks_2`…), and Fuel Efficiency is `fuel_efficiency` / `fuel_efficiency_2`. FFN tokens are now an explicit table (`MR`…`RI`, `FE`, plus `MR2`…`FE2`) instead of name initials, so tier names can't collide. The notation version stays FFN-3, since only the token set grows.
+- **Prerequisites** are a small declarative mapping, `GameConfig.research_prerequisites` (tier II → tier I), validated at config construction. `research_actions` offers a technology only when it isn't owned, its prerequisite is owned, and it's affordable; king safety is checked as for every action.
+- **Tier II semantics:**
+  - Rooks II: diagonal rays of length 2. Cavalry II: orthogonal rays of length 2 plus the ordinary jumping L-moves.
+  - Both use the shared ray code, so a piece on the first square blocks the second, friendly destinations are defended but can't be entered, and enemy pieces can be captured.
+  - They are fixed at 2 squares (`SHORT_RANGE`) in every weather; Winter Logistics never extends them.
+  - Logistics II adds 2 to the winter range, capped at the clear range. Furnaces II and Insulation II reduce costs by 2 instead of 1, never below 1.
+  - `may_reach` still holds: every special pattern stays within Chebyshev distance 2. An existing exhaustive test now covers every technology.
+- **Fuel Efficiency rule (interpretation of the provisional spec):** `fuel_cost(state, player, kind, weather)` in `core/economy.py` is the single cost rule, used by `movement_cost(state, move)` and by the engine's estimates.
+  - The base is the table cost for that piece and weather. If the base is below 2, nothing changes.
+  - Otherwise tier I takes off 1 and tier II takes off 2, never below 1.
+  - So pawns and kings are never cheaper, and the blizzard queen costs 4 → 3 → 2.
+- **Engine:**
+  - `technology_value` values a tier II like its tier I, so owning both counts twice, a modest premium for the bigger effect. Fuel Efficiency is valued by the pieces whose snowfall move costs 2 or more.
+  - Coal estimates (`typical_move_cost`, the stranded-piece term) now include the player's discount.
+  - No search changes: research was already ordered with the economic actions. E15 checks research volume by tier.
+- **Maps** (`core/maps.py`):
+  - Presets are deposit dictionaries; The Foundry equals `standard_map()` exactly.
+  - Custom maps arrive as `[{square, resource}]` and are validated by the server: known squares on ranks 3–6, known resources, no duplicates, at most 32 entries.
+  - A game's map is its stored `board_map` (already in the codec), so persistence, records, replay, archive and the engine needed no format change.
+  - The map's name is derived from its deposits (`describe`): a preset or "Custom map", plus a symmetry flag and counts. It appears in the snapshot and in a new `[Map "…"]` record tag.
+- **Online preview:** `POST /join` with `{"invite", "preview": true}` returns the map and the free seat for a valid invitation without redeeming it. There is no new route and no infrastructure change.
+- **Interface:**
+  - The research tab is a prerequisite graph: one row per upgrade line, tier I → tier II, with owned, available, locked and too-expensive states. Selecting a node shows its effect, cost, prerequisite and the exact reason it's unavailable; research needs an explicit button press, so a click never spends a turn by accident.
+  - The new-game form gets a map selector with preview and a custom editor: brushes, mirroring (on by default), reset, clear, counts, and warnings for empty, coal-less or asymmetric maps.
+  - The guest's join dialog shows the map and seat.
+
 ## Assumptions and Specification Clarifications
 
 - **Initial income:** the initial state runs White's automatic phase, as the spec requires. White therefore starts its first decision with (55, 35, 35): passive income, c3 iron and g3 coal, minus 1 coal for king heating. Black's first decision state is (55, 35, 35) by symmetry (f6, b6).
@@ -584,6 +617,25 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
   - An invitation pasted into an already-open tab now opens the join dialog.
   - The exact timings of that run weren't captured.
 
+### Milestone 9B record
+
+- **Tests:** full suite 367 passed (1 warning, from a library), including a test that a stored `winter-economy-1` game decodes, offers only its five technologies, and keeps its fingerprint. `tests/test_tech_tree.py` (19) and `tests/test_maps.py` (12) are new. Six existing tests were updated to the new ruleset (roots-only research at the start; `tech-tree-1` record headers); none was weakened.
+- **Frontend:** `tsc -b`, lint (0 problems) and build are clean.
+- **Local browser** (uvicorn): custom map editor with mirroring, erase, counts and warnings; the map caption above the board; the technology tree with 12 nodes, a locked tier II explaining its prerequisite, and a research button that spends the turn and records `T:MR`.
+- **Public URL after deploy** (Playwright, fresh browser contexts, no console errors):
+  - **Online:** the host picked The Goldfields as Black. The guest's invitation preview read "You would play White on The Goldfields", and after joining d4 showed a gold deposit. The guest saw the locked reason for Mobile Cavalry II, researched Mobile Cavalry I through the tree, and the host received `T:MC` by polling, with the rival tag shown.
+  - **Versus Boreas** on Iron Basin: Boreas replied. **Local** two players on a custom map: d4 and e5 gold (mirrored), c3 empty; the game and map survived a reload. **Spectate** on No Man's Land: both engines moved after Play.
+  - A reload of a versus game kept the map and moves.
+  - The public API returned 422 for a deposit on rank 2, an unknown resource, an unknown preset, and a preset combined with deposits.
+- **Stored games after deploy:** all 48 sessions in the live table decoded with the new code (47 `winter-economy-1`, 1 `tech-tree-1`), read-only scan.
+- **E15:** see EXPERIMENTS.md. 236 games in 13.5 minutes, no reconciliation failures.
+- **Not verified:** keyboard-only operation of the technology tree and map editor beyond button focus order; the phone layout of the new panels; AI difficulty levels other than the defaults under `tech-tree-1`; Boreas's search speed under the new ruleset (not measured).
+- **Known limitations:**
+  - Boreas researches less than greedy (0.81 against 2.25 per game in E15's held-out baseline), so tier II technologies are rarely seen in engine games.
+  - The engine values tier II only as "tier I counted again".
+  - Map choice isn't part of the engine's evaluation beyond the deposits it sees.
+  - The record's `[Map]` tag shows "Custom map" for any non-preset layout; the deposits are listed in `[Deposits]`.
+
 ## Open Questions
 
 - **Cloud architecture inputs (milestone 8A):** decided on 2026-12-20 (REQUIREMENTS §0).
@@ -601,6 +653,13 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - **General and Marshal** are ordered by depth only; no match between them has been played.
 
 ## Handoff
+
+- **Milestone 9B (maps, technology tree; deployed 2026-12-20 ~18:20 IST):**
+  - Rollback: `git checkout release-9a-stable` (local tag at `41e936e`), then run `cloud/deploy.sh backend` and `cloud/deploy.sh site`. Games created under `tech-tree-1` won't open on 9A code; all older games keep working either way.
+  - E15 tooling: `python -m benchmarks.trajectory A B --variant m9-<name> [--no-swap]`, and `python -m benchmarks.scarcity_summary FILES… --save NAME` for the pre-registered target table.
+  - Open owner decision: whether to pursue the territorial economy anyway (EXPERIMENTS E15). The default is unchanged.
+  - The local server (`uvicorn api.app:app`) runs without auto-reload, so restart it after pulling rule changes. Otherwise it serves the newly built interface on top of the previous rules.
+  - The public address is CloudFront's generated name and can't be renamed. A readable address needs a custom domain (ACM certificate plus a CloudFront alias). Route 53 refused to check domain availability or prices on this free-plan account (2026-12-20), so a domain would have to come from another registrar or after a plan upgrade.
 
 - **Online duels (milestone 9A):** `python -m benchmarks.online_smoke <url>` reruns the public smoke test; it creates 2 games. Rollback: check out `d4bfdea`, then run `cloud/deploy.sh backend` and `site`. Stored data needs no migration either way: the new attributes are optional, and older code ignores them. Online games created in the meantime would stop opening after a rollback.
 - **Cloud (milestone 8B/8C):**

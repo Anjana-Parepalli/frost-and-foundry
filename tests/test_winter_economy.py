@@ -8,7 +8,7 @@ from dataclasses import replace
 import pytest
 
 from core.board import PieceType, Player, Resource, parse_square
-from core.config import DEFAULT_CONFIG, LEGACY_CONFIG, Technology, Weather
+from core.config import DEFAULT_CONFIG, LEGACY_CONFIG, WINTER_ECONOMY_1, Technology, Weather
 from core.economy import movement_cost, territorial_income
 from core.movement import attack_map
 from core.rules import (
@@ -70,8 +70,12 @@ def test_candidate_economy_and_legacy_configuration():
     assert dict(legacy.king_upkeep) == {Weather.CLEAR: 1, Weather.SNOWFALL: 2, Weather.BLIZZARD: 3}
     assert legacy.exposure_threshold == 1
     assert all(cost == 0 for row in legacy.movement_cost.values() for cost in row.values())
-    assert replace(legacy, ruleset=c.ruleset, initial_stock=c.initial_stock, passive_income=c.passive_income,
-                   king_upkeep=c.king_upkeep, exposure_threshold=3, movement_cost=c.movement_cost) == c
+    m7 = WINTER_ECONOMY_1
+    assert replace(legacy, ruleset=m7.ruleset, initial_stock=m7.initial_stock, passive_income=m7.passive_income,
+                   king_upkeep=m7.king_upkeep, exposure_threshold=3, movement_cost=m7.movement_cost) == m7
+    # The technology tree (tech-tree-1) changes only research: same economy as winter-economy-1.
+    assert replace(m7, ruleset=c.ruleset, research_cost=c.research_cost,
+                   research_prerequisites=c.research_prerequisites) == c
 
 
 def test_invalid_exposure_threshold_and_movement_table_are_rejected():

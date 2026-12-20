@@ -13,7 +13,8 @@ import math
 from dataclasses import dataclass, replace
 
 from core.board import NUM_SQUARES, PieceType, Player, Resource, Square, rank_of
-from core.config import Technology
+from core.config import Technology, Weather
+from core.economy import fuel_cost
 from core.movement import KING_STEPS, attack_map, piece_attacks, step_targets
 from core.rules import find_king
 from core.technology import king_upkeep, production_upkeep
@@ -116,6 +117,7 @@ def technology_value(state: GameState, player: Player, tech: Technology) -> floa
     coal and lowers heating risk), so this only rewards the lasting option value,
     scaled by how many pieces or factories benefit.
     """
+    tech = _LINE.get(tech, tech)  # a tier II upgrade is valued like its tier I (the same kind of benefit)
     count = sum(1 for _, piece in state.pieces(player) if piece.kind is _BENEFITS.get(tech))
     if tech is Technology.MECHANIZED_ROOKS or tech is Technology.MOBILE_CAVALRY:
         return 0.2 * count
@@ -126,10 +128,20 @@ def technology_value(state: GameState, player: Player, tech: Technology) -> floa
         return 0.08 * sliders
     if tech is Technology.ROYAL_INSULATION:
         return 0.4
+    if tech is Technology.FUEL_EFFICIENCY:
+        # Pieces whose moves cost 2 or more coal in snowfall (the common winter weather).
+        costly = sum(1 for _, p in state.pieces(player)
+                     if state.config.movement_cost[p.kind][Weather.SNOWFALL] >= 2)
+        return 0.05 * costly
     return 0.0
 
 
 _BENEFITS = {Technology.MECHANIZED_ROOKS: PieceType.ROOK, Technology.MOBILE_CAVALRY: PieceType.KNIGHT}
+_LINE = {Technology.MECHANIZED_ROOKS_2: Technology.MECHANIZED_ROOKS, Technology.MOBILE_CAVALRY_2: Technology.MOBILE_CAVALRY,
+         Technology.EFFICIENT_FURNACES_2: Technology.EFFICIENT_FURNACES,
+         Technology.WINTER_LOGISTICS_2: Technology.WINTER_LOGISTICS,
+         Technology.ROYAL_INSULATION_2: Technology.ROYAL_INSULATION,
+         Technology.FUEL_EFFICIENCY_2: Technology.FUEL_EFFICIENCY}
 _SLIDERS = (PieceType.ROOK, PieceType.BISHOP, PieceType.QUEEN)
 
 
@@ -152,14 +164,17 @@ def _heating_risk(state: GameState, player: Player, coal_income: int) -> float:
     return sum(p for w, p in outcomes if king_upkeep(state, player, w) > available)
 
 
-def move_cost_in(state: GameState, kind: PieceType, weather) -> int:
-    """Coal to move a ``kind`` piece in ``weather`` (the authoritative table, for estimates)."""
-    return state.config.movement_cost[kind][weather]
+def move_cost_in(state: GameState, kind: PieceType, weather, player: Player | None = None) -> int:
+    """Coal to move a ``kind`` piece in ``weather``: the authoritative cost rule, including
+    ``player``'s Fuel Efficiency when given (for estimates without a concrete move)."""
+    if player is None:
+        return state.config.movement_cost[kind][weather]
+    return fuel_cost(state, player, kind, weather)
 
 
 def typical_move_cost(state: GameState, player: Player, weather) -> float:
     """Mean coal to move one of the player's non-king pieces in ``weather``."""
-    costs = [move_cost_in(state, p.kind, weather) for _, p in state.pieces(player) if p.kind is not PieceType.KING]
+    costs = [move_cost_in(state, p.kind, weather, player) for _, p in state.pieces(player) if p.kind is not PieceType.KING]
     return sum(costs) / len(costs) if costs else 0.0
 
 
@@ -270,7 +285,7 @@ def _side_score(
     if weights.stranded:
         score -= weights.stranded * sum(
             PIECE_VALUES[p.kind] for _, p in state.pieces(player)
-            if p.kind is not PieceType.KING and move_cost_in(state, p.kind, state.weather) > coal
+            if p.kind is not PieceType.KING and move_cost_in(state, p.kind, state.weather, player) > coal
         )
 
     if weights.coal_runway:

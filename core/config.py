@@ -22,13 +22,22 @@ class Weather(Enum):
 
 class Technology(Enum):
     """Player-wide upgrades bought with the research action; effects live in
-    ``core.movement`` (geometry) and ``core.technology`` (upkeep)."""
+    ``core.movement`` (geometry), ``core.technology`` (upkeep) and
+    ``core.economy.movement_cost`` (fuel). Tier I keeps the original identifiers;
+    a tier II technology replaces its tier I magnitude and requires it."""
 
     MECHANIZED_ROOKS = "mechanized_rooks"
     MOBILE_CAVALRY = "mobile_cavalry"
     EFFICIENT_FURNACES = "efficient_furnaces"
     WINTER_LOGISTICS = "winter_logistics"
     ROYAL_INSULATION = "royal_insulation"
+    FUEL_EFFICIENCY = "fuel_efficiency"
+    MECHANIZED_ROOKS_2 = "mechanized_rooks_2"
+    MOBILE_CAVALRY_2 = "mobile_cavalry_2"
+    EFFICIENT_FURNACES_2 = "efficient_furnaces_2"
+    WINTER_LOGISTICS_2 = "winter_logistics_2"
+    ROYAL_INSULATION_2 = "royal_insulation_2"
+    FUEL_EFFICIENCY_2 = "fuel_efficiency_2"
 
 
 def _frozen(mapping: dict) -> Mapping:
@@ -59,12 +68,42 @@ class ProductionSpec:
     ticks: int
 
 
+# The original five technologies and prices (rulesets winter-economy-1 and legacy-m6).
+TIER_ONE_RESEARCH = {
+    Technology.MECHANIZED_ROOKS: (40, 0, 0),
+    Technology.MOBILE_CAVALRY: (35, 0, 0),
+    Technology.EFFICIENT_FURNACES: (30, 0, 0),
+    Technology.WINTER_LOGISTICS: (45, 0, 0),
+    Technology.ROYAL_INSULATION: (40, 0, 0),
+}
+# The technology tree (ruleset tech-tree-1): tier I prices unchanged, plus Fuel
+# Efficiency and one tier II upgrade of each.
+TREE_RESEARCH = {
+    **TIER_ONE_RESEARCH,
+    Technology.FUEL_EFFICIENCY: (45, 0, 0),
+    Technology.MECHANIZED_ROOKS_2: (65, 0, 0),
+    Technology.MOBILE_CAVALRY_2: (60, 0, 0),
+    Technology.EFFICIENT_FURNACES_2: (50, 0, 0),
+    Technology.WINTER_LOGISTICS_2: (70, 0, 0),
+    Technology.ROYAL_INSULATION_2: (65, 0, 0),
+    Technology.FUEL_EFFICIENCY_2: (70, 0, 0),
+}
+TREE_PREREQUISITES = {
+    Technology.MECHANIZED_ROOKS_2: Technology.MECHANIZED_ROOKS,
+    Technology.MOBILE_CAVALRY_2: Technology.MOBILE_CAVALRY,
+    Technology.EFFICIENT_FURNACES_2: Technology.EFFICIENT_FURNACES,
+    Technology.WINTER_LOGISTICS_2: Technology.WINTER_LOGISTICS,
+    Technology.ROYAL_INSULATION_2: Technology.ROYAL_INSULATION,
+    Technology.FUEL_EFFICIENCY_2: Technology.FUEL_EFFICIENCY,
+}
+
+
 @dataclass(frozen=True)
 class GameConfig:
     """Every tunable rule parameter. Defaults are the current rules (``ruleset``);
     ``LEGACY_CONFIG`` below reproduces the rules before the winter economy."""
 
-    ruleset: str = "winter-economy-1"  # recorded in game records and benchmark files
+    ruleset: str = "tech-tree-1"  # recorded in game records and benchmark files; never reuse an id
     round_limit: int = 100
     initial_stock: Inventory = (50, 30, 25)
     passive_income: Inventory = (5, 2, 1)
@@ -115,16 +154,10 @@ class GameConfig:
     )
     # Research costs (provisional, not balanced). A technology missing here cannot
     # be researched, so an empty mapping disables research entirely.
-    research_cost: Mapping[Technology, Inventory] = field(
-        default_factory=lambda: _frozen(
-            {
-                Technology.MECHANIZED_ROOKS: (40, 0, 0),
-                Technology.MOBILE_CAVALRY: (35, 0, 0),
-                Technology.EFFICIENT_FURNACES: (30, 0, 0),
-                Technology.WINTER_LOGISTICS: (45, 0, 0),
-                Technology.ROYAL_INSULATION: (40, 0, 0),
-            }
-        )
+    research_cost: Mapping[Technology, Inventory] = field(default_factory=lambda: _frozen(dict(TREE_RESEARCH)))
+    # tech -> the technology that must be owned before it can be researched.
+    research_prerequisites: Mapping[Technology, Technology] = field(
+        default_factory=lambda: _frozen(dict(TREE_PREREQUISITES))
     )
     # weather_transitions[current][next] = probability; rows sum to 1.
     weather_transitions: Mapping[Weather, Mapping[Weather, float]] = field(
@@ -145,6 +178,9 @@ class GameConfig:
             raise ValueError("resource quantities need one entry per resource")
         if any(len(cost) != len(Resource) for cost in self.research_cost.values()):
             raise ValueError("research costs need one entry per resource")
+        for tech, needed in self.research_prerequisites.items():
+            if tech not in self.research_cost or needed not in self.research_cost:
+                raise ValueError(f"prerequisite of {tech.name} refers to a technology this ruleset does not offer")
         if PieceType.KING in self.production:
             raise ValueError("kings cannot be manufactured")
         threshold = self.exposure_threshold
@@ -162,10 +198,20 @@ class GameConfig:
 
 DEFAULT_CONFIG = GameConfig()
 
+# Milestone 7 rules (the winter economy with the five original technologies).
+# Stored games and historical benchmarks keep these rules exactly.
+WINTER_ECONOMY_1 = GameConfig(
+    ruleset="winter-economy-1",
+    research_cost=_frozen(dict(TIER_ONE_RESEARCH)),
+    research_prerequisites=_frozen({}),
+)
+
 # The rules before milestone 7: more coal, cheaper heating, immediate freezing and
 # free movement. Kept for historical experiments and the frozen baseline engine.
 LEGACY_CONFIG = GameConfig(
     ruleset="legacy-m6",
+    research_cost=_frozen(dict(TIER_ONE_RESEARCH)),
+    research_prerequisites=_frozen({}),
     initial_stock=(50, 30, 30),
     passive_income=(5, 2, 2),
     king_upkeep=_frozen({Weather.CLEAR: 1, Weather.SNOWFALL: 2, Weather.BLIZZARD: 3}),

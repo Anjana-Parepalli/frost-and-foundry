@@ -153,3 +153,11 @@ All of this sits within the status route throttle (30 rps) and the account quota
 **Abandonment.** Each seat's poll writes `seen_<colour>`, at most every 15 s, with a separate `UpdateItem` that doesn't touch `rev` or `updated`. The opponent counts as idle from the later of their last poll and the last commit. After 120 s idle on their turn, the waiting seat may send `claim_abandonment` on the actions route, and the commit records `abandoned` with result reason `abandonment`. The presence writes cost about $0.7e-6 per seat every 15 s, which is small next to the polling cost above.
 
 **Rollback.** Redeploy `d4bfdea` with `cloud/deploy.sh backend` and `site`. Older code ignores the extra attributes, but online games created meanwhile would no longer open correctly.
+
+
+## 10. Maps and technology tree (milestone 9B)
+
+No infrastructure change.
+- **Maps:** a game's map is its `board_map`, already stored in the session document (`start` and `state` tiles). Custom deposits are validated in `core.maps.parse_custom` before a game is created (ranks 3–6, known squares and resources, no duplicates, at most 32 entries). An invalid map returns 422 `malformed`, and nothing is stored.
+- **Invitation preview:** `POST /join` with `preview: true` reads the state item, checks the invitation digest, and decodes only the stored start position. It returns the map and the free seat, writes nothing, and uses the existing join throttle and per-address limit.
+- **Rulesets:** new games use `tech-tree-1`. The codec registry also holds `winter-economy-1` and `legacy-m6` with unchanged fingerprints, so games stored before the redeploy keep loading under their own rules, and records and archives say which rules applied.

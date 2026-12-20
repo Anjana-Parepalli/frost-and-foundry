@@ -65,7 +65,7 @@ def research(state) -> list[Research]:
 
 def test_research_spends_gold_and_is_owned_by_the_researcher_only():
     state = initial_state(LEGACY_CONFIG)
-    assert set(research(state)) == {Research(t) for t in Technology}
+    assert set(research(state)) == {Research(t) for t in LEGACY_CONFIG.research_cost}
     after = apply_action(state, Research(MR))
     gold = Resource.GOLD.value
     assert after.inventories[W.value][gold] == state.inventories[W.value][gold] - 40
@@ -227,7 +227,7 @@ def test_royal_insulation_can_save_a_freezing_king():
 
 def test_evaluation_values_owned_technology_modestly():
     state = initial_state(LEGACY_CONFIG)
-    for tech in Technology:
+    for tech in LEGACY_CONFIG.research_cost:
         value = technology_value(state, W, tech)
         assert 0 < value < 1, tech  # well under a pawn
         assert evaluate(techs(state, white=[tech]), W) > evaluate(state, W)

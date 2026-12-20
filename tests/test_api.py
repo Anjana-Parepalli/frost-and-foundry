@@ -41,7 +41,9 @@ def test_create_game_snapshot_contents_and_no_rng_leak():
     g = new_game()
     assert g["human"] == "white" and g["active"] == "white" and g["awaiting"] == "human"
     # 20 moves, 58 factory builds and one research action per technology.
-    assert len(g["legal_actions"]) == 78 + len(g["config"]["research"]) and g["revision"] == 0
+    # Tier II technologies need their tier I first, so only the roots are researchable.
+    roots = [t for t in g["config"]["research"] if "requires" not in t]
+    assert len(g["legal_actions"]) == 78 + len(roots) and g["revision"] == 0
     # Starting stock 50/30/25, passive income 5/2/1, c3 iron and g3 coal, then 2 coal heating.
     assert g["players"]["white"]["inventory"] == {"gold": 55, "iron": 35, "coal": 28}
     assert g["config"]["max_factories_per_player"] == 2 and len(g["deposits"]) == 6

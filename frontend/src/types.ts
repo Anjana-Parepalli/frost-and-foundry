@@ -17,6 +17,28 @@ export interface TechSpec {
   category: string
   effect: string
   cost: Resources
+  /** The technology that must be owned first (tiered rulesets only). */
+  requires?: string
+}
+
+/** A deposit placement, as sent to the server for a custom map. */
+export interface DepositSpec {
+  square: string
+  resource: Resource
+}
+
+export interface MapPreset {
+  id: string
+  name: string
+  summary: string
+  deposits: DepositSpec[]
+}
+
+export interface MapInfo {
+  id: string
+  name: string
+  symmetric: boolean
+  counts: Record<Resource, number>
 }
 
 export interface Factory {
@@ -185,6 +207,7 @@ export interface Snapshot {
   pieces: { square: string; owner: Colour; kind: PieceKind }[]
   factories: Factory[]
   deposits: { square: string; resource: Resource; controller: Colour | null }[]
+  map?: MapInfo
   influence: Record<Colour, number[]>
   players: Record<Colour, PlayerInfo>
   result: { winner: Colour | null; reason: string } | null
@@ -212,4 +235,7 @@ export interface NewGameOptions {
   ai: string
   black_ai: string
   seed: number | null
+  /** A preset id, or 'custom' with ``deposits``. */
+  map?: string
+  deposits?: DepositSpec[]
 }

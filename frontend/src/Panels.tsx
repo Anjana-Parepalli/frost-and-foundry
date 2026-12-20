@@ -3,7 +3,7 @@ import { api, refOf } from './api'
 import { PieceIcon } from './pieces'
 import { Tip } from './Tip'
 import { actingColour, coalOutlook, engineName, other, seatName } from './derive'
-import type { Colour, Difficulty, Factory, GameAction, GameMode, HistoryEntry, ManufactureAction, MoveAction, NewGameOptions, PieceKind, PlayerInfo, ResearchAction, Resource, Resources, Snapshot, WeatherName } from './types'
+import type { Colour, DepositSpec, Difficulty, MapPreset, TechSpec, Factory, GameAction, GameMode, HistoryEntry, ManufactureAction, MoveAction, NewGameOptions, PieceKind, PlayerInfo, ResearchAction, Resource, Resources, Snapshot, WeatherName } from './types'
 
 const RESOURCES: Resource[] = ['gold', 'iron', 'coal']
 const WEATHER_LABEL: Record<WeatherName, string> = { clear: 'Clear', snowfall: 'Snowfall', blizzard: 'Blizzard' }
@@ -577,64 +577,127 @@ function ResearchPanel({
 }) {
   const me = s.players[actingColour(s)]
   const rival = other(actingColour(s))
-  const categories = [...new Set(s.config.research.map((t) => t.category))]
+  const techs = s.config.research
+  const byId = new Map(techs.map((t) => [t.id, t]))
+  const next = new Map(techs.filter((t) => t.requires).map((t) => [t.requires!, t]))
+  // Each upgrade line: a root technology and the technologies that build on it.
+  const lines = techs
+    .filter((t) => !t.requires || !byId.has(t.requires))
+    .map((root) => {
+      const chain = [root]
+      for (let t = next.get(root.id); t; t = next.get(t.id)) chain.push(t)
+      return chain
+    })
+  const tiered = lines.some((l) => l.length > 1)
+  const categories = [...new Set(lines.map((l) => l[0].category))]
+  const [chosen, setChosen] = useState<string | null>(null)
+  const selected = chosen ? byId.get(chosen) : undefined
+
+  const stateOf = (t: TechSpec) => {
+    if (me.technologies.includes(t.id)) return 'owned'
+    if (t.requires && !me.technologies.includes(t.requires)) return 'locked'
+    if (RESOURCES.some((r) => t.cost[r] > me.inventory[r])) return 'unaffordable'
+    return 'available'
+  }
+  const label = (t: TechSpec, i: number) => (tiered && i === 0 && !t.name.endsWith(' I') ? `${t.name} I` : t.name)
+  const costText = (t: TechSpec) =>
+    RESOURCES.filter((r) => t.cost[r] > 0)
+      .map((r) => `${t.cost[r]} ${r}`)
+      .join(', ')
+  const STATUS: Record<string, string> = {
+    owned: 'Unlocked',
+    available: 'Available',
+    locked: 'Locked',
+    unaffordable: 'Too expensive',
+  }
+
+  let detail = null
+  if (selected) {
+    const st = stateOf(selected)
+    const action = s.legal_actions.find((a): a is ResearchAction => a.type === 'research' && a.tech === selected.id)
+    const short = RESOURCES.filter((r) => selected.cost[r] > me.inventory[r])
+    const reason =
+      st === 'owned'
+        ? 'You already have this technology.'
+        : st === 'locked'
+          ? `Research ${byId.get(selected.requires!)?.name ?? 'its prerequisite'} first.`
+          : st === 'unaffordable'
+            ? `Needs ${short.map((r) => `${selected.cost[r]} ${r}`).join(', ')} (you have ${short.map((r) => `${me.inventory[r]} ${r}`).join(', ')}).`
+            : !yourTurn
+              ? 'Wait for your turn.'
+              : me.in_check
+                ? 'Not while in check: deal with the check first.'
+                : !action
+                  ? 'Not available right now.'
+                  : null
+    detail = (
+      <div className="tech-detail" aria-live="polite">
+        <div className="tech-head">
+          <b>{selected.name}</b>
+          <span className="tech-cost">{costText(selected)}</span>
+        </div>
+        <p>{selected.effect}</p>
+        {selected.requires && <p className="hint">Requires {byId.get(selected.requires)?.name}.</p>}
+        {reason ? (
+          <p className="unavailable">{reason}</p>
+        ) : (
+          <button type="button" className="primary" disabled={pending} onClick={() => action && onResearch(action)}>
+            Research {selected.name} (uses your turn)
+          </button>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="mode-body research">
+      {tiered && (
+        <div className="tech-columns" aria-hidden="true">
+          <span>Tier I</span>
+          <span>Tier II</span>
+        </div>
+      )}
       {categories.map((category) => (
         <section key={category} className="tech-category">
           <h3>{category}</h3>
-          <ul className="tech-list">
-            {s.config.research
-              .filter((t) => t.category === category)
-              .map((t) => {
-                const owned = me.technologies.includes(t.id)
-                const action = s.legal_actions.find((a): a is ResearchAction => a.type === 'research' && a.tech === t.id)
-                const short = RESOURCES.filter((r) => t.cost[r] > me.inventory[r])
-                const reason = owned
-                  ? null
-                  : !yourTurn
-                    ? null
-                    : action
-                      ? null
-                      : me.in_check
-                        ? 'Not while in check'
-                        : short.length
-                          ? `Needs ${short.map((r) => `${t.cost[r]} ${r}`).join(', ')}`
-                          : 'Not available'
-                return (
-                  <li key={t.id} className={`tech ${owned ? 'tech-owned' : ''}`}>
-                    <div className="tech-head">
-                      <b>{t.name}</b>
-                      <span className="tech-cost">
-                        {RESOURCES.filter((r) => t.cost[r] > 0)
-                          .map((r) => `${t.cost[r]} ${r}`)
-                          .join(', ')}
-                      </span>
-                    </div>
-                    <p>{t.effect}</p>
-                    <div className="tech-foot">
-                      {owned ? (
-                        <span className="tech-status">Unlocked</span>
-                      ) : reason ? (
-                        <span className="unavailable">{reason}</span>
-                      ) : (
-                        <button type="button" disabled={!action || pending} onClick={() => action && onResearch(action)}>
-                          Research
+          <ul className="tech-tree">
+            {lines
+              .filter((l) => l[0].category === category)
+              .map((line) => (
+                <li key={line[0].id} className="tech-line">
+                  {line.map((t, i) => {
+                    const st = stateOf(t)
+                    return (
+                      <span key={t.id} className="tech-step">
+                        {i > 0 && <span className={`tech-link ${stateOf(line[i - 1]) === 'owned' ? 'tech-link-open' : ''}`} aria-hidden="true" />}
+                        <button
+                          type="button"
+                          className={`tech-node tech-${st} ${chosen === t.id ? 'tech-chosen' : ''}`}
+                          aria-pressed={chosen === t.id}
+                          aria-label={`${t.name}, ${costText(t)}, ${STATUS[st]}${t.requires ? `, requires ${byId.get(t.requires)?.name}` : ''}`}
+                          title={t.effect}
+                          onClick={() => setChosen(chosen === t.id ? null : t.id)}
+                        >
+                          <span className="tech-node-name">{label(t, i)}</span>
+                          <span className="tech-node-meta">
+                            {st === 'owned' ? 'Unlocked' : costText(t)}
+                            {s.players[rival].technologies.includes(t.id) && (
+                              <span className="tech-rival" title={`${seatName(s, rival)} has it`}> · rival has it</span>
+                            )}
+                          </span>
                         </button>
-                      )}
-                      {s.players[rival].technologies.includes(t.id) && (
-                        <span className="tech-rival">{seatName(s, rival)} has it</span>
-                      )}
-                    </div>
-                  </li>
-                )
-              })}
+                      </span>
+                    )
+                  })}
+                </li>
+              ))}
           </ul>
         </section>
       ))}
+      {detail ?? <p className="hint">Select a technology to see what it does and research it.</p>}
       <p className="hint">
-        Research uses your whole turn and lasts for the rest of the game. It applies to every piece and factory you
-        have now or get later. A technology can be researched once.
+        Research uses your whole turn and lasts for the rest of the game, for every piece and factory you have now or get
+        later. {tiered ? 'A tier II technology needs its tier I first and replaces its effect with a stronger one.' : ''}
       </p>
     </div>
   )
@@ -918,6 +981,7 @@ export function NewGameForm({
   abandoning,
   seedsAllowed = true,
   onlineAvailable = false,
+  maps = [],
 }: {
   initial: NewGameOptions
   /** Server-defined difficulties, weakest first. */
@@ -930,8 +994,12 @@ export function NewGameForm({
   seedsAllowed?: boolean
   /** True when the server offers online games between two devices (the cloud service). */
   onlineAvailable?: boolean
+  /** Premade maps offered by the server (default first); empty when the server offers none. */
+  maps?: MapPreset[]
 }) {
   const [mode, setMode] = useState<GameMode>(initial.mode)
+  const [mapId, setMapId] = useState(initial.map ?? maps[0]?.id ?? 'foundry')
+  const [deposits, setDeposits] = useState<DepositSpec[]>(initial.deposits ?? maps[0]?.deposits ?? [])
   const [human, setHuman] = useState<Colour>(initial.human)
   const [ai, setAi] = useState(initial.ai)
   const [blackAi, setBlackAi] = useState(initial.black_ai)
@@ -942,7 +1010,11 @@ export function NewGameForm({
       onSubmit={(e) => {
         e.preventDefault()
         const n = seed.trim() === '' ? null : Number(seed)
-        onStart({ mode, human, ai, black_ai: blackAi, seed: n !== null && Number.isInteger(n) && n >= 0 ? n : null })
+        onStart({
+          mode, human, ai, black_ai: blackAi, seed: n !== null && Number.isInteger(n) && n >= 0 ? n : null,
+          map: maps.length ? mapId : undefined,
+          deposits: mapId === 'custom' ? deposits : undefined,
+        })
       }}
     >
       <fieldset>
@@ -983,6 +1055,9 @@ export function NewGameForm({
           <PresetSelect label="Black engine" value={blackAi} onChange={setBlackAi} difficulties={difficulties} />
           <p className="hint">You control the pace: play, pause, or step one action at a time.</p>
         </>
+      )}
+      {maps.length > 0 && (
+        <MapPicker maps={maps} mapId={mapId} onMap={setMapId} deposits={deposits} onDeposits={setDeposits} />
       )}
       {seedsAllowed ? (
         <label>
@@ -1086,6 +1161,7 @@ export function Rules({ s }: { s: Snapshot | null }) {
         Gold pays for factories and research, iron for manufacturing, and coal moves your pieces, heats your king and
         runs production. Every turn you receive fixed income plus the yield of each deposit you control: a deposit is
         yours while more of your pieces attack its square than your opponent's. Ties give nothing. Captures pay gold.
+        Where the deposits are depends on the map chosen when the game was created; it never changes during play.
       </p>
       <h3>Moving burns coal</h3>
       <p>
@@ -1116,6 +1192,14 @@ export function Rules({ s }: { s: Snapshot | null }) {
         Build on an empty square where your influence is greater, choosing an adjacent deployment square.
         {c?.max_factories_per_player != null && ` You may own at most ${c.max_factories_per_player} at a time.`} An
         enemy piece landing on a factory destroys it with its order. Pieces can stand on factories.
+      </p>
+      <h3>Research</h3>
+      <p>
+        Researching a technology uses your turn and costs gold. It lasts all game and applies to pieces and factories you
+        get later too. Some technologies have a tier II that needs tier I first and replaces its effect with a stronger
+        one: rooks and knights reach two squares (a piece on the first square blocks the second), winter range improves
+        by two, and heating, production or move costs drop by two, never below one coal. Fuel Efficiency only discounts
+        moves that normally cost 2 or more coal.
       </p>
       <h3>Manufacturing</h3>
       <p>
@@ -1201,5 +1285,127 @@ export function OnlinePanel({
         )
       )}
     </section>
+  )
+}
+
+const FILES = 'abcdefgh'
+const PAINT: (Resource | 'erase')[] = ['gold', 'iron', 'coal', 'erase']
+const mirrorOf = (sq: string) => `${FILES[7 - FILES.indexOf(sq[0])]}${9 - Number(sq[1])}`
+const editable = (sq: string) => Number(sq[1]) >= 3 && Number(sq[1]) <= 6
+
+/** A small read-only or editable 8x8 view of deposit placements (White at the bottom). */
+export function MapGrid({ deposits, onSquare }: { deposits: DepositSpec[]; onSquare?: (sq: string) => void }) {
+  const at = new Map(deposits.map((d) => [d.square, d.resource]))
+  const rows = [8, 7, 6, 5, 4, 3, 2, 1]
+  return (
+    <div className={`map-grid ${onSquare ? 'map-grid-edit' : ''}`} role={onSquare ? 'grid' : 'img'}
+      aria-label={onSquare ? 'Map editor' : `Map with ${deposits.length} deposits`}>
+      {rows.map((r) =>
+        [...FILES].map((f) => {
+          const sq = `${f}${r}`
+          const res = at.get(sq)
+          const open = editable(sq)
+          const cls = `map-cell ${(FILES.indexOf(f) + r) % 2 ? 'map-light' : 'map-dark'} ${open ? '' : 'map-home'} ${res ? `map-${res}` : ''}`
+          return onSquare && open ? (
+            <button key={sq} type="button" className={cls} onClick={() => onSquare(sq)}
+              aria-label={`${sq}${res ? `, ${res}` : ', empty'}`} />
+          ) : (
+            <span key={sq} className={cls} title={res ? `${sq}: ${res}` : undefined} />
+          )
+        }),
+      )}
+    </div>
+  )
+}
+
+function MapPicker({
+  maps,
+  mapId,
+  onMap,
+  deposits,
+  onDeposits,
+}: {
+  maps: MapPreset[]
+  mapId: string
+  onMap: (id: string) => void
+  deposits: DepositSpec[]
+  onDeposits: (d: DepositSpec[]) => void
+}) {
+  const [brush, setBrush] = useState<Resource | 'erase'>('coal')
+  const [mirror, setMirror] = useState(true)
+  const preset = maps.find((m) => m.id === mapId)
+  const shown = mapId === 'custom' ? deposits : preset?.deposits ?? []
+  const counts = Object.fromEntries(RESOURCES.map((r) => [r, shown.filter((d) => d.resource === r).length])) as Record<Resource, number>
+  const at = new Map(deposits.map((d) => [d.square, d.resource]))
+  const symmetric = deposits.every((d) => at.get(mirrorOf(d.square)) === d.resource)
+  const paint = (sq: string) => {
+    const next = new Map(at)
+    for (const target of mirror ? [sq, mirrorOf(sq)] : [sq]) {
+      if (brush === 'erase') next.delete(target)
+      else next.set(target, brush)
+    }
+    onDeposits([...next].map(([square, resource]) => ({ square, resource })))
+  }
+  const warnings: string[] = []
+  if (mapId === 'custom') {
+    if (deposits.length === 0) warnings.push('No deposits: income comes only from passive income and captures.')
+    if (counts.coal === 0) warnings.push('No coal deposits: kings are likely to freeze once the starting coal runs out.')
+    if (!symmetric) warnings.push('Not symmetric: one side starts closer to more resources.')
+  }
+  return (
+    <fieldset className="map-picker">
+      <legend>Map</legend>
+      <select value={mapId} aria-label="Map" onChange={(e) => {
+        const id = e.target.value
+        if (id === 'custom' && mapId !== 'custom') onDeposits(preset?.deposits ?? [])
+        onMap(id)
+      }}>
+        {maps.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.name}
+          </option>
+        ))}
+        <option value="custom">Custom map…</option>
+      </select>
+      <p className="hint">{mapId === 'custom' ? 'Click squares on ranks 3 to 6 to place or erase deposits.' : preset?.summary}</p>
+      <MapGrid deposits={shown} onSquare={mapId === 'custom' ? paint : undefined} />
+      <p className="map-counts">
+        {RESOURCES.map((r) => (
+          <span key={r} className={`map-count map-count-${r}`}>
+            {counts[r]} {r}
+          </span>
+        ))}
+      </p>
+      {mapId === 'custom' && (
+        <>
+          <div className="map-tools" role="group" aria-label="Brush">
+            {PAINT.map((p) => (
+              <button key={p} type="button" className={`map-brush map-brush-${p}`} aria-pressed={brush === p}
+                onClick={() => setBrush(p)}>
+                {p === 'erase' ? 'Erase' : cap(p)}
+              </button>
+            ))}
+          </div>
+          <label>
+            <input type="checkbox" checked={mirror} onChange={(e) => setMirror(e.target.checked)} /> Mirror for the other side
+            (rotational symmetry)
+          </label>
+          <div className="map-tools">
+            <button type="button" onClick={() => onDeposits(maps[0]?.deposits ?? [])}>
+              Reset to {maps[0]?.name ?? 'default'}
+            </button>
+            <button type="button" onClick={() => onDeposits([])}>
+              Clear
+            </button>
+          </div>
+          {warnings.map((w) => (
+            <p key={w} className="warning">
+              {w}
+            </p>
+          ))}
+        </>
+      )}
+      <p className="hint">Symmetric maps mirror each side's access; they do not guarantee a fair game.</p>
+    </fieldset>
   )
 }

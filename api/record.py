@@ -7,6 +7,8 @@ seed (which fixes every future weather draw) appears only after the game ends.
 
 from __future__ import annotations
 
+from core.maps import describe
+
 import hashlib
 import json
 
@@ -80,6 +82,7 @@ def game_record(game: Game) -> dict:
         "seed": game.seed if result is not None else None,
         "rules": {"fingerprint": f"sha256:{rules_hash}", "config": config},
         "start": _start(start),
+        "map": describe(start.board_map),
         "plies": game.history,
         "weather": weather,
         "result": None if result is None else {**result, "score": result_score(result)},
@@ -119,6 +122,7 @@ def record_text(record: dict) -> str:
         ("Engine", "; ".join(engines) or "none"),
         ("Rules", f'{record["rules"]["config"]["ruleset"]} {record["rules"]["fingerprint"]}'),
         ("Position", record["start"]["position"]),
+        ("Map", record["map"]["name"]),
         ("Deposits", " ".join(f"{d['square']}:{d['resource']}" for d in record["start"]["deposits"])),
         ("Weather", record["start"]["weather"]),
         ("RoundLimit", str(record["rules"]["config"]["round_limit"])),

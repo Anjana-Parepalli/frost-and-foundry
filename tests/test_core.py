@@ -69,9 +69,10 @@ def test_initial_twenty_legal_moves():
     black = play(state, ["e2e4"])
     assert len(legal_moves(black)) == 20
     # Plus factory construction on each rank-3 square (6 x 8 + 2 x 5 deploy squares)
-    # and every technology, all affordable with the starting 50 gold.
-    assert max(cost[0] for cost in state.config.research_cost.values()) <= 50
-    assert len(legal_actions(state)) == 20 + 58 + len(state.config.research_cost)
+    # and every technology without a prerequisite, all affordable with the starting 50 gold.
+    roots = [t for t in state.config.research_cost if t not in state.config.research_prerequisites]
+    assert max(state.config.research_cost[t][0] for t in roots) <= 50
+    assert len(legal_actions(state)) == 20 + 58 + len(roots)
 
 
 # --- attacks and influence ----------------------------------------------------------

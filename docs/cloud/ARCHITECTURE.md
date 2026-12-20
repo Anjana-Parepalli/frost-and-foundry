@@ -146,3 +146,8 @@ A fourth mode for two people on separate devices, built on the same components. 
 - `GET /status` is a cheap poll that reads only the state item.
 
 Each seat has its own key (stored as a digest), and the acting colour comes only from the key. Browsers poll every 2.5–20 s, backing off on errors, with no WebSockets. Engines, admission pools and the archive are unchanged. Details, cost estimate and rollback: DESIGN §9. Measured: E14.
+
+
+## 10. Maps and technology tree (milestone 9B)
+
+These are rule and interface changes only, on the same components. Maps are stored inside the existing session document. The guest's invitation preview reuses the join route, and old games keep their ruleset through the codec's ruleset registry (DESIGN §10).
