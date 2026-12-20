@@ -1,0 +1,31 @@
+{
+ "experiment": "E12",
+ "metadata": {
+  "timestamp_utc": "2026-12-20T07:09:25+00:00",
+  "git_revision": "a343eee8b472d5cf45ed90bc7dedd793c4a9cb17",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "description": "Fresh interpreter: import time of api.controller/engine.search/core.rules, and the benchmark's winter_positions() setup that the process-pool initializer also ran",
+ "command": ".venv/bin/python -c import time; t=time.perf_counter(); import api.controller, engine.search, core.rules; i=time.perf_counter()-t; from benchmarks.cloud_capacity import winter_positions; t=time.perf_counter(); winter_positions(); print(i, time.perf_counter()-t)",
+ "rows": [
+  {
+   "process_total_s": 6.560927472999538,
+   "imports_s": 0.08757704100025876,
+   "position_setup_s": 6.325808223000422
+  },
+  {
+   "process_total_s": 6.533627537000939,
+   "imports_s": 0.07316023000021232,
+   "position_setup_s": 6.34152738100056
+  },
+  {
+   "process_total_s": 6.609399177999876,
+   "imports_s": 0.07468867600073281,
+   "position_setup_s": 6.415377491999607
+  }
+ ]
+}

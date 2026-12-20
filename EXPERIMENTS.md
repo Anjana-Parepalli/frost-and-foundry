@@ -537,3 +537,194 @@ Files: `trajectory-baseline-boreas-persist-vs-boreas-e9-20261219T153336Z.json`, 
 - **Balance note found in play:** on passive income alone in Clear weather (1 coal against 2 upkeep) a king without coal deposits oscillates Cold ↔ Critical rather than freezing at once, because every second turn is affordable. The meter and warnings show this correctly.
 
 **Limitations:** 16–20 distinct games per row; greedy and random are weak proxies for human coal management; wall-clock thresholds untested beyond 300 nodes; the start-35 variant was added after seeing the screen and is exploratory.
+
+## E12. Cloud workload and capacity measurements (milestone 8A)
+
+**Question:** what does one game, one request and one search cost, how does search behave under contention, and what do hypothetical traffic scenarios demand? This is input for choosing a cloud architecture; it is not a balance or strength experiment.
+
+**Hypotheses (stated before measuring):**
+- H1: a search's CPU time equals its wall budget.
+- H2: concurrent searches on threads share one core (the GIL); a process pool scales with physical cores.
+- H3: search, not state or requests, dominates resource demand.
+
+**Method and configuration:**
+- **Environment:** revision `a343eee`, dirty (uncommitted benchmark scripts only); Intel i9-9880H, 8 physical and 16 logical cores, 16 GB; macOS 26.7.5 x86_64; CPython 3.12.16.
+- **Rules and engine:** ruleset `winter-economy-1`, engine `boreas-m7` (difficulty engine, persist weather model).
+- **Script:** `benchmarks/cloud_capacity.py`, with five phases:
+  - **sizes:** a local random-v-random game through the controller (seed 7, 200 plies).
+  - **assets:** the built frontend and the lab.
+  - **search:** 7 positions from greedy(winter)-v-random games (seeds 3 and 11; plies 0, 7, 24 and 45) at all 4 budgets, measured with `time.thread_time`.
+  - **concurrency:** 1, 2, 4 and 8 simultaneous Commander searches, plus 1 and 4 Marshal searches, as threads and as a scratch `ProcessPoolExecutor` (spawn).
+  - **load:** a uvicorn subprocess on loopback port 8011. Idle latency per endpoint; 4 spectate games looping AI moves while a probe reads a snapshot every 100 ms; and 8 simultaneous AI requests against the 4 admission slots.
+- **Inline helpers** (commands recorded in their files): worker import time, and the RSS of a bare search process.
+- **Model:** `benchmarks/capacity_model.py` combines the measurements with documented assumptions for four hypothetical scenarios and a sensitivity grid.
+- **Budget:** about 3.5 minutes of benchmark wall time, against the 8-minute cap.
+
+**Files** (`benchmarks/results/`):
+- `cloud_capacity-m8a-sizes-20261220T070459Z.json`: the sizes phase **failed** (frozensets unsupported by the JSON helper, then fixed); its assets phase is valid and used.
+- `cloud_capacity-m8a-sizes-20261220T070536Z.json`
+- `cloud_capacity-m8a-compute-20261220T070820Z.json`
+- `cloud_capacity-m8a-startup-20261220T070925Z.json`
+- `cloud_capacity-m8a-worker-rss-20261220T071421Z.json`
+- `capacity_model-m8a-20261220T071059Z.json`
+
+**Results** (full tables in `docs/cloud/CAPACITY.md` §3–§4):
+- **H1 supported:**
+  - Isolated searches used 99.2–99.6% of their wall time as thread CPU, with a maximum overrun of 2.5 ms and no fallbacks.
+  - Depth: Recruit 3.14, Commander 3.86, General 4.43, Marshal 4.86. Speed: about 560–600 nodes/s.
+- **H2 supported:**
+  - **Threads:** aggregate throughput stayed at one core. At 4 concurrent Commander searches, each kept 27% of its isolated nodes and lost 1.6 levels of depth on average.
+  - **Process pool:** at 4, searches kept 92% of their nodes with unchanged depth; at 8 on 8 physical cores, 66% and −0.44 depth.
+  - **Live server, 4 concurrent searches:** probe snapshot latency rose from 6.8 ms (median) to 222 ms (median; p95 347 ms). AI responses took a median 1.09 s (max 1.37 s), at an average depth of 2.5.
+  - **Admission burst:** 8 requests against 4 slots all succeeded; the queued four took 2.08 s.
+- **H3 supported:**
+  - Search is about 99% of modelled CPU demand in every scenario.
+  - A session is 10 KB resident when fresh, plus about 3.3 KB per ply. A durable state is about 5.1 KB, with config by ruleset id and RNG by draw count.
+  - History grows 788 B per ply; every action response carries the full history, 164 KB at 200 plies uncompressed (11 KB gzipped).
+- **Durability checks** (verified at 0, 20, 60, 120 and 200 plies):
+  - Replaying the action log reproduces the exact state; replay takes 0.71 s at 200 plies.
+  - The weather RNG is restorable from seed plus draw count.
+  - `GameState` cannot be pickled, because of the mappingproxy in `GameConfig`.
+- **Other costs:**
+  - `GET /api/lab` costs 0.58 s of CPU per request.
+  - Frontend: 102 KB gzipped.
+  - A bare search worker: about 13 MB RSS.
+- **Model** (hypothetical scenarios):
+
+  | Scenario | Mean search demand | Searches in flight, p99 |
+  | --- | ---: | ---: |
+  | Judging (20 games) | 4.4 cores | 10 |
+  | Small launch (100) | 17 cores | 27 |
+  | Growth (1,000) | 170 cores | 199 |
+  | Spectator peak (200, 60% spectating) | 74 cores | 94 |
+
+  A spectated game at the default pace demands 0.56 cores, about 7 times a versus game.
+
+**Interpretation:**
+- **Capacity:** with search on request threads, the current single-process server cannot serve even the judging scenario at full search quality.
+- **What capacity depends on:** search cores and admission policy dominate, and spectator pacing is the largest lever on them.
+- **Storage:** small in bytes, but sensitive to write amplification if history is rewritten each ply.
+
+**Limitations:**
+- One laptop, so the numbers are not cloud calibrations.
+- 1–2 rounds per concurrency level; a short live load test (8.7 s).
+- Sizes come from random-agent games.
+- The model's usage inputs are assumptions, not data.
+- Not measured: network, page load, durable-store latency, a process pool behind the live API, and brotli.
+
+## E13. Deployed cloud service: latency, search, admission and faults (milestone 8B/8C)
+
+**Question:** does the deployed service meet its latency and correctness requirements over the public internet? How deep does Boreas search on a Lambda vCPU? Does human play stay responsive while every engine pool is saturated? Do the lease, idempotency and archive protocols hold against the real DynamoDB and S3?
+
+**Hypotheses (stated before measuring):**
+- H1: ordinary routes answer within NFR-02 (p95 < 200 ms server-side) even including the network.
+- H2: engine turns take their budget plus a bounded overhead (under 0.3 s), with depth comparable to E12.
+- H3: with both engine pools saturated, human actions are unaffected and excess engine requests get 503 or 429 with `Retry-After`, never errors.
+- H4: dead leases are recovered, live leases reject, and an archive retry after a crash creates no second object.
+
+**Method and configuration:**
+- **Deployment:**
+  - ap-south-1, release `a343eee-dirty` (uncommitted milestone 8B code).
+  - CloudFront → HTTP API → Lambda (python3.12, arm64). AI functions get 1,769 MB, gameplay 1,024 MB.
+  - DynamoDB on demand, S3 archive.
+  - Slots 2 interactive and 1 spectator, spectator pause 5 s, account concurrency quota 10.
+- **Client:** developer laptop in India over the public internet. Every latency is a full HTTPS round trip through CloudFront, so it includes the network and is an upper bound on server time.
+- **Script:** `benchmarks/cloud_e2e.py --base https://dq5zk8dlcb0yl.cloudfront.net --latency-n 10 --engine-turns 8 --admission-s 45`.
+  - **latency:** 10 rounds of presets, health, local create, get, 2 actions, record, text record and positions; 5 lab fetches.
+  - **engines:** 8 engine turns per difficulty. The engine plays White; Black answers with its first legal action.
+  - **admission** (45 s), run concurrently:
+    - 4 clients playing General versus games;
+    - 3 clients spectating Marshal games;
+    - 1 client playing a local two-player game every 0.5 s.
+  - **correctness:** duplicate request id, stale revision, wrong or missing key, wrong-mode routes, illegal action, resignation.
+  - **faults** (`--phases faults`, with AWS credentials):
+    - both interactive slots set to dead leases (expired 120 s ago), then to live ones (expire in 40 s);
+    - a resigned game's state set back to `pending`, then the sweep function invoked.
+- **Telemetry:** CloudWatch Lambda metrics (invocations, errors, throttles, peak concurrency) and Logs Insights over the functions' structured `search` lines.
+- **Seeds:** server-chosen (the cloud ignores client seeds), so positions are not reproducible. Each archived record contains its seed.
+
+**Files** (`benchmarks/results/`):
+- `cloud_e2e-m8c-20261220T103447Z.json`: latency, engines, admission and correctness.
+- `cloud_e2e-m8c-faults-20261220T103914Z.json`: the faults result.
+- Failed attempts, kept:
+  - `…103509Z`: boto3 found no credentials;
+  - `…103522Z` and `…103901Z`: the probe itself used the reserved word `archive`;
+  - `…103836Z`: the game-creation limit returned 429 after 30 games that hour.
+- `cloud_telemetry-m8c-20261220T104109Z.json`: per-minute search telemetry, Lambda metrics and the sweep recovery.
+- `cloud_prices-m8b-20261220T101905Z.json`: Mumbai list prices, the input for the cost estimate.
+
+**Results:**
+- **Ordinary routes**, end to end from India (median / p95 / max):
+
+  | Route | Median | p95 | Max |
+  | --- | ---: | ---: | ---: |
+  | presets | 57 ms | 128 ms | 138 ms |
+  | create | 120 ms | 145 ms | 158 ms |
+  | get | 62 ms | 67 ms | 67 ms |
+  | action | 81 ms | 140 ms | 150 ms |
+  | record | 63 ms | 75 ms | 78 ms |
+  | positions | 64 ms | 79 ms | 84 ms |
+  | lab | 65 ms | 109 ms | 110 ms |
+
+  The lab is 5.7 KB on the wire (gzip).
+- **Engine turns, 8 per difficulty, 0 fallbacks:**
+
+  | Difficulty | Latency median / p95 | Search median | Overhead median / p95 | Depth mean (E12 laptop) | Nodes median (E12 laptop) |
+  | --- | --- | ---: | --- | --- | --- |
+  | Recruit | 0.60 / 0.94 s | 0.50 s | 0.09 / 0.43 s | 3.0 (3.14) | 423 (302) |
+  | Commander | 1.15 / 1.15 s | 1.00 s | 0.14 / 0.15 s | 3.75 (3.86) | 794 (559) |
+  | General | 2.12 / 2.18 s | 2.00 s | 0.11 / 0.18 s | 4.5 (4.43) | 1,696 (1,153) |
+  | Marshal | 3.12 / 3.23 s | 3.00 s | 0.12 / 0.23 s | 4.5 (4.86) | 2,429 (1,791) |
+- **Admission under saturation (45 s):**
+
+  | Client | Requests | Outcome | Latency of successes |
+  | --- | ---: | --- | --- |
+  | Interactive (4 clients) | 84 | 42 × 200, 42 × 503 `busy` | median 2.10 s, max 2.91 s |
+  | Spectator (3 clients) | 31 | 11 × 200, 10 × 503 `busy`, 10 × 429 `paced` | median 3.14 s |
+  | Local human (1 client) | 72 | 72 × 200 | median 84 ms, p95 151 ms, max 1.10 s |
+
+  - Rejections answered in a median of 69 ms (interactive) and 63 ms (spectator).
+  - CloudWatch recorded 0 errors and 0 throttles on all four functions. Peak concurrent executions: 7 of 10 for the account; 4 interactive (2 searching plus rejections in flight), 3 spectator and 5 gameplay.
+- **Search under saturation** (Logs Insights; different positions, not a paired comparison):
+  - 42 General searches: mean depth 4.19, median 1,387 nodes, every search 2.00 s.
+  - The 8 isolated General searches a minute earlier: depth 4.5, median 1,668 nodes.
+  - Marshal spectator searches during saturation: depth 5.0, median 2,694 nodes.
+- **Correctness through CloudFront:**
+  - A duplicate request id returned the identical snapshot, still at revision 1.
+  - A stale revision got 409 `stale`.
+  - A wrong or missing key got 401 for reads and actions.
+  - `ai-move` and `spectate-move` on a local game got 409 `wrong_mode`.
+  - An illegal action got 422, with the revision unchanged.
+  - Resignation returned the result and revealed the seed.
+  - A direct call to the API Gateway URL without the origin header got 403.
+- **Faults:**
+  - Dead leases were recovered: the engine turn was admitted (200) and committed.
+  - Live leases were rejected with 503 and `Retry-After: 2`, revision unchanged.
+  - After the leases were released, turns were admitted (200).
+  - Archive retry: the resigned game was archived inline (1 S3 version). Set back to pending, the sweep reported `archived: 1`; the game left the index, still at 1 version.
+- **Defect found and fixed during E13:**
+  - The first fault run failed with `ValidationException: reserved keyword: archive`. `DynamoStore.set_archived` and `mark_expiring` used the reserved word `archive` without an alias, and the in-memory store used by the unit tests cannot reject that.
+  - In production, finished games were written to S3 but never marked archived. Expiry of abandoned games would also have failed.
+  - Fixed by aliasing (`#a`), with a regression test that runs every `DynamoStore` call against the official reserved-word list.
+  - After redeploying, one sweep invocation found 3 stuck games and archived all 3. The bucket kept 3 objects with 3 versions, so the retry wrote nothing new.
+
+**Interpretation:**
+- **H1 holds.** Every ordinary route's p95 stays at or below 145 ms including the network; NFR-08 and NFR-09 hold as well.
+- **H2 holds.** Engine overhead beyond the budget is about 0.1–0.15 s typical. Recruit had one slow turn (0.43 s at p95), likely a cold start. Depth matches E12 within about 0.4 plies. More nodes per budget on a Lambda vCPU than on the laptop, by about 40%, is suggestive only: the positions are different early-game positions.
+- **H3 holds:**
+  - Human play kept its idle latency while both pools were saturated, as the separate-function design intends (NFR-18).
+  - Excess engine requests were rejected quickly with `Retry-After`; nothing failed.
+  - The General depth and nodes under load were lower than the isolated sample, but the positions differ. Each search runs in its own Lambda execution, so a paired same-position test is needed before claiming NFR-14 either way.
+- **H4 holds after the fix.** The reserved-word defect is exactly the kind of fault that only a live dependency reveals. The sweep recovering the stuck games is real evidence that the recovery path works.
+
+**Limitations:**
+- **Samples and client:** small samples (8 turns per difficulty, one 45 s saturation run) from one client location.
+- **Not reproducible positions:** server seeds were not chosen, so there is no paired comparison with E12.
+- **Lambda environments:** cold starts were not separated. Peak concurrency of 7 of 10 means a larger burst would reach account throttling before admission. This is why application admission is not a hard isolation guarantee.
+- **Not measured:**
+  - NFR-01 page load;
+  - Firefox and Safari;
+  - users outside India;
+  - long games (more than 30 plies) in the cloud;
+  - an expiry run with real 7-day-old sessions, though the sweep and expiry code paths are covered by unit tests and the alias fix;
+  - ruleset migration with a stored legacy game in the cloud (unit tests only).

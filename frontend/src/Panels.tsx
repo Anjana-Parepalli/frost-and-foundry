@@ -290,6 +290,7 @@ const GUIDE_STEPS = [
   ['One action per turn', 'Move a piece, build a factory or order a piece at one of your factories. Each uses your whole turn.'],
   ['Captures and territory pay', 'Captures pay gold. Each deposit pays its resource every turn to the side with more pieces bearing on it.'],
   ['Factories make pieces', 'A factory turns iron into a new piece over a few turns, burning coal as it works. The piece appears on its deployment square.'],
+  ['Not quite chess', 'There is no castling and no en passant. Everything else moves as in chess, until the weather shortens the long-range pieces.'],
   ['Moves burn coal', 'Moving a piece costs coal by piece and weather, whatever the distance: queens cost most, kings move free, and pawns are free only in clear weather. A piece without coal to move still attacks, defends and gives check.'],
   ['Weather bites', 'Snowfall and blizzards shorten rook, bishop and queen moves and raise coal costs. The forecast shows the odds for the next round.'],
   ['Keep the king warm', 'Each of your turn starts burns coal to heat your king. If you cannot pay in full, it gets one step colder: Cold, then Critical, then frozen, and you lose. Each fully paid heating warms it one step.'],
@@ -339,6 +340,8 @@ function MoveHint({ s, selected }: { s: Snapshot; selected: string | null }) {
               ? `This ${piece.kind} moves free in ${weather}.`
               : `Moving this ${piece.kind} costs ${s.movement_cost[piece.kind]} coal in ${weather}, whatever the distance.`}{' '}
             Pick a highlighted square; red rings are captures.
+            {piece.kind === 'king' && ' Kings cannot castle in this game.'}
+            {piece.kind === 'pawn' && ' There is no en passant capture.'}
           </p>
         )
       ) : (
@@ -908,6 +911,7 @@ export function NewGameForm({
   onStart,
   onCancel,
   abandoning,
+  seedsAllowed = true,
 }: {
   initial: NewGameOptions
   /** Server-defined difficulties, weakest first. */
@@ -916,6 +920,8 @@ export function NewGameForm({
   onCancel?: () => void
   /** Round of a game in progress that starting a new one would abandon. */
   abandoning?: number
+  /** False when the server always draws the weather seed itself (the cloud service). */
+  seedsAllowed?: boolean
 }) {
   const [mode, setMode] = useState<GameMode>(initial.mode)
   const [human, setHuman] = useState<Colour>(initial.human)
@@ -963,10 +969,14 @@ export function NewGameForm({
           <p className="hint">You control the pace: play, pause, or step one action at a time.</p>
         </>
       )}
-      <label>
-        Weather seed (optional)
-        <input inputMode="numeric" pattern="[0-9]*" value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="Random" />
-      </label>
+      {seedsAllowed ? (
+        <label>
+          Weather seed (optional)
+          <input inputMode="numeric" pattern="[0-9]*" value={seed} onChange={(e) => setSeed(e.target.value)} placeholder="Random" />
+        </label>
+      ) : (
+        <p className="hint">The server draws the weather seed and reveals it in the record when the game ends.</p>
+      )}
       {abandoning !== undefined && (
         <p className="warning">Your game in progress (round {abandoning}) will be abandoned and cannot be resumed.</p>
       )}
@@ -992,6 +1002,7 @@ export function SpectatorControls({
   delay,
   onDelay,
   thinking,
+  minPause,
 }: {
   s: Snapshot
   playing: boolean
@@ -1000,8 +1011,12 @@ export function SpectatorControls({
   delay: number
   onDelay: (ms: number) => void
   thinking: boolean
+  /** Server-enforced minimum pause between spectated engine moves, in seconds. */
+  minPause?: number
 }) {
   const over = !!s.result
+  const floor = Math.round((minPause ?? 0) * 1000)
+  const shown = Math.max(delay, floor)
   const status = over
     ? 'Game over.'
     : thinking
@@ -1021,10 +1036,13 @@ export function SpectatorControls({
         </button>
       </div>
       <label className="volume">
-        Pause between actions: {(delay / 1000).toFixed(1)} s
-        <input type="range" min={0} max={3000} step={100} value={delay} onChange={(e) => onDelay(Number(e.target.value))} />
+        Pause between actions: {(shown / 1000).toFixed(1)} s
+        <input type="range" min={floor} max={floor + 3000} step={100} value={shown} onChange={(e) => onDelay(Number(e.target.value))} />
       </label>
-      <p className="hint">Each action waits for the previous search to finish, so engine searches never overlap.</p>
+      <p className="hint">
+        Each action waits for the previous search to finish, so engine searches never overlap.
+        {floor > 0 && ` To share engine time fairly, the server allows one spectated move every ${(floor / 1000).toFixed(0)} s at most.`}
+      </p>
     </section>
   )
 }
@@ -1039,6 +1057,15 @@ export function Rules({ s }: { s: Snapshot | null }) {
         start manufacturing a piece. Income, heating, production and deployment happen automatically at the start
         of your turn.
       </p>
+      <div className="rules-notice" role="note">
+        <b>Differences from chess</b>
+        <ul>
+          <li>No castling.</li>
+          <li>No en passant.</li>
+          <li>No fifty-move or repetition draws; the game is drawn after {c?.round_limit ?? 100} rounds instead.</li>
+          <li>Kings are never captured, and a king can also lose by freezing.</li>
+        </ul>
+      </div>
       <h3>Resources</h3>
       <p>
         Gold pays for factories and research, iron for manufacturing, and coal moves your pieces, heats your king and
@@ -1090,9 +1117,6 @@ export function Rules({ s }: { s: Snapshot | null }) {
       <p>
         Checkmate wins. A frozen king loses, and freezing is decided before checkmate. No legal action, including moves
         you cannot pay for, is a stalemate draw, and the game is drawn after {c?.round_limit ?? 100} rounds. Kings are never captured.
-      </p>
-      <p className="hint">
-        Castling and en passant are not part of this game, and the fifty-move and repetition rules do not apply.
       </p>
     </div>
   )

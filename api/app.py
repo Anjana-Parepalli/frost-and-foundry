@@ -28,10 +28,10 @@ from api.controller import (
 )
 from api.lab import evidence_path, lab_data
 from api.record import game_record, record_text
-from api.serialize import snapshot
+from api.serialize import positions, snapshot
 
 STATUS = {"not_found": 404, "malformed": 422, "illegal": 422, "stale": 409, "not_your_turn": 409,
-          "game_over": 409, "busy": 409}
+          "game_over": 409, "busy": 409, "wrong_mode": 409}
 
 app = FastAPI(title="Frost & Foundry")
 registry = GameRegistry()
@@ -117,8 +117,17 @@ def post_action(game_id: str, body: ActionRequest) -> dict:
 
 @app.post("/api/games/{game_id}/ai-move")
 def post_ai_move(game_id: str, body: RevisionRequest) -> dict:
+    """The engine's turn in a human-versus-engine game."""
     game = _run(registry.get, game_id)
-    _run(play_ai_turn, game, body.revision)
+    _run(play_ai_turn, game, body.revision, "versus")
+    return snapshot(game)
+
+
+@app.post("/api/games/{game_id}/spectate-move")
+def post_spectate_move(game_id: str, body: RevisionRequest) -> dict:
+    """The next engine turn in an engine-versus-engine game (a separate route, as in the cloud deployment)."""
+    game = _run(registry.get, game_id)
+    _run(play_ai_turn, game, body.revision, "spectate")
     return snapshot(game)
 
 
@@ -145,6 +154,11 @@ def get_evidence(name: str):
 @app.get("/api/games/{game_id}/record")
 def get_record(game_id: str) -> dict:
     return game_record(_run(registry.get, game_id))
+
+
+@app.get("/api/games/{game_id}/positions")
+def get_positions(game_id: str) -> list[dict]:
+    return positions(_run(registry.get, game_id))
 
 
 @app.get("/api/games/{game_id}/record.txt", response_class=PlainTextResponse)

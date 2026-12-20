@@ -4,10 +4,10 @@ This document maintains implementation continuity across development sessions. I
 
 ## Current Status
 
-- **Current milestone:** 7 (the winter economy) is complete but not committed. AWS deployment has not started, and no cloud resources are provisioned.
-- **Commits:** milestones 1–6 are committed; the latest is `ca7c925` on branch `milestone-6-boreas-balance`. `CLAUDE_CODE_PROMPT.md` is deliberately never committed.
+- **Current milestone:** 8A (cloud requirements and capacity estimation) is complete but not committed. It stops before architecture selection: no AWS service is chosen and nothing is provisioned.
+- **Commits:** milestones 1–7 are committed; the latest is `a343eee` on branch `milestone-7-winter-economy`, which is pushed. `main` on GitHub is still at milestone 4, and the repository is private. `CLAUDE_CODE_PROMPT.md` is deliberately never committed.
 - **Economy:** the candidate (`winter-economy-1`) is the adopted default, by product decision on 2026-12-20 after E11's pre-registered rule adopted nothing.
-- **Last verified results:** see "Milestone 7 record" under Testing and Performance.
+- **Last verified results:** see "Milestone 8A record" under Testing and Performance.
 
 ## Implementation Progress
 
@@ -156,6 +156,45 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - **API, records, UI:** snapshots carry `movement_cost`, legal moves' `coal`, `unaffordable_moves`, per-player `exposure`, `heating_now` and `heating_outlook`. Records are version 3 / FFN-3 with `fuel` and `exposure` events and the full config. The UI shows the exposure meter, heating and freezing warnings, per-piece move costs in the weather band, the selected piece's cost badge, dashed unclickable "needs coal" squares, and the engine's coal use in its readout.
 - **Experiments:** E11 in `EXPERIMENTS.md`; lab section "The winter economy".
 
+### Milestone 8A — Cloud requirements and capacity estimation (done, uncommitted)
+
+- **Documents:**
+  - [`docs/cloud/REQUIREMENTS.md`](docs/cloud/REQUIREMENTS.md): FR-01 to FR-55 and NFR-01 to NFR-61, with priority, status, acceptance criteria and gaps; invariants against targets; architecturally significant requirements and their tensions; the proposed retention policy; open questions.
+  - [`docs/cloud/CAPACITY.md`](docs/cloud/CAPACITY.md): measurements, the capacity model, bottlenecks and limitations.
+- **Measurement scripts (scratch, benchmark-only):**
+  - `benchmarks/cloud_capacity.py`: sizes, assets, isolated search, thread against process-pool contention, and the live API over loopback.
+  - `benchmarks/capacity_model.py`: scenario arithmetic over the measured files.
+  - Tests in `tests/test_cloud_capacity.py`.
+- **Unchanged:** no gameplay, engine or API change.
+- **Frontend follow-up** (owner request, same session):
+  - Kings show their cold exposure on the board: a blue glow and rime at Cold, frost climbing the sides with icicles at Critical, and a block of ice at Frozen. The level comes from the server snapshot.
+  - Move review: ← and → step through earlier positions, and Esc or "Back to game" returns. `GET /api/games/{id}/positions` rebuilds every position by replaying the recorded actions and drawn weather from the start state, so nothing new is stored and nothing hidden is revealed. The board is read-only while reviewing; reviewed positions show pieces, factories, weather and king frost, but not check highlights. Each review fetch replays the whole game (about 0.7 s at 200 plies, E12), and it's refetched only when the game has moved on.
+  - "No castling, no en passant" is now a quick-start step, a "Differences from chess" notice at the top of the rules, and part of the king and pawn move hints.
+
+### Milestone 8B/8C — AWS deployment (deployed 2026-12-20, uncommitted)
+
+- **Live:** https://dq5zk8dlcb0yl.cloudfront.net, in ap-south-1. Stacks: `frost-foundry` (backend, SAM) and `frost-foundry-edge` (CloudFront). SAM also created its artifact stack, `aws-sam-cli-managed-default`. The $10/month budget alert goes to the owner's address.
+- **Design:** [`docs/cloud/ARCHITECTURE.md`](docs/cloud/ARCHITECTURE.md) (components, flows, failure modes, security, costs, traceability) and [`docs/cloud/DESIGN.md`](docs/cloud/DESIGN.md) (codec, data model, commit, admission, archive and expiry protocols, operations).
+- **Code:**
+  - `cloud/`:
+    - `codec.py`: versioned JSON session codec;
+    - `store.py`: DynamoDB and in-memory stores with identical conditions;
+    - `archive.py`: S3 write-once archive;
+    - `service.py`: the request logic for all routes, admission, archive and sweep;
+    - `handlers.py`: the Lambda entry points.
+  - Templates: `cloud/template.yaml` and `cloud/edge.yaml`. Scripts: `cloud/build.sh` and `cloud/deploy.sh`.
+  - Tests: `tests/test_cloud_service.py`. The cloud benchmark is `benchmarks/cloud_e2e.py`.
+- **Shared code paths:**
+  - `api/controller.py` now exposes the search as `choose_ai_action(state, preset)` and `apply_ai_action`, used by both the local server and the AI functions.
+  - `play_ai_turn` takes the route's mode, and the local API gained `POST /api/games/{id}/spectate-move`. `ai-move` now serves versus games only.
+- **Frontend:**
+  - The session key is kept in `localStorage['frost-foundry-sessions']` and sent as `Authorization: Bearer`.
+  - Every mutation carries a request id, reused on one automatic retry after a network error.
+  - `busy` and `paced` responses are retried after `Retry-After`; busy retries are bounded at 12.
+  - Spectate uses its own route. The pace slider starts at the server's minimum pause.
+  - The weather-seed field is hidden when the server always draws the seed.
+  - A game that can't be restored, including old local sessions without a key, shows "could not be reopened" and the new-game dialog. Nothing is migrated automatically.
+
 ## Technical Decisions
 
 - **Coordinates:** square = `rank * 8 + file`, a1 = 0, h8 = 63; White moves toward increasing rank.
@@ -273,6 +312,31 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - **Candidate retained by product decision.** E11's rule adopted nothing; the product owner then chose to keep the candidate (2026-12-20). The experiment did not adopt it; the decision did.
 - **Self-play duplication.** Colour-swapped self-play games are identical, so E7 and E11 self-play rows hold 20 distinct games; `benchmarks/economy_screen.py` verifies this (ignoring wall-clock latency fields) and reports it.
 
+### Milestone 8A decisions
+
+- **Durable size measured with a scratch representation.** No persistence codec exists, so sizes come from `to_jsonable` output, labelled as scratch. Production persistence is deliberately not implemented.
+- **Two durability facts verified, and they change what a store must hold:**
+  - The weather RNG can be restored from seed plus draw count. The 6.7 KB `getstate()` need not be stored.
+  - The action log, with drawn weather, replays to the exact state.
+- **`GameState` cannot be pickled** (mappingproxy in `GameConfig`). Any multi-process or stored design needs a codec or replay; the process pool in the benchmark sends position indices for this reason.
+- **Thread and process comparison is a scratch benchmark.** The API still runs searches on request threads; nothing was changed in production code.
+- **Capacity scenarios are hypothetical.** Their assumptions are listed in `benchmarks/capacity_model.ASSUME` and CAPACITY §4.2, so they can be changed and rerun (`python -m benchmarks.capacity_model --save`).
+
+### Milestone 8B/8C decisions
+
+- **Two stacks.** CloudFront takes minutes to create, and new accounts can be blocked from it. Keeping it separate means the backend and data never roll back because of the edge. The edge stack takes the API domain and origin secret as parameters.
+- **Origin protection without extra services:** a secret `X-Origin-Verify` header is checked in the functions. The value is the backend stack's id: not in the repository or client, but readable by account principals. WAF was not added: it costs money, and route throttles plus admission cover the abuse requirements.
+- **Session RNG stored as the full Mersenne Twister state** (3.4 KB packed), not seed plus draw count. The E12 finding that seed plus count works stays true, but the full state doesn't depend on how many draws a weather sample consumes.
+- **Seeds are always server-chosen in the cloud.** A client seed would reveal future weather (NFR-35), so the cloud ignores it and the UI hides the field. The local server still accepts seeds for experiments.
+- **Fixed lease slots instead of a counter.** Each slot is one item, claimed with a conditional update, recovered when its lease expires, and released in the commit transaction (fencing). A crashed holder therefore can't leak capacity, and a late result can't commit.
+- **Leases outlive the function.** The lease is the budget plus 20 s, longer than the 15 s timeout, so a lease only expires when its holder is dead.
+- **Archive marking in the terminal commit.** The sweep, not a queue, does the recovery: one scheduled function every 10 minutes is the smallest mechanism that recovers without a player returning.
+- **History rows stay after archiving.** Records of finished games keep downloading from DynamoDB; the S3 archive is the permanent copy. Finished games are never expired.
+- **Expiry uses a marker, not TTL.** Correctness never depends on TTL timing. TTL removes only the abuse counters.
+- **Arm64 and memory:** the AI functions get 1,769 MB, one vCPU by AWS documentation; more memory would not help single-threaded search. Gameplay gets 1,024 MB: replay and record routes are CPU-bound for long games.
+- **No reserved or provisioned concurrency at quota 10.** AWS keeps 100 executions unreserved, so reservations are impossible until the quota is at least 110. The admission slots (2 + 1) are the real limit. The limits are best-effort, not hard isolation, and this is disclosed.
+- **Lab served from a summary precomputed at build time** (`cloud/lab.json` inside the package), together with the 49 allowlisted evidence files. The functions never read `benchmarks/`.
+
 ## Assumptions and Specification Clarifications
 
 - **Initial income:** the initial state runs White's automatic phase, as the spec requires. White therefore starts its first decision with (55, 35, 35): passive income, c3 iron and g3 coal, minus 1 coal for king heating. Black's first decision state is (55, 35, 35) by symmetry (f6, b6).
@@ -290,6 +354,18 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - The greedy agent scores each action by the expected evaluation of the next decision state, which is the opponent's turn. It does not model the opponent's reply.
 
 ## Known Limitations and Technical Debt
+
+- **Cloud (milestone 8B/8C):**
+  - **Capacity:**
+    - The Lambda quota of 10 caps the service: at most 3 concurrent searches. A burst larger than about 7 concurrent requests can hit account throttling (503 from API Gateway, without our error body). The client treats any bare 503 or 429 as busy, retrying after 2 s with the same bounded retries. Admission does not guarantee isolation.
+    - NFR-17 (4 simultaneous searches) is not met until the quota rises.
+  - **Unmeasured:** NFR-14 under load has no paired same-position measurement (E13).
+  - **Retention:**
+    - Expiry of 7-day-old sessions has run only in unit tests.
+    - Finished games keep their DynamoDB rows indefinitely, as do records, which are tiny.
+  - **Origin secret:** the secret derived from the stack id isn't rotated. A redeploy keeps it; replacing the stack changes it, and the edge stack must then be redeployed.
+  - **Old sessions:** sessions from the local server, or games created before session keys, can't be opened in the cloud. There is no migration.
+  - **Seeds:** client seeds are ignored in the cloud, so seeded demonstrations need the local server.
 
 - **Search limits:**
   - Pure-Python search reaches depth 3–4 in about 1 s and 3 at 0.5 s (EXPERIMENTS.md E3).
@@ -430,7 +506,44 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - **Browser** (Playwright, built frontend, 1440×900 and 390×844; prepared positions from a scratch server not in the repo): unaffordable moves shown dashed and unclickable with the right hint and badge; Critical ledger warning; recovery Critical → Cold with `[K@e1 warming]`; a freeze ending with the correct result, meter and history; an AI turn spending fuel, shown in history and the readout; text and JSON exports (version 3, FFN-3, `winter-economy-1`, exposure); local and spectate modes; the phone layout; the lab's winter section. Console: only the expected 404 for a stale game id.
 - **Benchmarks:** about 18.6 minutes for E11, within the 25-minute cap; 0 reconciliation failures in 264 recorded games.
 
+### Milestone 8A record (2026-12-20)
+
+- **Python:** 296 tests pass (`.venv/bin/python -m pytest`, about 79 s). New: `tests/test_cloud_capacity.py` (5).
+- **Benchmarks:** E12, about 3.5 minutes of an 8-minute cap. The first sizes run failed (frozenset encoding) and is kept; its assets phase is valid.
+- **Headline measurements** (details in CAPACITY.md):
+  - Each search burns CPU equal to its budget.
+  - Threads give one core in total: 4 concurrent searches keep 27% of their nodes and lose 1.6 levels of depth, and ordinary requests slow from 7 ms to 222 ms.
+  - A process pool keeps 92% of nodes at 4 searches.
+  - Lab requests cost 0.58 core-s each.
+  - Snapshots carry the full history (164 KB at 200 plies, uncompressed).
+  - A spectated game demands 0.56 cores.
+  - Modelled judging demand: about 4.4 cores and 10 searches in flight at p99.
+
+### Milestone 8B/8C record (2026-12-20)
+
+- **Tests:** 320 passed, plus 1 warning from a library. That includes 22 cloud-service tests:
+  - codec round trip, rulesets and the RNG;
+  - session keys, idempotency and conflicts;
+  - admission, pacing and lease recovery;
+  - archive retry, expiry, handlers and parity with a local game;
+  - DynamoDB reserved words.
+- **Checks:** frontend `tsc`, lint (0 problems) and build are clean. `sam validate --lint` and CloudFormation `validate-template` pass. `sam build` ran without Docker (pure Python, so the arm64 package needs nothing native).
+- **Deployed and verified** in a browser (Chromium):
+  - a versus game as Black (Boreas opened with a factory);
+  - refresh restore from DynamoDB;
+  - arrow-key review;
+  - spectate at the server's 5 s pace;
+  - the Engine lab, with all 47 referenced evidence files returning 200;
+  - no console errors or warnings.
+  - A game created before three backend redeploys still loads.
+- **E13** (`EXPERIMENTS.md`): ordinary routes at p95 ≤ 145 ms end to end; engine overhead about 0.1–0.15 s; human play unaffected while both engine pools were saturated; 0 Lambda errors or throttles; the fault probes pass.
+- **Defect found live and fixed:** DynamoDB reserved word `archive` in `set_archived` and `mark_expiring` (E13). After the fix, one sweep archived the 3 stuck games without creating new object versions.
+
 ## Open Questions
+
+- **Cloud architecture inputs (milestone 8A):** decided on 2026-12-20 (REQUIREMENTS §0).
+- **Repository and `main`:** the repository is still private and GitHub `main` is at milestone 4. The submission needs a public repository; this awaits owner approval.
+- **Lambda quota:** the increase to 1,000 was requested but is not confirmed. When it is granted, raise `InteractiveSlots` and `SpectatorSlots`, and consider reservations once at least 100 executions remain unreserved.
 
 - **Economy (decided 2026-12-20):** the candidate is retained as the default by product decision, because it passed every target held out with Boreas and never froze Boreas. Accepted risk: weak players freeze often (25% of greedy and 60% of random self-play games on the screen). Revisit after human playtests.
 - **Not run:** the optional weather-model comparison under the winter economy, and General/Marshal under the new rules.
@@ -444,6 +557,14 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 
 ## Handoff
 
+- **Cloud (milestone 8B/8C):**
+  - Public URL: https://dq5zk8dlcb0yl.cloudfront.net, in ap-south-1.
+  - Redeploy: `cloud/deploy.sh backend|edge|site|all`. It keeps the existing budget email when `BUDGET_EMAIL` is unset.
+  - Tests: `pytest tests/test_cloud_service.py`, which uses the in-memory store and archive with the same conditions.
+  - Live checks: `python -m benchmarks.cloud_e2e --base <url> [--phases faults]`. The faults phase writes to the live table and needs AWS credentials.
+  - Operations, spend control and teardown: DESIGN §8.
+  - The old local server is unchanged and still runs games in memory.
+
 - **Run locally:**
   - Install: `.venv/bin/pip install -r requirements.txt pytest httpx` (`pyproject.toml` lists the same dependencies but is not an installable package).
   - API: `.venv/bin/uvicorn api.app:app --port 8000`.
@@ -452,8 +573,8 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - **Deployment implications of Marshal:**
   - A Marshal move holds one Python interpreter for about 3 s, and searches share the interpreter's lock. Several concurrent games therefore share one core: each still answers within its budget but sees less deep.
   - The server caps concurrent searches at 4 (`MAX_CONCURRENT_SEARCHES`). A move request then waits at most 10 s for a slot plus 3 s of search, so roughly 13 s in the worst case, well under typical 30–120 s proxy timeouts. Requests beyond that get `409 busy`, which the client already shows as a retryable error.
-  - For a demo, one instance with 1 vCPU is enough; one search at a time gets the full depth. To serve many simultaneous Marshal games, run several single-process instances behind sticky sessions, or move games to shared storage first.
-- **Shortest AWS path (recommended, not provisioned):** one container (Python 3.12, built `frontend/dist`, `uvicorn api.app:app --host 0.0.0.0 --port 8080`) on **AWS App Runner**, with min and max instances both 1 so the in-memory registry stays consistent. A single EC2 or Lightsail instance is the equivalent fallback.
+  - For a demo, one instance with 1 vCPU is enough; one search at a time gets the full depth. (Superseded by E12: the modelled judging load needs about 4.4 cores of search, and threads in one process give only one.) To serve many simultaneous Marshal games, run several single-process instances behind sticky sessions, or move games to shared storage first.
+- **Shortest AWS path (milestone 4–6 note; superseded by milestone 8A: an in-memory single instance cannot meet the durability decisions in REQUIREMENTS.md, and the architecture is now pending owner selection):** one container (Python 3.12, built `frontend/dist`, `uvicorn api.app:app --host 0.0.0.0 --port 8080`) on **AWS App Runner**, with min and max instances both 1 so the in-memory registry stays consistent. A single EC2 or Lightsail instance is the equivalent fallback.
   - A Dockerfile is not written yet.
   - Lambda needs the persistence work listed under limitations.
   - No credentials are stored in the repository.
@@ -463,6 +584,15 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
   - The controller should validate human actions with `apply_action`, sample weather with its own seeded RNG from `weather_outcomes(after)`, then call `advance_turn`.
   - Agents never see future weather.
 - **Milestone 7 benchmarks:** economies are `benchmarks/trajectory.ECONOMIES` (`--variant m7-legacy|m7-cold|m7-candidate|m7-cheap-move|m7-start-35`); summarize with `python -m benchmarks.economy_screen FILES --save NAME`. To show a run in the lab, add it to `WINTER_SCREEN` or `WINTER_HELDOUT` in `api/lab.py`.
+- **Next step (milestone 8B onward):** the owner, with outside review, chooses the cloud architecture from REQUIREMENTS.md and CAPACITY.md. Architecture-neutral implications from E12:
+  - run search in worker processes, one per dedicated core, with bounded admission, away from the request-handling interpreter
+  - externalize sessions with a commit conditional on the revision
+  - append history rather than rewriting it
+  - archive completed records once
+  - compress responses
+  - cache the lab output
+  - enforce spectator and creation limits on the server
+  - add a health endpoint and structured logs with game ids redacted
 - **Deployment implications of milestone 7:** none beyond milestone 6 — the rules add no state outside `GameState`, and no new dependencies. Search latency under the new rules was not benchmarked (E11 used fixed node counts); in browser play Recruit's moves finished in 0.50 s against a 0.5 s budget. Games remain in memory, so one instance is still required.
 - **Benchmarks:** `python -m benchmarks.match A B --pairs N --budget S --round-limit R` saves to `benchmarks/results/`. Record every run in `EXPERIMENTS.md`. To show a new run in the Engine lab, add its file to `MATCHES` in `api/lab.py` with the right label: before or with technologies.
 - **Milestone 6 benchmarks:**

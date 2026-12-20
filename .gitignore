@@ -4,3 +4,8 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 .playwright-mcp/
+
+# Cloud build output and local installers
+.cloud-build/
+.aws-sam/
+*.pkg

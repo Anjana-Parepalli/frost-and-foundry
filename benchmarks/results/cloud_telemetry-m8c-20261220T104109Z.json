@@ -1,0 +1,190 @@
+{
+ "experiment": "E13 cloud search telemetry (CloudWatch Logs Insights over the functions' structured 'search' lines)",
+ "query": "filter event = \"search\" | stats count(*), avg(depth), pct(nodes, 50), avg(search_s), sum(fallback) by preset, bin(1m)",
+ "window": "2026-12-20 10:24-10:40 UTC; benchmark phases: engines 10:33, admission (saturation) 10:33:50-10:34:40, faults 10:38-10:39",
+ "note": "Per-minute aggregates; positions differ between minutes, so rows are not same-position comparisons.",
+ "lambda_metrics_last_30min": {
+  "GameplayFunction": {
+   "invocations": 342,
+   "errors": 0,
+   "throttles": 0,
+   "max_concurrent": 5
+  },
+  "InteractiveAiFunction": {
+   "invocations": 124,
+   "errors": 0,
+   "throttles": 0,
+   "max_concurrent": 4
+  },
+  "SpectatorAiFunction": {
+   "invocations": 50,
+   "errors": 0,
+   "throttles": 0,
+   "max_concurrent": 3
+  },
+  "SweepFunction": {
+   "invocations": 2,
+   "errors": 0,
+   "throttles": 0,
+   "max_concurrent": 1
+  },
+  "account_max_concurrent": 7,
+  "account_quota": 10
+ },
+ "sweep_recovery_after_alias_fix": {
+  "pending_before": 3,
+  "archived": 3,
+  "archive_failed": 0,
+  "pending_after": 0,
+  "s3_objects": 3,
+  "s3_versions": 3
+ },
+ "rows": {
+  "InteractiveAiLogs": [
+   {
+    "minute_utc": "10:24",
+    "preset": "commander",
+    "searches": 1,
+    "mean_depth": 4.0,
+    "median_nodes": 902.0,
+    "mean_search_s": 1.0,
+    "fallbacks": 0
+   },
+   {
+    "minute_utc": "10:28",
+    "preset": "commander",
+    "searches": 1,
+    "mean_depth": 4.0,
+    "median_nodes": 930.0,
+    "mean_search_s": 1.0,
+    "fallbacks": 0
+   },
+   {
+    "minute_utc": "10:29",
+    "preset": "commander",
+    "searches": 1,
+    "mean_depth": 4.0,
+    "median_nodes": 759.0,
+    "mean_search_s": 1.005,
+    "fallbacks": 0
+   },
+   {
+    "minute_utc": "10:33",
+    "preset": "marshal",
+    "searches": 8,
+    "mean_depth": 4.5,
+    "median_nodes": 2415.0,
+    "mean_search_s": 3.0,
+    "fallbacks": 0
+   },
+   {
+    "minute_utc": "10:33",
+    "preset": "recruit",
+    "searches": 8,
+    "mean_depth": 3.0,
+    "median_nodes": 415.0,
+    "mean_search_s": 0.502,
+    "fallbacks": 0
+   },
+   {
+    "minute_utc": "10:33",
+    "preset": "general",
+    "searches": 8,
+    "mean_depth": 4.5,
+    "median_nodes": 1668.0,
+    "mean_search_s": 2.004,
+    "fallbacks": 0
+   },
+   {
+    "minute_utc": "10:33",
+    "preset": "commander",
+    "searches": 8,
+    "mean_depth": 3.75,
+    "median_nodes": 785.0,
+    "mean_search_s": 1.002,
+    "fallbacks": 0
+   },
+   {
+    "minute_utc": "10:34",
+    "preset": "general",
+    "searches": 42,
+    "mean_depth": 4.19,
+    "median_nodes": 1387.0,
+    "mean_search_s": 2.001,
+    "fallbacks": 0
+   },
+   {
+    "minute_utc": "10:35",
+    "preset": "recruit",
+    "searches": 2,
+    "mean_depth": 4.0,
+    "median_nodes": 441.0,
+    "mean_search_s": 0.504,
+    "fallbacks": 0
+   },
+   {
+    "minute_utc": "10:38",
+    "preset": "recruit",
+    "searches": 1,
+    "mean_depth": 4.0,
+    "median_nodes": 451.0,
+    "mean_search_s": 0.5,
+    "fallbacks": null
+   },
+   {
+    "minute_utc": "10:39",
+    "preset": "recruit",
+    "searches": 3,
+    "mean_depth": 4.0,
+    "median_nodes": 449.0,
+    "mean_search_s": 0.506,
+    "fallbacks": null
+   }
+  ],
+  "SpectatorAiLogs": [
+   {
+    "minute_utc": "10:30",
+    "preset": "commander",
+    "searches": 5,
+    "mean_depth": 4.0,
+    "median_nodes": 904.0,
+    "mean_search_s": 1.0,
+    "fallbacks": 0
+   },
+   {
+    "minute_utc": "10:31",
+    "preset": "commander",
+    "searches": 9,
+    "mean_depth": 3.44,
+    "median_nodes": 763.0,
+    "mean_search_s": 1.001,
+    "fallbacks": 0
+   },
+   {
+    "minute_utc": "10:32",
+    "preset": "commander",
+    "searches": 4,
+    "mean_depth": 3.0,
+    "median_nodes": 559.0,
+    "mean_search_s": 1.001,
+    "fallbacks": 0
+   },
+   {
+    "minute_utc": "10:34",
+    "preset": "marshal",
+    "searches": 11,
+    "mean_depth": 5.0,
+    "median_nodes": 2694.0,
+    "mean_search_s": 3.003,
+    "fallbacks": 0
+   }
+  ]
+ },
+ "timestamp_utc": "2026-12-20T10:41:08+00:00",
+ "git_revision": "a343eee8b472d5cf45ed90bc7dedd793c4a9cb17",
+ "git_dirty": true,
+ "python": "3.12.16",
+ "platform": "macOS-26.7.5-x86_64-i386-64bit",
+ "machine": "x86_64",
+ "processor": "i386"
+}

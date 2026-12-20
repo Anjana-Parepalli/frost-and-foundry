@@ -1,0 +1,236 @@
+{
+ "experiment": "E12",
+ "metadata": {
+  "timestamp_utc": "2026-12-20T07:04:44+00:00",
+  "git_revision": "a343eee8b472d5cf45ed90bc7dedd793c4a9cb17",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "command": "/Users/anjanaparepalli/Desktop/0. Working Material/Hackathons/AWS Winter Hacks/frost-and-foundry/benchmarks/cloud_capacity.py --phases sizes,assets --label m8a-sizes",
+ "hardware": {
+  "cpu": "Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz",
+  "logical_cpus": 16,
+  "physical_cpus": "8",
+  "memory_bytes": "17179869184"
+ },
+ "engine_version": "boreas-m7",
+ "ruleset": "winter-economy-1",
+ "engine": {
+  "time_budget_s": null,
+  "max_nodes": null,
+  "max_depth": 6,
+  "selective": true,
+  "root_width": 12,
+  "inner_width": 6,
+  "build_sites": 2,
+  "deploy_variants": 2,
+  "weather_model": "persist",
+  "weights": {
+   "win": 100000.0,
+   "material": 1.0,
+   "king_zone_pressure": 0.12,
+   "in_check": 0.5,
+   "gold": 0.12,
+   "iron": 0.12,
+   "coal": 0.0,
+   "factory": 1.2,
+   "production": 0.8,
+   "production_discount": 0.85,
+   "deposit_control": 0.25,
+   "heating_risk": 40.0,
+   "technology": 1.0,
+   "hang_to_move": [
+    0.15,
+    0.5
+   ],
+   "hang_waiting": [
+    0.75,
+    0.25
+   ],
+   "mobility": 0.02,
+   "undeveloped": 0.15,
+   "deploy_safety": 0.5,
+   "coal_runway": 0.06,
+   "coal_runway_turns": 6,
+   "coal_surplus": 0.004,
+   "runway_risk": 1.5,
+   "cold_levels": [
+    0.0,
+    2.0,
+    8.0
+   ],
+   "cold_risk": 1.0,
+   "move_fuel_share": 0.5,
+   "stranded": 0.05
+  },
+  "weather_horizon": 1,
+  "ordering": "tactical",
+  "tactical_extra": 4,
+  "economic_slots": 3,
+  "quiescence": 0,
+  "quiescence_width": 4,
+  "stop_on_forced": false,
+  "fuel_aware": true
+ },
+ "difficulties": {
+  "recruit": {
+   "name": "Recruit",
+   "time_budget_s": 0.5,
+   "description": "Thinks for about half a second: the quickest, shallowest search."
+  },
+  "commander": {
+   "name": "Commander",
+   "time_budget_s": 1.0,
+   "description": "Thinks for about a second. The standard opponent."
+  },
+  "general": {
+   "name": "General",
+   "time_budget_s": 2.0,
+   "description": "Thinks for about two seconds, so it looks further ahead."
+  },
+  "marshal": {
+   "name": "Marshal",
+   "time_budget_s": 3.0,
+   "description": "Thinks for about three seconds: the deepest search."
+  }
+ },
+ "position_seeds": [
+  3,
+  11
+ ],
+ "position_plies": [
+  0,
+  7,
+  24,
+  45
+ ],
+ "phases": {
+  "sizes": {
+   "error": "TypeError: Object of type frozenset is not JSON serializable"
+  },
+  "assets": {
+   "frontend": [
+    {
+     "file": "assets/index-BNq7kU0A.css",
+     "bytes": 30948,
+     "gzip": 7945
+    },
+    {
+     "file": "assets/index-DQ1D7kai.js",
+     "bytes": 299881,
+     "gzip": 93300
+    },
+    {
+     "file": "favicon.svg",
+     "bytes": 220,
+     "gzip": 190
+    },
+    {
+     "file": "index.html",
+     "bytes": 565,
+     "gzip": 348
+    }
+   ],
+   "frontend_total": {
+    "bytes": 331614,
+    "gzip": 101783
+   },
+   "brotli": "not measured (no brotli module installed)",
+   "lab_payload": {
+    "bytes": 39348,
+    "gzip": 5739,
+    "compute_s_in_process": 0.5727844310004002
+   },
+   "lab_evidence_files": {
+    "count": 49,
+    "bytes_total": 13203343,
+    "bytes_max": 928943
+   },
+   "benchmark_results_dir": {
+    "files": 58,
+    "bytes_total": 13457573
+   }
+  }
+ },
+ "phase_seconds": {
+  "sizes": 7.213437084001271,
+  "assets": 0.5929112659996463
+ },
+ "skipped": [],
+ "positions": [
+  {
+   "position": "g3p0",
+   "active": "WHITE",
+   "weather": "CLEAR",
+   "round": 1,
+   "coal": [
+    28,
+    25
+   ]
+  },
+  {
+   "position": "g3p7",
+   "active": "BLACK",
+   "weather": "CLEAR",
+   "round": 4,
+   "coal": [
+    36,
+    36
+   ]
+  },
+  {
+   "position": "g3p24",
+   "active": "WHITE",
+   "weather": "CLEAR",
+   "round": 13,
+   "coal": [
+    48,
+    37
+   ]
+  },
+  {
+   "position": "g3p45",
+   "active": "BLACK",
+   "weather": "CLEAR",
+   "round": 23,
+   "coal": [
+    84,
+    11
+   ]
+  },
+  {
+   "position": "g11p0",
+   "active": "WHITE",
+   "weather": "CLEAR",
+   "round": 1,
+   "coal": [
+    28,
+    25
+   ]
+  },
+  {
+   "position": "g11p7",
+   "active": "BLACK",
+   "weather": "CLEAR",
+   "round": 4,
+   "coal": [
+    36,
+    37
+   ]
+  },
+  {
+   "position": "g11p24",
+   "active": "WHITE",
+   "weather": "SNOWFALL",
+   "round": 13,
+   "coal": [
+    37,
+    17
+   ]
+  }
+ ],
+ "total_seconds": 14.350834103001034
+}

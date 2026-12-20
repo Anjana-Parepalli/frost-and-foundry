@@ -1,0 +1,34 @@
+{
+ "experiment": "E12",
+ "metadata": {
+  "timestamp_utc": "2026-12-20T07:14:20+00:00",
+  "git_revision": "a343eee8b472d5cf45ed90bc7dedd793c4a9cb17",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "description": "Peak RSS (ru_maxrss, bytes on macOS) of a bare search process: after importing core+engine, and after one Commander search from the initial position",
+ "code": "import resource, time; from dataclasses import replace; from core.rules import initial_state; from engine.presets import DIFFICULTY_ENGINE; from engine.search import search; a=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss; r=search(initial_state(), replace(DIFFICULTY_ENGINE, time_budget_s=1.0, max_nodes=None)); b=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss; print(a, b, r.nodes, r.completed_depth)",
+ "rows": [
+  {
+   "maxrss_bytes_after_imports": 12455936,
+   "maxrss_bytes_after_commander_search": 12697600,
+   "nodes": 697,
+   "completed_depth": 4
+  },
+  {
+   "maxrss_bytes_after_imports": 12673024,
+   "maxrss_bytes_after_commander_search": 12918784,
+   "nodes": 712,
+   "completed_depth": 4
+  },
+  {
+   "maxrss_bytes_after_imports": 12886016,
+   "maxrss_bytes_after_commander_search": 13107200,
+   "nodes": 690,
+   "completed_depth": 4
+  }
+ ]
+}

@@ -611,3 +611,42 @@ button.primary:hover:not(:disabled) { background: var(--amber-hot); }
   .lab-aside { grid-column: 2; margin-top: -0.3rem; }
 }
 button.link { background: none; border: none; padding: 0; color: var(--ice); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* --- king cold exposure: frost creeps over the king; frozen kings are sealed in ice ---- */
+.ice { position: absolute; inset: 4%; width: 92%; height: 92%; z-index: 4; pointer-events: none; overflow: visible; }
+.ice-rime { fill: #e2f2fc; stroke: #4f97c6; stroke-width: 1.6; }
+.ice-crust { fill: rgba(214, 238, 252, 0.88); stroke: #5aa2d1; stroke-width: 1.4; }
+.ice-sprig path { fill: none; stroke: #f2faff; stroke-width: 2.6; stroke-linecap: round;
+  filter: drop-shadow(0 0 0.8px #1f5f8c) drop-shadow(0 0 2px rgba(110, 185, 235, 0.95)); }
+.ice-sprig .ice-icicle { fill: #e6f5fe; stroke: #4f97c6; stroke-width: 1; }
+.ice-face { fill: rgba(150, 206, 242, 0.55); stroke: #eef9ff; stroke-width: 3;
+  filter: drop-shadow(0 0 1.2px #1f5f8c) drop-shadow(0 0 5px rgba(120, 195, 245, 0.9)); }
+.ice-top { fill: rgba(236, 248, 255, 0.7); }
+.ice-side { fill: rgba(90, 160, 210, 0.5); }
+.ice-shine { fill: none; stroke: rgba(255, 255, 255, 0.95); stroke-width: 3; stroke-linecap: round; }
+.ice-crack { fill: none; stroke: rgba(255, 255, 255, 0.85); stroke-width: 1.6; filter: drop-shadow(0 0 0.6px #2a6e9c); }
+.square.king-cold { box-shadow: inset 0 0 12px 2px rgba(110, 185, 235, 0.65); }
+.square.king-critical { box-shadow: inset 0 0 18px 5px rgba(110, 185, 235, 0.85), inset 0 0 0 2px rgba(200, 235, 255, 0.8); }
+.square.king-frozen { box-shadow: inset 0 0 22px 7px rgba(110, 185, 235, 0.95), inset 0 0 0 3px #d8f0ff; }
+.square.selected.king-cold, .square.selected.king-critical, .square.selected.king-frozen {
+  box-shadow: inset 0 0 0 3px var(--amber), inset 0 0 0 5px rgba(0, 0, 0, 0.25), inset 0 0 16px 5px rgba(110, 185, 235, 0.85);
+}
+.square.king-cold .piece { filter: drop-shadow(0 0 4px rgba(110, 185, 235, 0.95)) saturate(0.7); }
+.square.king-critical .piece { filter: drop-shadow(0 0 6px rgba(110, 185, 235, 1)) saturate(0.4) brightness(1.08); }
+.square.king-frozen .piece { filter: saturate(0.25) brightness(1.1) drop-shadow(0 0 3px rgba(110, 185, 235, 1)); }
+@media (prefers-reduced-motion: no-preference) {
+  .ice { animation: ice-in 0.9s ease-out; }
+  .square.king-critical .ice-climb { animation: ice-glint 2.8s ease-in-out infinite; }
+}
+@keyframes ice-in { from { opacity: 0; transform: scale(0.9); } }
+@keyframes ice-glint { 50% { opacity: 0.7; } }
+
+.rules-notice { border-left: 3px solid var(--amber); background: rgba(220, 143, 46, 0.08); padding: 0.5rem 0.8rem; margin: 0.6rem 0 1rem; }
+.rules-notice ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+
+/* --- reviewing earlier moves ------------------------------------------------------------ */
+.review-bar { display: flex; align-items: center; gap: 0.6rem; justify-content: center; margin: 0 0 0.5rem;
+  padding: 0.35rem 0.7rem; border: 1px solid var(--amber); background: rgba(220, 143, 46, 0.12); }
+.review-bar span { flex: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.review-tip { margin: 0 0 0.4rem; text-align: center; font-size: 0.8rem; opacity: 0.6; }
+.board-stage.reviewing .board { filter: sepia(0.25) saturate(0.85); }

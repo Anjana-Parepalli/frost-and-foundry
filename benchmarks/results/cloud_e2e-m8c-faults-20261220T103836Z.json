@@ -1,0 +1,30 @@
+{
+ "experiment": "E13 cloud end-to-end measurements",
+ "base_url_kind": "cloudfront",
+ "region": "ap-south-1",
+ "release": "a343eee-dirty",
+ "client": "developer laptop (India), HTTPS over the public internet",
+ "configuration": {
+  "interactive_slots": 2,
+  "spectator_slots": 1,
+  "spectator_pause_s": 5,
+  "ai_memory_mb": 1769,
+  "gameplay_memory_mb": 1024,
+  "architecture": "arm64",
+  "lambda_concurrency_quota": 10
+ },
+ "wall_s": 2.1,
+ "results": {
+  "faults": {
+   "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://dq5zk8dlcb0yl.cloudfront.net/api/games'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429",
+   "wall_s": 2.0
+  }
+ },
+ "timestamp_utc": "2026-12-20T10:38:36+00:00",
+ "git_revision": "a343eee8b472d5cf45ed90bc7dedd793c4a9cb17",
+ "git_dirty": true,
+ "python": "3.12.16",
+ "platform": "macOS-26.7.5-x86_64-i386-64bit",
+ "machine": "x86_64",
+ "processor": "i386"
+}

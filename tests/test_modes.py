@@ -32,7 +32,8 @@ def act(g, action, revision=None):
 
 
 def ai(g):
-    return client.post(f"/api/games/{g['id']}/ai-move", json={"revision": g["revision"]})
+    route = "spectate-move" if g["mode"] == "spectate" else "ai-move"
+    return client.post(f"/api/games/{g['id']}/{route}", json={"revision": g["revision"]})
 
 
 def resign(g):
@@ -59,7 +60,7 @@ def test_human_versus_boreas_is_the_default():
 def test_local_players_alternate_through_the_same_validation():
     g = create(mode="local")
     assert g["mode"] == "local" and g["ai"] is None and g["awaiting"] == "human"
-    assert code(ai(g)) == (409, "not_your_turn")
+    assert code(ai(g)) == (409, "wrong_mode")  # no engine seat: the AI route serves versus games only
     g = act(g, move("e2", "e4")).json()
     assert g["active"] == "black" and g["awaiting"] == "human"
     assert all(a["from"][1] in "78" for a in g["legal_actions"] if a["type"] == "move")
@@ -116,3 +117,13 @@ def test_invalid_game_requests_are_rejected():
     g = create(mode="local")
     bad = client.post(f"/api/games/{g['id']}/actions", json={"revision": 0, "action": {"type": "teleport"}})
     assert bad.status_code == 422
+
+
+def test_each_ai_route_serves_only_its_own_mode():
+    versus = create(ai="recruit")
+    watch = create(mode="spectate", ai="recruit")
+    wrong = client.post(f"/api/games/{versus['id']}/spectate-move", json={"revision": 0})
+    assert code(wrong) == (409, "wrong_mode")
+    wrong = client.post(f"/api/games/{watch['id']}/ai-move", json={"revision": 0})
+    assert code(wrong) == (409, "wrong_mode")
+    assert client.get(f"/api/games/{watch['id']}").json()["revision"] == 0

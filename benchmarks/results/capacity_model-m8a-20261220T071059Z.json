@@ -1,0 +1,504 @@
+{
+ "experiment": "E12",
+ "metadata": {
+  "timestamp_utc": "2026-12-20T07:10:59+00:00",
+  "git_revision": "a343eee8b472d5cf45ed90bc7dedd793c4a9cb17",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "inputs": {
+  "sizes": "cloud_capacity-m8a-sizes-20261220T070536Z.json",
+  "compute": "cloud_capacity-m8a-compute-20261220T070820Z.json",
+  "assets": "cloud_capacity-m8a-sizes-20261220T070459Z.json"
+ },
+ "measured": {
+  "search_cpu_s": {
+   "recruit": 0.49760009400000094,
+   "commander": 0.9963535240000017,
+   "general": 1.9911701919999985,
+   "marshal": 2.986767641
+  },
+  "search_wall_s": {
+   "recruit": 0.500162750000527,
+   "commander": 1.0004251840000506,
+   "general": 2.000546668001334,
+   "marshal": 3.000341672999639
+  },
+  "cpu_action_s": 0.009833333333333335,
+  "cpu_snapshot_s": 0.004399999999999999,
+  "cpu_create_s": 0.005,
+  "cpu_record_s": 0.0013333333333333346,
+  "cpu_lab_s": 0.58,
+  "cpu_presets_s": 0.0009999999999999987,
+  "snapshot_bytes": [
+   10278,
+   769.875
+  ],
+  "snapshot_gzip": [
+   1892,
+   46.77
+  ],
+  "record_bytes": [
+   3476,
+   805.58
+  ],
+  "record_gzip": [
+   1185,
+   49.48
+  ],
+  "history_bytes_per_ply": 788.115,
+  "state_bytes": 5058,
+  "rng_bytes": 6742,
+  "config_bytes": 1320,
+  "memory_game_bytes": [
+   10108.68,
+   3259.44
+  ],
+  "rss_baseline_kb": 44440,
+  "frontend_gzip": 101783,
+  "frontend_bytes": 331614,
+  "lab_gzip": 5739,
+  "lab_bytes": 39348,
+  "agent_game_lengths": [
+   {
+    "file": "trajectory-m7-candidate-boreas-persist-vs-greedy-winter-m7-heldout-20261219T165441Z.json",
+    "plies_mean": 61.4375
+   },
+   {
+    "file": "trajectory-m7-candidate-greedy-winter-vs-greedy-winter-m7-screen-20261219T164545Z.json",
+    "plies_mean": 81.7
+   }
+  ]
+ },
+ "assumptions": {
+  "difficulty_mix": {
+   "recruit": 0.2,
+   "commander": 0.5,
+   "general": 0.2,
+   "marshal": 0.1
+  },
+  "think_s": 15.0,
+  "spectate_delay_s": 0.9,
+  "client_overhead_s": 0.1,
+  "completed_plies": 70,
+  "completion_rate": 0.5,
+  "abandoned_plies": 20,
+  "export_rate": 0.2,
+  "utilization_target": 0.6,
+  "log_bytes_per_request": 300,
+  "log_bytes_per_search": 500,
+  "abandoned_retention_days": 7,
+  "requests_per_session_start": 3
+ },
+ "scenarios": {
+  "judging": {
+   "scenario": "judging",
+   "active_games": 20,
+   "mix": {
+    "versus": 0.6,
+    "local": 0.1,
+    "spectate": 0.3
+   },
+   "duty_factor": 0.1,
+   "lab_visit_rate": 0.5,
+   "burst_factor": 2.0,
+   "note": "judges arrive in clusters, try the lab, often spectate",
+   "mean_search_wall_s": 1.3003886429003615,
+   "mean_search_cpu_s": 1.2946075833000008,
+   "cycle_versus_s": 16.400388642900364,
+   "cycle_spectate_s": 2.3003886429003617,
+   "human_actions_per_s": 0.8650233110092423,
+   "ai_decisions_per_s": 3.3399448995203835,
+   "ai_decisions_per_s_versus": 0.731689977675909,
+   "ai_decisions_per_s_spectate": 2.6082549218444746,
+   "ai_decisions_per_s_by_difficulty": {
+    "recruit": 0.6679889799040768,
+    "commander": 1.6699724497601918,
+    "general": 0.6679889799040768,
+    "marshal": 0.3339944899520384
+   },
+   "ordinary_requests_per_s": 1.0096840277117916,
+   "lab_requests_per_s": 0.02009176620868737,
+   "cpu_cores_by_part": {
+    "search": 4.323917994723248,
+    "ai_commit": 0.032842791511950443,
+    "human_actions": 0.008506062558257551,
+    "session_starts": 0.0004179087371406972,
+    "lab": 0.011653224401038673,
+    "exports": 5.357804322316638e-06
+   },
+   "cpu_cores_total": 4.377343339735957,
+   "cores_at_target_utilization": 8,
+   "searches_in_flight_mean": 4.343226415249296,
+   "searches_in_flight_p99": 10,
+   "searches_in_flight_burst": 20,
+   "resident_session_mb": 2.4837816000000004,
+   "game_duration_s": {
+    "versus": 574.0136025015128,
+    "local": 1050.0,
+    "spectate": 161.02720500302533
+   },
+   "mean_game_duration_s": 497.7163230018152,
+   "starts_per_day": 347.1857200861178,
+   "completed_per_day": 173.5928600430589,
+   "storage_writes_per_s": 8.409936421059252,
+   "storage_write_bytes_per_s": 24582.727730100403,
+   "active_state_mb": 0.6528405,
+   "abandoned_retained_mb": 25.299787967681493,
+   "record_bytes_completed": 59866.600000000006,
+   "record_gzip_completed": 4648.6,
+   "archive_mb_per_day": 10.392414315053792,
+   "archive_gb_after_1_month": 0.3117724294516137,
+   "archive_gb_after_12_months": 3.7932312249946336,
+   "archive_gb_after_12_months_gzip": 0.29454177575659973,
+   "egress_bytes_per_s": {
+    "actions_uncompressed": 156524.15980567585,
+    "actions_gzip": 14839.122566548522,
+    "initial_loads_gzip": 4090.0004800376532,
+    "lab_gzip": 115.30664627165682,
+    "exports": 240.5651461818007
+   },
+   "log_bytes_per_day": 25702800.14531385
+  },
+  "small_launch": {
+   "scenario": "small_launch",
+   "active_games": 100,
+   "mix": {
+    "versus": 0.7,
+    "local": 0.1,
+    "spectate": 0.2
+   },
+   "duty_factor": 0.25,
+   "lab_visit_rate": 0.1,
+   "burst_factor": 1.5,
+   "note": "",
+   "mean_search_wall_s": 1.3003886429003615,
+   "mean_search_cpu_s": 1.2946075833000008,
+   "cycle_versus_s": 16.400388642900364,
+   "cycle_spectate_s": 2.3003886429003617,
+   "human_actions_per_s": 4.93485820310947,
+   "ai_decisions_per_s": 12.962374609257719,
+   "ai_decisions_per_s_versus": 4.268191536442803,
+   "ai_decisions_per_s_spectate": 8.694183072814916,
+   "ai_decisions_per_s_by_difficulty": {
+    "recruit": 2.5924749218515437,
+    "commander": 6.481187304628859,
+    "general": 2.5924749218515437,
+    "marshal": 1.2962374609257719
+   },
+   "ordinary_requests_per_s": 5.528533744816892,
+   "lab_requests_per_s": 0.018552360678356937,
+   "cpu_cores_by_part": {
+    "search": 16.781188466720426,
+    "ai_commit": 0.1274633503243676,
+    "human_actions": 0.048526105663909795,
+    "session_starts": 0.001929445510549121,
+    "lab": 0.010760369193447023,
+    "exports": 2.4736480904475938e-05
+   },
+   "cpu_cores_total": 16.969892473893605,
+   "cores_at_target_utilization": 29,
+   "searches_in_flight_mean": 16.85612472689875,
+   "searches_in_flight_p99": 27,
+   "searches_in_flight_burst": 41,
+   "resident_session_mb": 12.418908000000002,
+   "game_duration_s": {
+    "versus": 574.0136025015128,
+    "local": 1050.0,
+    "spectate": 161.02720500302533
+   },
+   "mean_game_duration_s": 539.014962751664,
+   "starts_per_day": 4007.309906525098,
+   "completed_per_day": 2003.654953262549,
+   "storage_writes_per_s": 35.79446562473438,
+   "storage_write_bytes_per_s": 104629.281202872,
+   "active_state_mb": 3.2642025,
+   "abandoned_retained_mb": 292.01688056388576,
+   "record_bytes_completed": 59866.600000000006,
+   "record_gzip_completed": 4648.6,
+   "archive_mb_per_day": 119.95200962498774,
+   "archive_gb_after_1_month": 3.5985602887496317,
+   "archive_gb_after_12_months": 43.782483513120525,
+   "archive_gb_after_12_months_gzip": 3.3996795017437442,
+   "egress_bytes_per_s": {
+    "actions_uncompressed": 666199.8827452516,
+    "actions_gzip": 63158.43973320319,
+    "initial_loads_gzip": 18883.14926925204,
+    "lab_gzip": 106.47199793309046,
+    "exports": 1110.6667557869234
+   },
+   "log_bytes_per_day": 259814731.91438687
+  },
+  "growth": {
+   "scenario": "growth",
+   "active_games": 1000,
+   "mix": {
+    "versus": 0.7,
+    "local": 0.1,
+    "spectate": 0.2
+   },
+   "duty_factor": 0.25,
+   "lab_visit_rate": 0.05,
+   "burst_factor": 1.5,
+   "note": "",
+   "mean_search_wall_s": 1.3003886429003615,
+   "mean_search_cpu_s": 1.2946075833000008,
+   "cycle_versus_s": 16.400388642900364,
+   "cycle_spectate_s": 2.3003886429003617,
+   "human_actions_per_s": 49.34858203109469,
+   "ai_decisions_per_s": 129.6237460925772,
+   "ai_decisions_per_s_versus": 42.68191536442803,
+   "ai_decisions_per_s_spectate": 86.94183072814916,
+   "ai_decisions_per_s_by_difficulty": {
+    "recruit": 25.92474921851544,
+    "commander": 64.8118730462886,
+    "general": 25.92474921851544,
+    "marshal": 12.96237460925772
+   },
+   "ordinary_requests_per_s": 55.19257564477713,
+   "lab_requests_per_s": 0.09276180339178469,
+   "cpu_cores_by_part": {
+    "search": 167.81188466720428,
+    "ai_commit": 1.274633503243676,
+    "human_actions": 0.48526105663909785,
+    "session_starts": 0.019294455105491208,
+    "lab": 0.05380184596723512,
+    "exports": 0.00024736480904475944
+   },
+   "cpu_cores_total": 169.64512289296883,
+   "cores_at_target_utilization": 283,
+   "searches_in_flight_mean": 168.5612472689875,
+   "searches_in_flight_p99": 199,
+   "searches_in_flight_burst": 299,
+   "resident_session_mb": 124.18908000000002,
+   "game_duration_s": {
+    "versus": 574.0136025015128,
+    "local": 1050.0,
+    "spectate": 161.02720500302533
+   },
+   "mean_game_duration_s": 539.014962751664,
+   "starts_per_day": 40073.09906525098,
+   "completed_per_day": 20036.54953262549,
+   "storage_writes_per_s": 357.9446562473438,
+   "storage_write_bytes_per_s": 1046292.8120287202,
+   "active_state_mb": 32.642025,
+   "abandoned_retained_mb": 2920.1688056388575,
+   "record_bytes_completed": 59866.600000000006,
+   "record_gzip_completed": 4648.6,
+   "archive_mb_per_day": 1199.5200962498773,
+   "archive_gb_after_1_month": 35.98560288749631,
+   "archive_gb_after_12_months": 437.8248351312052,
+   "archive_gb_after_12_months_gzip": 33.99679501743745,
+   "egress_bytes_per_s": {
+    "actions_uncompressed": 6661998.827452516,
+    "actions_gzip": 631584.397332032,
+    "initial_loads_gzip": 188831.4926925204,
+    "lab_gzip": 532.3599896654523,
+    "exports": 11106.667557869236
+   },
+   "log_bytes_per_day": 2597546222.65789
+  },
+  "spectator_peak": {
+   "scenario": "spectator_peak",
+   "active_games": 200,
+   "mix": {
+    "versus": 0.35,
+    "local": 0.05,
+    "spectate": 0.6
+   },
+   "duty_factor": 0.1,
+   "lab_visit_rate": 0.1,
+   "burst_factor": 1.5,
+   "note": "e.g. a stream or showcase sends viewers to AI-vs-AI games",
+   "mean_search_wall_s": 1.3003886429003615,
+   "mean_search_cpu_s": 1.2946075833000008,
+   "cycle_versus_s": 16.400388642900364,
+   "cycle_spectate_s": 2.3003886429003617,
+   "human_actions_per_s": 4.93485820310947,
+   "ai_decisions_per_s": 56.43328997333229,
+   "ai_decisions_per_s_versus": 4.268191536442803,
+   "ai_decisions_per_s_spectate": 52.165098436889494,
+   "ai_decisions_per_s_by_difficulty": {
+    "recruit": 11.28665799466646,
+    "commander": 28.216644986666147,
+    "general": 11.28665799466646,
+    "marshal": 5.64332899733323
+   },
+   "ordinary_requests_per_s": 6.763319485814001,
+   "lab_requests_per_s": 0.057139415084516615,
+   "cpu_cores_by_part": {
+    "search": 73.05896515004389,
+    "ai_commit": 0.5549273514044343,
+    "human_actions": 0.048526105663909795,
+    "session_starts": 0.0059424991687897265,
+    "lab": 0.03314086074901963,
+    "exports": 7.618588677935556e-05
+   },
+   "cpu_cores_total": 73.70157815291682,
+   "cores_at_target_utilization": 123,
+   "searches_in_flight_mean": 73.38520936282416,
+   "searches_in_flight_p99": 94,
+   "searches_in_flight_burst": 141,
+   "resident_session_mb": 24.837816000000004,
+   "game_duration_s": {
+    "versus": 574.0136025015128,
+    "local": 1050.0,
+    "spectate": 161.02720500302533
+   },
+   "mean_game_duration_s": 350.02108387734467,
+   "starts_per_day": 4936.845463302235,
+   "completed_per_day": 2468.4227316511174,
+   "storage_writes_per_s": 122.73629635288353,
+   "storage_write_bytes_per_s": 358765.2515765188,
+   "active_state_mb": 6.528405,
+   "abandoned_retained_mb": 359.7531125985703,
+   "record_bytes_completed": 59866.600000000006,
+   "record_gzip_completed": 4648.6,
+   "archive_mb_per_day": 147.7760763066648,
+   "archive_gb_after_1_month": 4.433282289199943,
+   "archive_gb_after_12_months": 53.93826785193265,
+   "archive_gb_after_12_months_gzip": 4.188269117278986,
+   "egress_bytes_per_s": {
+    "actions_uncompressed": 2284344.934664302,
+    "actions_gzip": 216565.12650725414,
+    "initial_loads_gzip": 58158.21085547354,
+    "lab_gzip": 327.92310317004086,
+    "exports": 3420.742507098723
+   },
+   "log_bytes_per_day": 407597424.4029028
+  }
+ },
+ "sensitivity_small_launch": [
+  {
+   "think_s": 5.0,
+   "spectate_share": 0.1,
+   "ai_decisions_per_s": 16.846332514334648,
+   "searches_in_flight_mean": 21.906779476163866,
+   "searches_in_flight_p99": 33,
+   "cpu_cores_total": 22.14737782527049
+  },
+  {
+   "think_s": 5.0,
+   "spectate_share": 0.2,
+   "ai_decisions_per_s": 19.63101892850121,
+   "searches_in_flight_mean": 25.527954063184996,
+   "searches_in_flight_p99": 38,
+   "cpu_cores_total": 25.765309739319108
+  },
+  {
+   "think_s": 5.0,
+   "spectate_share": 0.4,
+   "ai_decisions_per_s": 25.20039175683433,
+   "searches_in_flight_mean": 32.770303237227246,
+   "searches_in_flight_p99": 47,
+   "cpu_cores_total": 33.00132312509646
+  },
+  {
+   "think_s": 5.0,
+   "spectate_share": 0.6,
+   "ai_decisions_per_s": 30.769764585167444,
+   "searches_in_flight_mean": 40.0126524112695,
+   "searches_in_flight_p99": 55,
+   "cpu_cores_total": 40.23756750774294
+  },
+  {
+   "think_s": 15.0,
+   "spectate_share": 0.1,
+   "ai_decisions_per_s": 9.225024720913519,
+   "searches_in_flight_mean": 11.996117377551016,
+   "searches_in_flight_p99": 21,
+   "cpu_cores_total": 12.099831307967072
+  },
+  {
+   "think_s": 15.0,
+   "spectate_share": 0.2,
+   "ai_decisions_per_s": 12.962374609257719,
+   "searches_in_flight_mean": 16.85612472689875,
+   "searches_in_flight_p99": 27,
+   "cpu_cores_total": 16.969892473893605
+  },
+  {
+   "think_s": 15.0,
+   "spectate_share": 0.4,
+   "ai_decisions_per_s": 20.43707438594612,
+   "searches_in_flight_mean": 26.57613942559421,
+   "searches_in_flight_p99": 39,
+   "cpu_cores_total": 26.710506051226538
+  },
+  {
+   "think_s": 15.0,
+   "spectate_share": 0.6,
+   "ai_decisions_per_s": 27.91177416263452,
+   "searches_in_flight_mean": 36.29615412428968,
+   "searches_in_flight_p99": 51,
+   "cpu_cores_total": 36.452136432105675
+  },
+  {
+   "think_s": 30.0,
+   "spectate_share": 0.1,
+   "ai_decisions_per_s": 6.8948307032628975,
+   "searches_in_flight_mean": 8.965959541243784,
+   "searches_in_flight_p99": 17,
+   "cpu_cores_total": 9.028430180782115
+  },
+  {
+   "think_s": 30.0,
+   "spectate_share": 0.2,
+   "ai_decisions_per_s": 10.923454843813426,
+   "searches_in_flight_mean": 14.204736620129921,
+   "searches_in_flight_p99": 24,
+   "cpu_cores_total": 14.280975715283406
+  },
+  {
+   "think_s": 30.0,
+   "spectate_share": 0.4,
+   "ai_decisions_per_s": 18.98070312491448,
+   "searches_in_flight_mean": 24.682290777902193,
+   "searches_in_flight_p99": 37,
+   "cpu_cores_total": 24.786459523744178
+  },
+  {
+   "think_s": 30.0,
+   "spectate_share": 0.6,
+   "ai_decisions_per_s": 27.037951406015537,
+   "searches_in_flight_mean": 35.159844935674464,
+   "searches_in_flight_p99": 50,
+   "cpu_cores_total": 35.29285293741396
+  },
+  {
+   "think_s": 60.0,
+   "spectate_share": 0.1,
+   "ai_decisions_per_s": 5.6500148853991625,
+   "searches_in_flight_mean": 7.347215189191059,
+   "searches_in_flight_p99": 14,
+   "cpu_cores_total": 7.387741302946417
+  },
+  {
+   "think_s": 60.0,
+   "spectate_share": 0.2,
+   "ai_decisions_per_s": 9.834241003182658,
+   "searches_in_flight_mean": 12.788335312083786,
+   "searches_in_flight_p99": 22,
+   "cpu_cores_total": 12.844538634069007
+  },
+  {
+   "think_s": 60.0,
+   "spectate_share": 0.4,
+   "ai_decisions_per_s": 18.202693238749646,
+   "searches_in_flight_mean": 23.67057555786924,
+   "searches_in_flight_p99": 36,
+   "cpu_cores_total": 23.758380504641536
+  },
+  {
+   "think_s": 60.0,
+   "spectate_share": 0.6,
+   "ai_decisions_per_s": 26.571145474316637,
+   "searches_in_flight_mean": 34.552815803654696,
+   "searches_in_flight_p99": 49,
+   "cpu_cores_total": 34.67283410587156
+  }
+ ]
+}

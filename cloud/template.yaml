@@ -1,0 +1,296 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  Frost & Foundry backend (ap-south-1): HTTP API routed directly to three workload
+  functions (gameplay, interactive AI, spectator AI), DynamoDB sessions and history,
+  private S3 archive of finished games, scheduled archive recovery and expiry.
+  Durable data (table, archive bucket) is retained if the stack is deleted.
+
+Parameters:
+  Release:
+    Type: String
+    Default: dev
+    Description: Release label recorded in logs and /api/health.
+  InteractiveSlots:
+    Type: Number
+    Default: 2
+    MinValue: 1
+    MaxValue: 8
+    Description: Concurrent versus-AI searches admitted (each holds one Lambda execution for its budget).
+  SpectatorSlots:
+    Type: Number
+    Default: 1
+    MinValue: 0
+    MaxValue: 8
+    Description: Concurrent spectator searches admitted; spectators never use interactive slots.
+  SpectatorPauseSeconds:
+    Type: Number
+    Default: 5
+    MinValue: 0
+    Description: Server-enforced pause after each completed spectator search.
+  CreatesPerHour:
+    Type: Number
+    Default: 30
+    Description: New games per viewer address per hour.
+  LogRetentionDays:
+    Type: Number
+    Default: 14
+    AllowedValues: [1, 3, 5, 7, 14, 30]
+  BudgetEmail:
+    Type: String
+    Default: ""
+    Description: Optional address for monthly budget alerts (leave empty for none).
+  BudgetUsd:
+    Type: Number
+    Default: 10
+
+Conditions:
+  HasBudgetEmail: !Not [!Equals [!Ref BudgetEmail, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    CodeUri: ../.cloud-build/lambda
+    Environment:
+      Variables:
+        TABLE: !Ref GamesTable
+        ARCHIVE_BUCKET: !Ref ArchiveBucket
+        RELEASE: !Ref Release
+        # Requests must carry CloudFront's secret origin header. Derived from this stack's
+        # id (visible only to account principals) and passed to the edge stack at deploy time.
+        ORIGIN_SECRET: !Select [2, !Split ["/", !Ref AWS::StackId]]
+        INTERACTIVE_SLOTS: !Ref InteractiveSlots
+        SPECTATOR_SLOTS: !Ref SpectatorSlots
+        SPECTATOR_PAUSE_S: !Ref SpectatorPauseSeconds
+        CREATES_PER_HOUR: !Ref CreatesPerHour
+        LEASE_MARGIN_S: "20"
+
+Resources:
+  # --- durable data ------------------------------------------------------------------------
+  GamesTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      DeletionProtectionEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+        - { AttributeName: gsi1pk, AttributeType: S }
+        - { AttributeName: gsi1sk, AttributeType: N }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: gsi1
+          KeySchema:
+            - { AttributeName: gsi1pk, KeyType: HASH }
+            - { AttributeName: gsi1sk, KeyType: RANGE }
+          Projection: { ProjectionType: KEYS_ONLY }
+      TimeToLiveSpecification:
+        AttributeName: ttl  # only abuse counters carry it; sessions are expired by the sweep
+        Enabled: true
+
+  ArchiveBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VersioningConfiguration: { Status: Enabled }
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+
+  ArchiveBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ArchiveBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource: [!GetAtt ArchiveBucket.Arn, !Sub "${ArchiveBucket.Arn}/*"]
+            Condition: { Bool: { "aws:SecureTransport": "false" } }
+
+  # --- API ---------------------------------------------------------------------------------
+  ApiAccessLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 40
+        ThrottlingRateLimit: 20
+      RouteSettings:
+        "POST /api/games":
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 2
+        "POST /api/games/{id}/ai-move":
+          ThrottlingBurstLimit: 6
+          ThrottlingRateLimit: 3
+        "POST /api/games/{id}/spectate-move":
+          ThrottlingBurstLimit: 2
+          ThrottlingRateLimit: 1
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiAccessLogs.Arn
+        # No headers, query strings or bodies: session keys never reach the logs.
+        Format: >-
+          {"requestId":"$context.requestId","route":"$context.routeKey","status":"$context.status",
+          "latencyMs":"$context.responseLatency","integrationMs":"$context.integrationLatency",
+          "integrationError":"$context.integrationErrorMessage","time":"$context.requestTime"}
+
+  # --- workload functions ------------------------------------------------------------------
+  GameplayLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: !Ref LogRetentionDays }
+  InteractiveAiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: !Ref LogRetentionDays }
+  SpectatorAiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: !Ref LogRetentionDays }
+  SweepLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { RetentionInDays: !Ref LogRetentionDays }
+
+  GameplayFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Games, human actions, resign, records, positions, lab, health. Never runs search.
+      Handler: cloud.handlers.gameplay
+      MemorySize: 1024
+      Timeout: 10
+      LoggingConfig: { LogGroup: !Ref GameplayLogs, LogFormat: Text }
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Query]
+              Resource: !GetAtt GamesTable.Arn
+            - Effect: Allow
+              Action: [s3:PutObject, s3:GetObject]
+              Resource: !Sub "${ArchiveBucket.Arn}/games/*"
+      Events:
+        Health: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /api/health } }
+        Presets: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /api/presets } }
+        Lab: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /api/lab } }
+        Evidence: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/api/lab/evidence/{name}" } }
+        Create: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /api/games } }
+        Get: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/api/games/{id}" } }
+        Act: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/api/games/{id}/actions" } }
+        Resign: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/api/games/{id}/resign" } }
+        Record: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/api/games/{id}/record" } }
+        RecordText: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/api/games/{id}/record.txt" } }
+        Positions: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/api/games/{id}/positions" } }
+
+  InteractiveAiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: The engine's turn in a versus game (interactive admission pool).
+      Handler: cloud.handlers.interactive_ai
+      MemorySize: 1769  # one full vCPU; the search is single-threaded
+      Timeout: 15  # longest budget 3 s + load, commit and cold start; below the 23 s lease
+      LoggingConfig: { LogGroup: !Ref InteractiveAiLogs, LogFormat: Text }
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Query]
+              Resource: !GetAtt GamesTable.Arn
+            - Effect: Allow
+              Action: [s3:PutObject, s3:GetObject]
+              Resource: !Sub "${ArchiveBucket.Arn}/games/*"
+      Events:
+        AiMove: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/api/games/{id}/ai-move" } }
+
+  SpectatorAiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: The next engine turn in a spectated game (separate, paced admission pool).
+      Handler: cloud.handlers.spectator_ai
+      MemorySize: 1769
+      Timeout: 15
+      LoggingConfig: { LogGroup: !Ref SpectatorAiLogs, LogFormat: Text }
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Query]
+              Resource: !GetAtt GamesTable.Arn
+            - Effect: Allow
+              Action: [s3:PutObject, s3:GetObject]
+              Resource: !Sub "${ArchiveBucket.Arn}/games/*"
+      Events:
+        SpectateMove: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/api/games/{id}/spectate-move" } }
+
+  SweepFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Scheduled reconciliation - archive finished games whose inline archive failed; expire inactive sessions.
+      Handler: cloud.handlers.sweep
+      MemorySize: 512
+      Timeout: 120
+      LoggingConfig: { LogGroup: !Ref SweepLogs, LogFormat: Text }
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem, dynamodb:Query, dynamodb:DeleteItem, dynamodb:BatchWriteItem]
+              Resource: [!GetAtt GamesTable.Arn, !Sub "${GamesTable.Arn}/index/gsi1"]
+            - Effect: Allow
+              Action: [s3:PutObject, s3:GetObject]
+              Resource: !Sub "${ArchiveBucket.Arn}/games/*"
+      Events:
+        Every10Minutes:
+          Type: Schedule
+          Properties:
+            Schedule: rate(10 minutes)
+
+  # --- spend monitoring (alerts only; not a spending cap) ---------------------------------
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Condition: HasBudgetEmail
+    Properties:
+      Budget:
+        BudgetName: !Sub "${AWS::StackName}-monthly"
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref BudgetUsd, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+
+Outputs:
+  ApiDomain:
+    Description: API Gateway domain (the CloudFront /api/* origin; direct calls are rejected without the origin header).
+    Value: !Sub "${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+  OriginSecret:
+    Description: Value CloudFront sends in X-Origin-Verify.
+    Value: !Select [2, !Split ["/", !Ref AWS::StackId]]
+  TableName:
+    Value: !Ref GamesTable
+  ArchiveBucketName:
+    Value: !Ref ArchiveBucket
+  InteractiveAiFunctionName:
+    Value: !Ref InteractiveAiFunction
+  SpectatorAiFunctionName:
+    Value: !Ref SpectatorAiFunction
