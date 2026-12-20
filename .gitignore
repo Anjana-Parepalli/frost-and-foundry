@@ -9,3 +9,6 @@ __pycache__/
 .cloud-build/
 .aws-sam/
 *.pkg
+
+# Local task prompt for the coding agent (not part of the project)
+CLAUDE_CODE_PROMPT.md
