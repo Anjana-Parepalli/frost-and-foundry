@@ -12,3 +12,9 @@ __pycache__/
 
 # Local task prompt for the coding agent (not part of the project)
 CLAUDE_CODE_PROMPT.md
+
+# Local secrets and credentials (never commit)
+.env
+.env.*
+*.pem
+.aws/

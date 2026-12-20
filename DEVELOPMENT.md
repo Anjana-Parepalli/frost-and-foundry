@@ -4,6 +4,7 @@ This document maintains implementation continuity across development sessions. I
 
 ## Current Status
 
+- **Pre-submission audit (10A, 2026-12-20):** done; see `RELEASE_AUDIT.md`. No secrets, no P0 findings. Owner actions pending: commit and push the audit changes, redeploy the site so the React licence notices are served, put the AI-tool list in the writeup. Licence: the owner decided on none (all rights reserved).
 - **Current milestone:** 9B (maps, technology tree, scarcity experiments) is complete and deployed; see "Milestone 9B record". The release before it is milestone 9A (`41e936e`, tagged locally `release-9a-stable`), which is the rollback checkpoint.
 - **Deployment:** https://dq5zk8dlcb0yl.cloudfront.net in ap-south-1 (stacks `frost-foundry` and `frost-foundry-edge`).
 - **Repository:** milestones 1–9B are merged into `main` on GitHub (still private). `CLAUDE_CODE_PROMPT.md` is a local-only file: it was tracked from the first commit until the 9B cleanup, which removed it and added it to `.gitignore`. Its first version remains in the Git history. The repository guide is at the top of `README.md`, and `benchmarks/README.md` maps each script to its experiments.
@@ -635,6 +636,17 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
   - The engine values tier II only as "tier I counted again".
   - Map choice isn't part of the engine's evaluation beyond the deposits it sees.
   - The record's `[Map]` tag shows "Custom map" for any non-preset layout; the deposits are listed in `[Deposits]`.
+
+### Milestone 10A record (pre-submission audit)
+
+- **Scope:** secret scan of all 392 historical file versions (detect-secrets plus exact-value searches for the account ID and origin secret), licence and provenance review, `npm audit` and `pip-audit` (both clean), application-security review, a CloudWatch log sample, documentation and link checks, and a scripted public-API smoke game. Details and findings: `RELEASE_AUDIT.md`.
+- **Changes:**
+  - Added `THIRD_PARTY_NOTICES.md`, plus `frontend/public/THIRD_PARTY_NOTICES.txt`: React's MIT texts, which the minified bundle had dropped.
+  - README: an "AI tools used" section (ChatGPT and Claude Code, confirmed by the owner) and a "Licence and credits" section.
+  - Corrected the README's fixed-map and remaining-priorities status.
+  - `.gitignore` now excludes `.env*`, `*.pem` and `.aws/`.
+- **Decisions:** no history rewrite, since nothing sensitive was found (local paths with the macOS username in four historical result files are accepted as P3). No licence was chosen (owner decision). No dependency upgrades.
+- **Tests after the audit edits:** 367 passed; lint and build clean.
 
 ## Open Questions
 
