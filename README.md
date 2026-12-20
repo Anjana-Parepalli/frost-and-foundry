@@ -26,6 +26,8 @@ Frost & Foundry is a winter-themed strategy game combining chess tactics, indust
 | [`EXPERIMENTS.md`](EXPERIMENTS.md) | Every experiment (E0–E15): question, method, seeds, results, interpretation and limitations. |
 | [`docs/cloud/ARCHITECTURE.md`](docs/cloud/ARCHITECTURE.md) | The deployed AWS design on one page. |
 | [`CLAUDE.md`](CLAUDE.md) | Working instructions for Claude Code, the AI coding agent used to build the project. |
+| [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | Provenance of every asset and the licences of third-party software. |
+| [`RELEASE_AUDIT.md`](RELEASE_AUDIT.md) | Pre-submission audit covering security, licensing, documentation and release checks. |
 
 Good places to start reading code: `core/rules.py` (the turn pipeline), `engine/search.py` (Boreas's search), `cloud/service.py` (the cloud game service) and `frontend/src/App.tsx` (the browser app). To run the game locally, see "Running the project".
 
@@ -91,7 +93,7 @@ At the beginning of a player's turn, collect fixed passive income and the yield 
 
 Capture rewards: pawn 1, knight/bishop 3, rook 5, queen 9 gold. The king is never captured.
 
-Start with a fixed map: coal at b6/g3, iron at f6/c3, gold at c5/f4. All other tiles are land. No deposits on starting ranks. Later, generate maps from a seed using rotationally paired placements in ranks 3–6, rejecting overlaps and disconnected land layouts. Rotational terrain symmetry does not guarantee equal chess positions. Water is optional and disabled initially.
+The default map, The Foundry, has coal at b6/g3, iron at f6/c3 and gold at c5/f4 (other maps: see "Maps"). All other tiles are land. No deposits on starting ranks. *Design note, not implemented:* a later version could generate maps from a seed using rotationally paired placements in ranks 3–6, rejecting overlaps and disconnected land layouts. Rotational terrain symmetry does not guarantee equal chess positions. Water is optional and disabled initially.
 
 ### Industry
 
@@ -376,6 +378,19 @@ Verified benchmark commands:
 
 Add further verified commands as milestones are completed. Do not publish placeholder commands as working instructions.
 
+## AI tools used
+
+Frost & Foundry was built during AWS Winter Hacks 2026 with substantial AI assistance:
+
+- **ChatGPT** (OpenAI): brainstorming, drafting each milestone's instructions for the coding agent, and reviewing reported progress.
+- **Claude Code** (Anthropic), running Claude Opus 5.5: detailed system design, most of the source code, tests, experiments, documentation, and AWS deployment and verification. It used browser-automation (Playwright), AWS and GitHub tools. `CLAUDE.md` holds its working instructions, and its commits carry a `Co-Authored-By: Claude` line.
+
+The project owner formulated the problem, designed the game and its requirements, made the architectural and product decisions, directed the experiments and playtested the game. Much of the code was written by Claude Code rather than by hand; the owner reviewed and directed it. No other AI tools were used.
+
+## Licence and credits
+
+Third-party software and asset provenance: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Copyright © 2026 Anjana Parepalli. All rights reserved. The project deliberately has no open-source licence: others may view the code and fork it on GitHub (as GitHub's terms allow), but may not reuse, modify or redistribute it without permission.
+
 ## Hackathon context
 
 Frost & Foundry is a submission to **AWS Winter Hacks** (WeMakeDevs × AWS Builder Center). Everything below was taken from https://www.wemakedevs.org/aws/winter and its rules page on 2026-12-19. The official pages take precedence; check them again before submitting.
@@ -427,7 +442,7 @@ Preserve both positive and negative experimental findings. Do not exaggerate res
 
 ### Remaining priorities
 
-We have a working local application. The remaining priorities are:
+*Status 2026-12-20: features are frozen for submission; items 2–3 are done, and the pre-submission audit is in [`RELEASE_AUDIT.md`](RELEASE_AUDIT.md).* The priorities were:
 
 1. Targeted improvements based on human playtesting.
 2. Meaningful and reliable AWS deployment. **Deployed** (milestone 8B/8C): see [`docs/cloud/ARCHITECTURE.md`](docs/cloud/ARCHITECTURE.md). Requirements and measured capacity: [`docs/cloud/REQUIREMENTS.md`](docs/cloud/REQUIREMENTS.md) and [`docs/cloud/CAPACITY.md`](docs/cloud/CAPACITY.md).
