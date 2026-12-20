@@ -40,7 +40,7 @@ def test_record_metadata_while_in_progress():
     assert record["rules"]["fingerprint"].startswith("sha256:") and record["rules"]["config"]["round_limit"] == 100
     # The actual configuration, including the winter economy, is recorded.
     rules = record["rules"]["config"]
-    assert rules["ruleset"] == "winter-economy-1" and rules["exposure_threshold"] == 3
+    assert rules["ruleset"] == "tech-tree-1" and rules["exposure_threshold"] == 3
     assert rules["initial_stock"] == {"gold": 50, "iron": 30, "coal": 25}
     assert rules["movement_cost"]["queen"] == {"clear": 2, "snowfall": 3, "blizzard": 4}
     assert record["start"]["exposure"] == {"white": 0, "black": 0}

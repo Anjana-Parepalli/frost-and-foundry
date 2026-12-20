@@ -55,9 +55,18 @@ def cold_name(level: int, threshold: int) -> str:
     return "critical" if level == threshold - 1 else "cold"
 
 
+# Stable research tokens. Tier I keeps the original initials (FFN-2); tier II adds "2".
+TECH_CODES = {
+    Technology.MECHANIZED_ROOKS: "MR", Technology.MOBILE_CAVALRY: "MC", Technology.EFFICIENT_FURNACES: "EF",
+    Technology.WINTER_LOGISTICS: "WL", Technology.ROYAL_INSULATION: "RI", Technology.FUEL_EFFICIENCY: "FE",
+    Technology.MECHANIZED_ROOKS_2: "MR2", Technology.MOBILE_CAVALRY_2: "MC2", Technology.EFFICIENT_FURNACES_2: "EF2",
+    Technology.WINTER_LOGISTICS_2: "WL2", Technology.ROYAL_INSULATION_2: "RI2", Technology.FUEL_EFFICIENCY_2: "FE2",
+}
+
+
 def tech_code(tech: Technology) -> str:
-    """Initials of the technology's name, e.g. ``MR`` for Mechanized Rooks."""
-    return "".join(word[0] for word in TECH_INFO[tech].name.split())
+    """The research token, e.g. ``MR`` for Mechanized Rooks, ``MR2`` for its tier II."""
+    return TECH_CODES[tech]
 
 
 def letter(kind: PieceType) -> str:

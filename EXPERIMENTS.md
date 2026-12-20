@@ -751,3 +751,90 @@ Files: `trajectory-baseline-boreas-persist-vs-boreas-e9-20261219T153336Z.json`, 
   - One run, with small samples and one client location.
   - The 8-way race exercises the DynamoDB condition only at one moment, and one request was throttled before reaching it, so 7 requests competed rather than 8.
   - Cost per poll is estimated, not measured (DESIGN §9).
+
+## E15. Resource scarcity under the technology tree (milestone 9B)
+
+**Pre-registration (written before any E15 game ran, 2026-12-20 about 18:00 IST; the screen started at about 18:03).**
+
+- **Question:** does reducing gold, iron and coal make resources meaningful choices under the technology tree (ruleset `tech-tree-1`), or does it only suppress industry and research?
+- **Hypothesis:** the baseline lets gold and iron accumulate unused, because the smoke game earlier hit 120 gold by midgame even in the lean configuration. At least one leaner vector cuts reserves and makes affordability bind more often, while factories, manufacturing and research continue.
+- **Fixed:**
+  - map The Foundry (standard deposits);
+  - rules `tech-tree-1` except the three vectors below;
+  - engine and technology set identical across configurations.
+- **Configurations** (gold/iron/coal; `benchmarks/trajectory.SCARCITY`):
+
+  | Configuration | Starting stock | Passive income | Deposit yield |
+  |---|---|---|---|
+  | `m9-baseline` | 50/30/25 | 5/2/1 | 3/3/4 |
+  | `m9-lean` (A) | 35/20/25 | 3/1/1 | 3/3/4 |
+  | `m9-territorial` (B) | 35/20/25 | 2/0/1 | 4/4/4 |
+  | `m9-severe` (C) | 35/20/20 | 3/1/1 | 3/3/4 |
+  | `m9-industrial` (D) | 40/15/25 | 3/1/1 | 3/2/4 |
+- **Screen** (distinct games only: `--no-swap`, one game per seed):
+  - `greedy-winter` self-play, seeds 3000–3019 (20 games per configuration), 60-round limit;
+  - `random` self-play, seeds 3100–3119 (20 games), 100-round limit, as a diagnostic only.
+- **Held-out confirmation:** `boreas-persist` at `--max-nodes 300` against `greedy-winter`, seeds 4000–4007 with both colours (16 games, 8 per colour for Boreas), 60-round limit. It covers the baseline and at most two screen survivors, chosen by the largest midgame gold-plus-iron reduction. If none survive, the closest configuration runs as a diagnostic that can't be adopted.
+- **Wall-clock cap:** 15 minutes in total. Anything not run within it is reported as not run.
+- **Screen targets** (`greedy-winter` self-play, compared with `m9-baseline` on the same seeds; design targets, not statistical tests):
+  1. **Less hoarding:** mean midgame (rounds 16–40) gold and iron reserves each at least 20% below the baseline.
+  2. **Affordability binds:** the share of decisions with at least one resource-blocked opportunity rises by at least 10 percentage points. An opportunity is research with its prerequisite owned, a factory under the cap, or a kind at an idle factory.
+  3. **Industry and research continue:** per player-game, factories built, manufacture orders and research actions are each at least 50% of the baseline.
+  4. **No extra draws:** round-limit draws no more than 10 percentage points above the baseline.
+- **Held-out targets:**
+  - frozen-king endings at most 20% of games;
+  - round-limit draws at most 10 percentage points above the baseline;
+  - Boreas's manufacture and research at least 50% of its baseline counts;
+  - every Boreas freeze is investigated.
+- **Adoption:** a configuration meeting every screen and held-out target becomes a recommendation, and the owner decides. Adoption would get a new ruleset id. If none passes, the baseline stays and the reasons are reported. Held-out seeds are not used for tuning.
+- **Reported:** absolute counts with denominators:
+  - reserves by stage and spending by purpose;
+  - resource-blocked opportunities by type;
+  - deposit control by resource; factories, orders and deployments; research by tier, including thermal tier II;
+  - movement coal; cold exposure and recovery; freezes by agent;
+  - endings, game length and the action mix.
+
+**Results (run 2026-12-20, 18:03–18:19 IST).** Screen 477 s plus held-out 333 s, 13.5 minutes in total, inside the 15-minute cap. Zero resource-reconciliation failures in all 236 games. Raw files: `benchmarks/results/trajectory-m9-*-m9-screen-20261220T12*.json` and `trajectory-m9-*-m9-heldout-20261220T12*.json`. Summaries: `scarcity_summary-m9-screen-20261220T124254Z.json` and `scarcity_summary-m9-heldout-20261220T125032Z.json`. All screen games are distinct, one per seed with no colour swap.
+
+Screen, `greedy-winter` self-play (20 games, 40 player-games each). Reserves are mean midgame (rounds 16–40) per player. "Blocked decisions" means decisions with at least one resource-blocked opportunity, out of all decisions. F/M/R are factories, manufacture orders and research per player-game.
+
+| Configuration | Endings (mate / frozen / draw) | Midgame gold / iron / coal | Blocked decisions | F / M / R | Targets 1-2-3-4 |
+|---|---|---|---|---|---|
+| baseline | 16 / 2 / 2 | 136.5 / 34.1 / 25.1 | 545 / 1363 (40%) | 2.62 / 5.35 / 2.12 | reference |
+| lean (A) | 13 / 2 / 5 | 102.8 / 25.5 / 30.7 | 1095 / 1703 (64%) | 2.85 / 6.72 / 1.88 | ✓ ✓ ✓ ✗ (draws +15 pp) |
+| territorial (B) | 14 / 3 / 3 | 94.5 / 32.0 / 33.7 | 993 / 1814 (55%) | 2.48 / 5.75 / 2.10 | ✗ (iron −6%) ✓ ✓ ✓ |
+| severe (C) | 12 / 4 / 4 | 105.8 / 25.4 / 23.3 | 794 / 1716 (46%) | 2.73 / 5.92 / 2.27 | ✓ ✗ (+6 pp) ✓ ✓ |
+| industrial (D) | 8 / 2 / 10 | 112.4 / 16.9 / 33.9 | 1365 / 2085 (65%) | 3.60 / 9.20 / 2.40 | ✗ (gold −18%) ✓ ✓ ✗ (draws +40 pp) |
+
+- **Random self-play (diagnostic, 20 games each):** frozen-king endings 11–15 of 20 in every configuration, including the baseline (11/20). Random play wastes coal regardless of economy, so it doesn't separate the configurations.
+- **Resource-blocked opportunities in the screen:** mostly manufacturing (iron) and research (gold). Baseline: 915 of 3715 manufacture opportunities and 380 of 7958 research opportunities blocked. Lean: 1821 of 4685 and 1926 of 10105. Factory construction was almost never blocked by gold (5 of 1124 in the baseline): the factory cap, not gold, limits factories.
+
+Held-out diagnostic, `boreas-persist` (300 nodes) against `greedy-winter`, seeds 4000–4007 with both colours (16 games). Lean and territorial were picked after the screen, as the two configurations meeting 3 of 4 targets with the largest midgame gold-plus-iron reduction; that tie-break was set after seeing the screen. Boreas's figures cover its 16 player-games.
+
+| Configuration | Endings (mate / frozen / draw) | Boreas wins | Boreas midgame gold / iron / coal | Boreas F / M / R (tier II) | Freezes Boreas / greedy |
+|---|---|---|---|---|---|
+| baseline | 14 / 0 / 2 | 13 | 157.5 / 35.0 / 34.4 | 3.19 / 4.81 / 0.81 (0.25) | 0 / 0 |
+| lean | 12 / 2 / 2 | 11 | 107.3 / 25.6 / 31.8 | 2.88 / 6.56 / 0.75 (0.12) | 2 / 0 |
+| territorial | 15 / 1 / 0 | 14 | 94.7 / 27.8 / 34.5 | 2.00 / 5.12 / 1.00 (0.25) | 0 / 1 |
+
+- **Boreas freezes (lean, investigated from the saved summaries):** both as Black, late in long games (round 49, seed 4000; round 56, seed 4006). Heating took 127 and 149 coal; Boreas rebuilt factories 4 times; there was one warned decision and 2 cold turns before each freeze.
+  - Lean keeps the baseline coal vector (25 / 1 / 4), so these freezes come from longer games (40.9 rounds against 34.5) combined with Boreas's short look-ahead on coal, a known engine limitation (E11). The configuration doesn't starve coal.
+  - Full trajectories weren't kept (`--keep 0`).
+- **Thermal tier II and coal:** few non-random players bought a thermal tier II (baseline: 5 of 40 greedy, 5 of 32 held-out players), and their endgame coal was mixed (greedy 1.5, held-out 11.1, against 27.5 and 39.1 for non-owners).
+  - In random play, owners ended with more coal (baseline 71.6 against 47.7). Ownership is self-selected, so this is no evidence either way that thermal tier II trivializes coal under competent play.
+- **Research by tier:** research isn't pruned, but Boreas researches little: 0.81 per player-game in the baseline, including 0.25 tier II, against 2.25 for greedy. Possibly undervalued; not changed in this milestone.
+
+**Interpretation:**
+- **Gold:** it is the hoarded resource. Every configuration still holds 95–157 gold at midgame, because gold has few sinks: at most 2 factories, which the cap rather than gold limits, and a few research purchases. Cutting gold income lowers the pile but rarely makes gold bind. A better lever would be more gold sinks; that is a design question, not tested here.
+- **Iron:** scarcity does bind on manufacturing, more blocked orders in every leaner configuration, without reducing how many orders are placed.
+- **Territorial (B):** the most promising, with zero Boreas freezes, no draws and the largest gold reduction on held-out seeds. It failed the pre-registered iron-hoarding target on the screen (iron −6%, not −20%).
+- **Lean (A):** failed the draw target on the screen, and Boreas froze twice held out.
+
+**Adoption outcome:** no configuration met every pre-registered screen target, so none is adopted. The default economy stays the baseline (`tech-tree-1`). If the owner wants a scarcer economy anyway, territorial is the strongest candidate on this evidence. It would need its own ruleset id and a further, separately pre-registered confirmation.
+
+**Limitations:**
+- 20 distinct games per screen row and 16 held-out games per configuration: differences of a few games are within noise.
+- Greedy and random are weak proxies for people.
+- One map (The Foundry) and one engine budget (300 nodes); no contrasting-map diagnostic was run, for lack of time.
+- Resource-blocked opportunities are an upper bound: king safety and site availability aren't checked.
+- The held-out tie-break was chosen after the screen.

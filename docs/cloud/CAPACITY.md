@@ -432,3 +432,8 @@ Measured against the live deployment in ap-south-1 from one client in India, thr
 ## 11. Online duels (milestone 9A)
 
 Online duels use no engine capacity. Their load is polling: about 0.47 requests/s per game with both tabs visible, about $0.10/hour at 20 concurrent games (estimate, DESIGN §9). Measured end to end from India (E14): status median 76 ms; action median 99 ms; move visible on the other device after 2.5–3.0 s, set by the polling interval.
+
+
+## 12. Milestone 9B
+
+Unchanged. Maps don't change the size of the stored session document (deposits were already stored as tiles). The technology tree adds at most 6 technologies to a player's set and 6 research actions to the branching factor. Search budgets and admission limits are unchanged, and no capacity was measured for 9B.

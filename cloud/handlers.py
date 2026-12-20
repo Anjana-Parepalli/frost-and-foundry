@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 from api.controller import AI_PRESETS, DEFAULT_AI, DIFFICULTIES
+from core.maps import catalogue
 from cloud.archive import S3Archive
 from cloud.service import GameService, ServiceError, Settings, retry_after_header
 from cloud.store import DynamoStore
@@ -142,7 +143,8 @@ def _dispatch(event: dict, routes: dict) -> dict:
 
 def _presets(event, params):
     return {"default": DEFAULT_AI, "presets": AI_PRESETS, "difficulties": [{"id": k, **v} for k, v in DIFFICULTIES.items()],
-            "spectator_pause_s": _settings().spectator_pause_s, "client_seeds": False, "online": True}
+            "spectator_pause_s": _settings().spectator_pause_s, "client_seeds": False, "online": True,
+            "maps": catalogue()}
 
 
 def _evidence(event, params):

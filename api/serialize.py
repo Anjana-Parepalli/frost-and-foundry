@@ -14,6 +14,7 @@ from core.config import Weather
 from core.movement import slide_range
 from core.rules import advance_turn, apply_action, is_in_check, legal_actions, unaffordable_moves
 from core.state import Move
+from core.maps import describe
 from core.technology import TECH_INFO, king_upkeep, production_upkeep
 from api.controller import AI_PRESETS, PIECE_NAMES, Game, action_from_dict, action_to_dict
 from api.notation import cold_name
@@ -52,6 +53,8 @@ def config_dict(state) -> dict:
                 "category": TECH_INFO[tech].category,
                 "effect": TECH_INFO[tech].effect,
                 "cost": _resources(cost),
+                # Only tiered rulesets carry prerequisites; earlier rulesets' documents are unchanged.
+                **({"requires": c.research_prerequisites[tech].value} if tech in c.research_prerequisites else {}),
             }
             for tech, cost in c.research_cost.items()
         ],
@@ -177,6 +180,7 @@ def snapshot(game: Game) -> dict:
             for f in state.factories
         ],
         "deposits": deposits,
+        "map": describe(state.board_map),
         "influence": {"white": list(white), "black": list(black)},
         "players": players,
         "result": result,

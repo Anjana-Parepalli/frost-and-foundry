@@ -3,7 +3,7 @@
 ## Sources of Truth
 
 - `README.md` defines the project requirements, game mechanics, architectural principles and scope.
-- `CLAUDE_CODE_PROMPT.md` defines the current implementation task.
+- `CLAUDE_CODE_PROMPT.md` (a local, untracked file) defines the current implementation task.
 - `DEVELOPMENT.md` records implementation progress, significant technical decisions, assumptions and known limitations.
 - Read the relevant portions of these files before beginning a task.
 - Do not silently modify project requirements or reinterpret agreed game mechanics.

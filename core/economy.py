@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from core.board import NUM_SQUARES, Inventory, Player, Resource, Square
+from core.board import NUM_SQUARES, Inventory, PieceType, Player, Resource, Square
+from core.config import Technology
 from core.movement import attack_map, may_reach, piece_attacks
 from core.state import GameState, Move
 
@@ -49,7 +50,23 @@ def movement_cost(state: GameState, move: Move) -> Inventory:
     belong here so that callers stay unchanged.
     """
     piece = state.board[move.from_sq]
-    return single(Resource.COAL, state.config.movement_cost[piece.kind][state.weather])
+    return single(Resource.COAL, fuel_cost(state, piece.owner, piece.kind, state.weather))
+
+
+def fuel_cost(state: GameState, player: Player, kind: PieceType, weather) -> int:
+    """Coal for one move of a ``kind`` piece in ``weather``, after ``player``'s Fuel Efficiency.
+
+    The discount applies only to moves whose table cost is 2 or more: tier I takes one
+    coal off, tier II two, never below one. Free and one-coal moves are unchanged.
+    """
+    base = state.config.movement_cost[kind][weather]
+    if base < 2:
+        return base
+    if state.has_tech(player, Technology.FUEL_EFFICIENCY_2):
+        return max(1, base - 2)
+    if state.has_tech(player, Technology.FUEL_EFFICIENCY):
+        return base - 1
+    return base
 
 
 def can_afford_move(state: GameState, move: Move) -> bool:

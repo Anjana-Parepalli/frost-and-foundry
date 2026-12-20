@@ -35,9 +35,10 @@ from api.controller import (
 )
 from api.record import game_record, record_text
 from api.serialize import positions, snapshot
-from cloud.codec import CodecError, decode_game, encode_game
+from cloud.codec import RULESETS, CodecError, decode_game, decode_state, encode_game
 from cloud.store import Claim, Conflict, StateItem
 from core.board import Player
+from core.maps import choose_map, deposit_list, describe
 from core.rules import initial_state
 
 STATUS = {"not_found": 404, "malformed": 422, "illegal": 422, "stale": 409, "not_your_turn": 409,
@@ -192,7 +193,11 @@ class GameService:
             seats = {Player.WHITE: ai, Player.BLACK: black_ai or ai}
         # The seed is always chosen by the server: a client-chosen seed would reveal future weather.
         seed = secrets.randbelow(2**31)
-        state = initial_state()
+        try:
+            board_map = choose_map(body.get("map"), body.get("deposits"))
+        except ValueError as exc:
+            raise ServiceError("malformed", str(exc)) from exc
+        state = initial_state(board_map=board_map)
         game = Game(id=uuid.uuid4().hex, seed=seed, seats=seats, state=state, weather_rng=random.Random(seed),
                     agents={}, start=state, created=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     online=mode == "online")
@@ -275,6 +280,8 @@ class GameService:
             raise ServiceError("rate_limited", "too many join attempts from this address; try again later",
                                retry_after=3600 - now % 3600)
         invite, seat_key = body.get("invite"), body.get("seat_key")
+        if body.get("preview") is True:
+            return self._preview(game_id, invite, now)
         if not _key_shaped(invite) or not _key_shaped(seat_key):
             raise ServiceError("malformed", "invite and seat_key must be URL-safe secrets of 32-128 characters")
         if not isinstance(game_id, str) or not 1 <= len(game_id) <= 64:
@@ -305,6 +312,22 @@ class GameService:
                 raise ServiceError("stale", "the game changed while joining; try again") from None
             # The same guest retrying after a lost response: the seat is already theirs.
         return self.get(game_id, seat_key)
+
+    def _preview(self, game_id: str, invite, now: float) -> dict:
+        """What a guest sees before accepting an invitation: the map and the free seat.
+        Needs the valid invitation; redeems nothing and changes nothing."""
+        if not _key_shaped(invite) or not isinstance(game_id, str) or not 1 <= len(game_id) <= 64:
+            raise ServiceError("malformed", "invite must be a URL-safe secret of 32-128 characters")
+        item = self.store.peek(game_id)
+        if item is None:
+            raise ServiceError("not_found", "unknown game")
+        if item.invite_digest is None or not hmac.compare_digest(digest(invite), item.invite_digest):
+            raise ServiceError("invite_invalid", "this invitation link is not valid for this game")
+        board = decode_state(item.doc["start"], RULESETS[item.doc["ruleset"]])
+        host = Player[item.host_seat.upper()]
+        return {"map": {**describe(board.board_map), "deposits": deposit_list(board.board_map)},
+                "your_seat": host.opponent.name.lower(), "joined": item.guest_digest is not None,
+                "over": item.status != "active", "expired": item.invite_exp <= now}
 
     def record(self, game_id: str, token: str | None, text: bool = False):  # both seats may export
         record = game_record(self._load(game_id, token)[0])  # never contains keys or digests

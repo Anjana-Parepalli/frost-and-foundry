@@ -20,12 +20,12 @@ import struct
 
 from api.controller import ENGINE_VERSION, Game
 from core.board import BoardMap, Piece, PieceType, Player, Resource, Terrain, Tile, parse_square, square_name
-from core.config import DEFAULT_CONFIG, LEGACY_CONFIG, GameConfig, Technology, Weather
+from core.config import DEFAULT_CONFIG, LEGACY_CONFIG, WINTER_ECONOMY_1, GameConfig, Technology, Weather
 from core.state import Factory, GameResult, GameState, ProductionOrder, TerminalReason
 
 CODEC_VERSION = 1
 # Every ruleset a stored game may reference. New rules get a new ruleset id.
-RULESETS: dict[str, GameConfig] = {c.ruleset: c for c in (DEFAULT_CONFIG, LEGACY_CONFIG)}
+RULESETS: dict[str, GameConfig] = {c.ruleset: c for c in (DEFAULT_CONFIG, WINTER_ECONOMY_1, LEGACY_CONFIG)}
 
 
 class CodecError(Exception):

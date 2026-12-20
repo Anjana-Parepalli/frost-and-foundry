@@ -1,0 +1,921 @@
+{
+ "experiment": "E15",
+ "metadata": {
+  "timestamp_utc": "2026-12-20T12:50:32+00:00",
+  "git_revision": "41e936e0b588ec81a34f63390c9ecdcd21e76215",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "rows": [
+  {
+   "file": "trajectory-m9-baseline-boreas-persist-vs-greedy-winter-m9-heldout-20261220T124511Z.json",
+   "variant": "m9-baseline",
+   "agents": [
+    "boreas-persist",
+    "greedy-winter"
+   ],
+   "games": 16,
+   "seeds": [
+    4000,
+    4001,
+    4002,
+    4003,
+    4004,
+    4005,
+    4006,
+    4007
+   ],
+   "colour_swap": true,
+   "round_limit": 60,
+   "max_nodes": 300,
+   "elapsed_s": 125.6,
+   "endings": {
+    "CHECKMATE": 14,
+    "ROUND_LIMIT": 2
+   },
+   "rounds_mean": 34.5,
+   "reconciliation_failures": 0,
+   "all": {
+    "player_games": 32,
+    "decisions": 1111,
+    "reserves_midgame": {
+     "gold": 152.25,
+     "iron": 33.98,
+     "coal": 28.83
+    },
+    "reserves_opening": {
+     "gold": 76.6,
+     "iron": 34.73,
+     "coal": 32.19
+    },
+    "reserves_endgame": {
+     "gold": 271.71,
+     "iron": 33.59,
+     "coal": 32.08
+    },
+    "blocked_decisions": [
+     423,
+     1111
+    ],
+    "blocked_opportunities": {
+     "research": [
+      6625,
+      177
+     ],
+     "factory": [
+      736,
+      0
+     ],
+     "manufacture": [
+      3440,
+      743
+     ]
+    },
+    "per_player_game": {
+     "factories_built": 2.66,
+     "manufacture_orders": 4.94,
+     "research_actions": 1.53,
+     "research_tier1": 1.25,
+     "research_tier2": 0.28,
+     "deployments": 3.25,
+     "movement_coal": 34.0,
+     "cold_turns": 0.47
+    },
+    "spend_totals": {
+     "BuildFactory:gold": 2125,
+     "Manufacture:iron": 4920,
+     "Move:coal": 1087,
+     "Research:gold": 2070
+    },
+    "income_totals": {
+     "passive": [
+      5635,
+      2254,
+      1127
+     ],
+     "territorial": [
+      2091,
+      2922,
+      3980
+     ],
+     "capture_gold": 961
+    },
+    "deposits_mean": {
+     "GOLD": 0.61,
+     "IRON": 0.87,
+     "COAL": 0.88
+    },
+    "frozen_players": [
+     0,
+     32
+    ],
+    "cold_episodes": 10,
+    "cold_recoveries": 8,
+    "thermal_tier2_owners": [
+     5,
+     32
+    ],
+    "thermal_tier2_coal_endgame": 11.07,
+    "others_coal_endgame": 39.09,
+    "action_mix": {
+     "BuildFactory": 85,
+     "Manufacture": 158,
+     "Move": 819,
+     "Research": 49
+    }
+   },
+   "by_agent": {
+    "boreas-persist": {
+     "player_games": 16,
+     "decisions": 559,
+     "reserves_midgame": {
+      "gold": 157.45,
+      "iron": 34.99,
+      "coal": 34.37
+     },
+     "reserves_opening": {
+      "gold": 65.66,
+      "iron": 35.49,
+      "coal": 33.46
+     },
+     "reserves_endgame": {
+      "gold": 279.12,
+      "iron": 39.61,
+      "coal": 27.08
+     },
+     "blocked_decisions": [
+      203,
+      559
+     ],
+     "blocked_opportunities": {
+      "research": [
+       3349,
+       142
+      ],
+      "factory": [
+       329,
+       0
+      ],
+      "manufacture": [
+       1660,
+       298
+      ]
+     },
+     "per_player_game": {
+      "factories_built": 3.19,
+      "manufacture_orders": 4.81,
+      "research_actions": 0.81,
+      "research_tier1": 0.56,
+      "research_tier2": 0.25,
+      "deployments": 2.88,
+      "movement_coal": 35.8,
+      "cold_turns": 0.38
+     },
+     "spend_totals": {
+      "BuildFactory:gold": 1275,
+      "Manufacture:iron": 2455,
+      "Move:coal": 572,
+      "Research:gold": 555
+     },
+     "income_totals": {
+      "passive": [
+       2800,
+       1120,
+       560
+      ],
+      "territorial": [
+       807,
+       1473,
+       2028
+      ],
+      "capture_gold": 618
+     },
+     "deposits_mean": {
+      "GOLD": 0.51,
+      "IRON": 0.91,
+      "COAL": 0.95
+     },
+     "frozen_players": [
+      0,
+      16
+     ],
+     "cold_episodes": 6,
+     "cold_recoveries": 5,
+     "thermal_tier2_owners": [
+      2,
+      16
+     ],
+     "thermal_tier2_coal_endgame": 8.43,
+     "others_coal_endgame": 36.4,
+     "action_mix": {
+      "BuildFactory": 51,
+      "Manufacture": 77,
+      "Move": 418,
+      "Research": 13
+     }
+    },
+    "greedy-winter": {
+     "player_games": 16,
+     "decisions": 552,
+     "reserves_midgame": {
+      "gold": 147.05,
+      "iron": 32.97,
+      "coal": 23.29
+     },
+     "reserves_opening": {
+      "gold": 87.54,
+      "iron": 33.97,
+      "coal": 30.92
+     },
+     "reserves_endgame": {
+      "gold": 264.3,
+      "iron": 27.57,
+      "coal": 37.09
+     },
+     "blocked_decisions": [
+      220,
+      552
+     ],
+     "blocked_opportunities": {
+      "research": [
+       3276,
+       35
+      ],
+      "factory": [
+       407,
+       0
+      ],
+      "manufacture": [
+       1780,
+       445
+      ]
+     },
+     "per_player_game": {
+      "factories_built": 2.12,
+      "manufacture_orders": 5.06,
+      "research_actions": 2.25,
+      "research_tier1": 1.94,
+      "research_tier2": 0.31,
+      "deployments": 3.62,
+      "movement_coal": 32.2,
+      "cold_turns": 0.56
+     },
+     "spend_totals": {
+      "BuildFactory:gold": 850,
+      "Manufacture:iron": 2465,
+      "Move:coal": 515,
+      "Research:gold": 1515
+     },
+     "income_totals": {
+      "passive": [
+       2835,
+       1134,
+       567
+      ],
+      "territorial": [
+       1284,
+       1449,
+       1952
+      ],
+      "capture_gold": 343
+     },
+     "deposits_mean": {
+      "GOLD": 0.7,
+      "IRON": 0.84,
+      "COAL": 0.81
+     },
+     "frozen_players": [
+      0,
+      16
+     ],
+     "cold_episodes": 4,
+     "cold_recoveries": 3,
+     "thermal_tier2_owners": [
+      3,
+      16
+     ],
+     "thermal_tier2_coal_endgame": 16.35,
+     "others_coal_endgame": 41.24,
+     "action_mix": {
+      "Move": 401,
+      "BuildFactory": 34,
+      "Manufacture": 81,
+      "Research": 36
+     }
+    }
+   },
+   "wins_by_agent": {
+    "boreas-persist": 13,
+    "greedy-winter": 1
+   }
+  },
+  {
+   "file": "trajectory-m9-lean-boreas-persist-vs-greedy-winter-m9-heldout-20261220T124838Z.json",
+   "variant": "m9-lean",
+   "agents": [
+    "boreas-persist",
+    "greedy-winter"
+   ],
+   "games": 16,
+   "seeds": [
+    4000,
+    4001,
+    4002,
+    4003,
+    4004,
+    4005,
+    4006,
+    4007
+   ],
+   "colour_swap": true,
+   "round_limit": 60,
+   "max_nodes": 300,
+   "elapsed_s": 107.5,
+   "endings": {
+    "CHECKMATE": 12,
+    "KING_FROZEN": 2,
+    "ROUND_LIMIT": 2
+   },
+   "rounds_mean": 40.94,
+   "reconciliation_failures": 0,
+   "all": {
+    "player_games": 32,
+    "decisions": 1318,
+    "reserves_midgame": {
+     "gold": 106.79,
+     "iron": 24.75,
+     "coal": 32.86
+    },
+    "reserves_opening": {
+     "gold": 44.74,
+     "iron": 21.81,
+     "coal": 32.7
+    },
+    "reserves_endgame": {
+     "gold": 180.75,
+     "iron": 22.74,
+     "coal": 29.88
+    },
+    "blocked_decisions": [
+     948,
+     1318
+    ],
+    "blocked_opportunities": {
+     "research": [
+      7882,
+      1701
+     ],
+     "factory": [
+      810,
+      52
+     ],
+     "manufacture": [
+      5650,
+      2191
+     ]
+    },
+    "per_player_game": {
+     "factories_built": 2.62,
+     "manufacture_orders": 6.62,
+     "research_actions": 1.19,
+     "research_tier1": 1.03,
+     "research_tier2": 0.16,
+     "deployments": 5.28,
+     "movement_coal": 43.0,
+     "cold_turns": 0.84
+    },
+    "spend_totals": {
+     "BuildFactory:gold": 2100,
+     "Manufacture:iron": 4710,
+     "Move:coal": 1376,
+     "Research:gold": 1595
+    },
+    "income_totals": {
+     "passive": [
+      4002,
+      1334,
+      1334
+     ],
+     "territorial": [
+      2391,
+      3456,
+      4884
+     ],
+     "capture_gold": 1113
+    },
+    "deposits_mean": {
+     "GOLD": 0.59,
+     "IRON": 0.87,
+     "COAL": 0.92
+    },
+    "frozen_players": [
+     2,
+     32
+    ],
+    "cold_episodes": 13,
+    "cold_recoveries": 9,
+    "thermal_tier2_owners": [
+     0,
+     32
+    ],
+    "thermal_tier2_coal_endgame": null,
+    "others_coal_endgame": 29.88,
+    "action_mix": {
+     "Move": 984,
+     "BuildFactory": 84,
+     "Manufacture": 212,
+     "Research": 38
+    }
+   },
+   "by_agent": {
+    "boreas-persist": {
+     "player_games": 16,
+     "decisions": 661,
+     "reserves_midgame": {
+      "gold": 107.34,
+      "iron": 25.61,
+      "coal": 31.83
+     },
+     "reserves_opening": {
+      "gold": 42.63,
+      "iron": 20.84,
+      "coal": 32.65
+     },
+     "reserves_endgame": {
+      "gold": 198.58,
+      "iron": 27.28,
+      "coal": 17.74
+     },
+     "blocked_decisions": [
+      470,
+      661
+     ],
+     "blocked_opportunities": {
+      "research": [
+       3954,
+       828
+      ],
+      "factory": [
+       385,
+       25
+      ],
+      "manufacture": [
+       2995,
+       1056
+      ]
+     },
+     "per_player_game": {
+      "factories_built": 2.88,
+      "manufacture_orders": 6.56,
+      "research_actions": 0.75,
+      "research_tier1": 0.62,
+      "research_tier2": 0.12,
+      "deployments": 5.0,
+      "movement_coal": 47.9,
+      "cold_turns": 1.25
+     },
+     "spend_totals": {
+      "BuildFactory:gold": 1150,
+      "Manufacture:iron": 2495,
+      "Move:coal": 766,
+      "Research:gold": 510
+     },
+     "income_totals": {
+      "passive": [
+       1995,
+       665,
+       665
+      ],
+      "territorial": [
+       1125,
+       1905,
+       2396
+      ],
+      "capture_gold": 610
+     },
+     "deposits_mean": {
+      "GOLD": 0.56,
+      "IRON": 0.95,
+      "COAL": 0.92
+     },
+     "frozen_players": [
+      2,
+      16
+     ],
+     "cold_episodes": 10,
+     "cold_recoveries": 6,
+     "thermal_tier2_owners": [
+      0,
+      16
+     ],
+     "thermal_tier2_coal_endgame": null,
+     "others_coal_endgame": 17.74,
+     "action_mix": {
+      "Move": 498,
+      "BuildFactory": 46,
+      "Manufacture": 105,
+      "Research": 12
+     }
+    },
+    "greedy-winter": {
+     "player_games": 16,
+     "decisions": 657,
+     "reserves_midgame": {
+      "gold": 106.23,
+      "iron": 23.89,
+      "coal": 33.89
+     },
+     "reserves_opening": {
+      "gold": 46.85,
+      "iron": 22.79,
+      "coal": 32.76
+     },
+     "reserves_endgame": {
+      "gold": 160.37,
+      "iron": 17.56,
+      "coal": 43.74
+     },
+     "blocked_decisions": [
+      478,
+      657
+     ],
+     "blocked_opportunities": {
+      "research": [
+       3928,
+       873
+      ],
+      "factory": [
+       425,
+       27
+      ],
+      "manufacture": [
+       2655,
+       1135
+      ]
+     },
+     "per_player_game": {
+      "factories_built": 2.38,
+      "manufacture_orders": 6.69,
+      "research_actions": 1.62,
+      "research_tier1": 1.44,
+      "research_tier2": 0.19,
+      "deployments": 5.56,
+      "movement_coal": 38.1,
+      "cold_turns": 0.44
+     },
+     "spend_totals": {
+      "BuildFactory:gold": 950,
+      "Manufacture:iron": 2215,
+      "Move:coal": 610,
+      "Research:gold": 1085
+     },
+     "income_totals": {
+      "passive": [
+       2007,
+       669,
+       669
+      ],
+      "territorial": [
+       1266,
+       1551,
+       2488
+      ],
+      "capture_gold": 503
+     },
+     "deposits_mean": {
+      "GOLD": 0.62,
+      "IRON": 0.79,
+      "COAL": 0.92
+     },
+     "frozen_players": [
+      0,
+      16
+     ],
+     "cold_episodes": 3,
+     "cold_recoveries": 3,
+     "thermal_tier2_owners": [
+      0,
+      16
+     ],
+     "thermal_tier2_coal_endgame": null,
+     "others_coal_endgame": 43.74,
+     "action_mix": {
+      "Move": 486,
+      "BuildFactory": 38,
+      "Manufacture": 107,
+      "Research": 26
+     }
+    }
+   },
+   "wins_by_agent": {
+    "boreas-persist": 11,
+    "greedy-winter": 3
+   }
+  },
+  {
+   "file": "trajectory-m9-territorial-boreas-persist-vs-greedy-winter-m9-heldout-20261220T124650Z.json",
+   "variant": "m9-territorial",
+   "agents": [
+    "boreas-persist",
+    "greedy-winter"
+   ],
+   "games": 16,
+   "seeds": [
+    4000,
+    4001,
+    4002,
+    4003,
+    4004,
+    4005,
+    4006,
+    4007
+   ],
+   "colour_swap": true,
+   "round_limit": 60,
+   "max_nodes": 300,
+   "elapsed_s": 98.3,
+   "endings": {
+    "CHECKMATE": 15,
+    "KING_FROZEN": 1
+   },
+   "rounds_mean": 34.44,
+   "reconciliation_failures": 0,
+   "all": {
+    "player_games": 32,
+    "decisions": 1112,
+    "reserves_midgame": {
+     "gold": 99.02,
+     "iron": 26.89,
+     "coal": 30.93
+    },
+    "reserves_opening": {
+     "gold": 45.0,
+     "iron": 24.68,
+     "coal": 32.46
+    },
+    "reserves_endgame": {
+     "gold": 156.05,
+     "iron": 17.98,
+     "coal": 34.41
+    },
+    "blocked_decisions": [
+     786,
+     1112
+    ],
+    "blocked_opportunities": {
+     "research": [
+      6600,
+      1485
+     ],
+     "factory": [
+      743,
+      63
+     ],
+     "manufacture": [
+      4495,
+      1839
+     ]
+    },
+    "per_player_game": {
+     "factories_built": 1.97,
+     "manufacture_orders": 4.91,
+     "research_actions": 1.12,
+     "research_tier1": 0.94,
+     "research_tier2": 0.19,
+     "deployments": 4.25,
+     "movement_coal": 35.1,
+     "cold_turns": 0.25
+    },
+    "spend_totals": {
+     "BuildFactory:gold": 1575,
+     "Manufacture:iron": 3505,
+     "Move:coal": 1122,
+     "Research:gold": 1485
+    },
+    "income_totals": {
+     "passive": [
+      2256,
+      0,
+      1128
+     ],
+     "territorial": [
+      2912,
+      3892,
+      4072
+     ],
+     "capture_gold": 1051
+    },
+    "deposits_mean": {
+     "GOLD": 0.64,
+     "IRON": 0.87,
+     "COAL": 0.91
+    },
+    "frozen_players": [
+     1,
+     32
+    ],
+    "cold_episodes": 6,
+    "cold_recoveries": 3,
+    "thermal_tier2_owners": [
+     1,
+     32
+    ],
+    "thermal_tier2_coal_endgame": 37.29,
+    "others_coal_endgame": 34.09,
+    "action_mix": {
+     "Move": 856,
+     "BuildFactory": 63,
+     "Manufacture": 157,
+     "Research": 36
+    }
+   },
+   "by_agent": {
+    "boreas-persist": {
+     "player_games": 16,
+     "decisions": 559,
+     "reserves_midgame": {
+      "gold": 94.69,
+      "iron": 27.81,
+      "coal": 34.49
+     },
+     "reserves_opening": {
+      "gold": 34.07,
+      "iron": 22.84,
+      "coal": 33.93
+     },
+     "reserves_endgame": {
+      "gold": 169.65,
+      "iron": 23.75,
+      "coal": 30.64
+     },
+     "blocked_decisions": [
+      430,
+      559
+     ],
+     "blocked_opportunities": {
+      "research": [
+       3304,
+       1048
+      ],
+      "factory": [
+       332,
+       63
+      ],
+      "manufacture": [
+       2395,
+       981
+      ]
+     },
+     "per_player_game": {
+      "factories_built": 2.0,
+      "manufacture_orders": 5.12,
+      "research_actions": 1.0,
+      "research_tier1": 0.75,
+      "research_tier2": 0.25,
+      "deployments": 4.62,
+      "movement_coal": 37.3,
+      "cold_turns": 0.0
+     },
+     "spend_totals": {
+      "BuildFactory:gold": 800,
+      "Manufacture:iron": 1800,
+      "Move:coal": 597,
+      "Research:gold": 690
+     },
+     "income_totals": {
+      "passive": [
+       1122,
+       0,
+       561
+      ],
+      "territorial": [
+       1484,
+       2056,
+       2124
+      ],
+      "capture_gold": 599
+     },
+     "deposits_mean": {
+      "GOLD": 0.62,
+      "IRON": 0.93,
+      "COAL": 0.96
+     },
+     "frozen_players": [
+      0,
+      16
+     ],
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "thermal_tier2_owners": [
+      1,
+      16
+     ],
+     "thermal_tier2_coal_endgame": 37.29,
+     "others_coal_endgame": 28.98,
+     "action_mix": {
+      "Move": 429,
+      "BuildFactory": 32,
+      "Manufacture": 82,
+      "Research": 16
+     }
+    },
+    "greedy-winter": {
+     "player_games": 16,
+     "decisions": 553,
+     "reserves_midgame": {
+      "gold": 103.34,
+      "iron": 25.97,
+      "coal": 27.38
+     },
+     "reserves_opening": {
+      "gold": 55.92,
+      "iron": 26.51,
+      "coal": 30.99
+     },
+     "reserves_endgame": {
+      "gold": 142.46,
+      "iron": 12.21,
+      "coal": 38.18
+     },
+     "blocked_decisions": [
+      356,
+      553
+     ],
+     "blocked_opportunities": {
+      "research": [
+       3296,
+       437
+      ],
+      "factory": [
+       411,
+       0
+      ],
+      "manufacture": [
+       2100,
+       858
+      ]
+     },
+     "per_player_game": {
+      "factories_built": 1.94,
+      "manufacture_orders": 4.69,
+      "research_actions": 1.25,
+      "research_tier1": 1.12,
+      "research_tier2": 0.12,
+      "deployments": 3.88,
+      "movement_coal": 32.8,
+      "cold_turns": 0.5
+     },
+     "spend_totals": {
+      "BuildFactory:gold": 775,
+      "Manufacture:iron": 1705,
+      "Move:coal": 525,
+      "Research:gold": 795
+     },
+     "income_totals": {
+      "passive": [
+       1134,
+       0,
+       567
+      ],
+      "territorial": [
+       1428,
+       1836,
+       1948
+      ],
+      "capture_gold": 452
+     },
+     "deposits_mean": {
+      "GOLD": 0.66,
+      "IRON": 0.82,
+      "COAL": 0.86
+     },
+     "frozen_players": [
+      1,
+      16
+     ],
+     "cold_episodes": 6,
+     "cold_recoveries": 3,
+     "thermal_tier2_owners": [
+      0,
+      16
+     ],
+     "thermal_tier2_coal_endgame": null,
+     "others_coal_endgame": 38.18,
+     "action_mix": {
+      "Move": 427,
+      "BuildFactory": 31,
+      "Manufacture": 75,
+      "Research": 20
+     }
+    }
+   },
+   "wins_by_agent": {
+    "boreas-persist": 14,
+    "greedy-winter": 2
+   }
+  }
+ ]
+}

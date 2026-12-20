@@ -332,3 +332,16 @@ All other NFRs are provisional targets.
 | Bounded polling with jitter, backoff, hidden-tab slowdown, stops at game end | Met (implemented; observed in browser, timings in E14) |
 | Retry-safe game creation | Not met: a lost create response leaves an unjoined game, which expires in 7 days |
 | Real-time push (WebSockets) | Out of scope by decision |
+
+
+## 9. Milestone 9B: maps and technology tree (status 2026-12-20)
+
+| Requirement | Status |
+|---|---|
+| Five premade maps, The Foundry unchanged and default | Met (tests: exact equality with the original map, symmetry, ranks 3–6) |
+| Custom map editor; server-side validation of every coordinate, resource, duplicate and size | Met (tests for malformed input; browser check of the editor) |
+| Map fixed for the whole game and kept with the session, record, replay and archive; Boreas sees the real map | Met (codec round trip; record tag; evaluation differs by map) |
+| Online invitation preview of the map before joining | Met (join route `preview: true`; test) |
+| Prerequisite technology tree, one research action per purchase, server authoritative | Met (tests for prerequisites, affordability, no double purchase, king safety) |
+| Existing games keep their rules and prices; no fingerprint changed in place | Met (pinned fingerprints; stored winter-economy-1 game decodes) |
+| No new AWS services or routes | Met |

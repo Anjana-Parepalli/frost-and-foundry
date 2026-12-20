@@ -135,7 +135,7 @@ def test_snapshot_exposes_fuel_exposure_and_heating_outlook():
     # From Snowfall: Clear (2 coal), Snowfall (3) or Blizzard (4, p = 0.25) heating against 3 coal.
     assert outlook["p_unpaid"] == pytest.approx(0.25)
     assert [c["heating"] for c in outlook["costs"]] == [2, 3, 4]
-    assert g["config"]["exposure_threshold"] == 3 and g["config"]["ruleset"] == "winter-economy-1"
+    assert g["config"]["exposure_threshold"] == 3 and g["config"]["ruleset"] == "tech-tree-1"
 
 
 @FAST
@@ -172,7 +172,7 @@ def test_history_and_record_carry_fuel_and_exposure_events():
     assert record["final"]["exposure"] == {"white": 1, "black": 0}
     assert any(e["type"] == "exposure" for p in record["plies"] for e in p["events"])
     text = client.get(f"/api/games/{g['id']}/record.txt").text
-    assert "[K@a1 cold]" in text and "winter-economy-1" in text
+    assert "[K@a1 cold]" in text and "tech-tree-1" in text
 
 
 def test_legacy_states_still_play_through_the_rules():

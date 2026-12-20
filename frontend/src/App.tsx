@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { api, ApiError, forgetInvite, inviteLink, newSeatKey, PENDING_JOIN_KEY, refOf, type PendingJoin } from './api'
+import { api, ApiError, forgetInvite, inviteLink, newSeatKey, PENDING_JOIN_KEY, refOf, type InvitePreview, type PendingJoin } from './api'
 import { Board, type Marks, type Puff } from './Board'
 import {
   ActionPanel,
   BoreasReadout,
   History,
   Ledger,
+  MapGrid,
   NewGameForm,
   OnlinePanel,
   QuickStart,
@@ -16,7 +17,7 @@ import {
   type Mode,
   type WeatherChange,
 } from './Panels'
-import type { Difficulty, GameAction, ManufactureAction, MoveAction, NewGameOptions, Position, Snapshot, WeatherName } from './types'
+import type { Difficulty, MapPreset, GameAction, ManufactureAction, MoveAction, NewGameOptions, Position, Snapshot, WeatherName } from './types'
 import { WeatherLayer } from './Weather'
 import { actingColour, coalOutlook, other, plyCues } from './derive'
 import { sound } from './sound'
@@ -111,6 +112,9 @@ export default function App() {
   const [spectatorPause, setSpectatorPause] = useState(0)
   const [seedsAllowed, setSeedsAllowed] = useState(true)
   const [onlineAvailable, setOnlineAvailable] = useState(false)
+  const [maps, setMaps] = useState<MapPreset[]>([])
+  // What an opened invitation leads to (map and seat), fetched before accepting it.
+  const [invitePreview, setInvitePreview] = useState<InvitePreview | null>(null)
   // Online: the latest poll's view of the opponent (idle seconds, whether the game can be claimed).
   const [presence, setPresence] = useState<{ game: string; idle: number; claimable: boolean } | null>(null)
   useEffect(() => {
@@ -120,6 +124,7 @@ export default function App() {
       setSpectatorPause(p.spectatorPauseS)
       setSeedsAllowed(p.seedsAllowed)
       setOnlineAvailable(p.online)
+      setMaps(p.maps)
     }, () => {})
   }, [])
   const aiRequested = useRef<string | null>(null)
@@ -361,6 +366,18 @@ export default function App() {
       setPending(false)
     }
   }
+  useEffect(() => {
+    if (!joining) return
+    let stale = false
+    api
+      .previewInvite(joining)
+      .then((p) => !stale && setInvitePreview(p))
+      .catch(() => !stale && setInvitePreview(null))
+    return () => {
+      stale = true
+    }
+  }, [joining])
+
   const declineInvite = () => {
     localStorage.removeItem(PENDING_JOIN_KEY)
     setJoining(null)
@@ -699,6 +716,12 @@ export default function App() {
             ) : (
               plies > 0 && <p className="review-tip">Press ← and → to review earlier moves.</p>
             )}
+            {snapshot.map && snapshot.map.id !== 'foundry' && (
+              <p className="map-caption">
+                Map: {snapshot.map.name}
+                {snapshot.map.id === 'custom' && !snapshot.map.symmetric ? ' (not symmetric)' : ''}
+              </p>
+            )}
             <div className={`board-stage ${shown ? 'reviewing' : ''}`}>
               <Board
                 snapshot={boardSnapshot!}
@@ -779,6 +802,18 @@ export default function App() {
                   A friend has invited you to a game of Frost &amp; Foundry. You take the seat they left open, and
                   the game is saved in this browser so you can come back after a refresh.
                 </p>
+                {invitePreview && (
+                  <div className="invite-preview">
+                    <p>
+                      You would play <strong>{invitePreview.your_seat === 'white' ? 'White' : 'Black'}</strong> on{' '}
+                      <strong>{invitePreview.map.name}</strong>
+                      {invitePreview.map.symmetric ? '' : ' (not symmetric)'}.
+                      {invitePreview.joined && ' Someone has already joined this game.'}
+                      {invitePreview.expired && ' This invitation has expired.'}
+                    </p>
+                    <MapGrid deposits={invitePreview.map.deposits} />
+                  </div>
+                )}
                 {snapshot && !snapshot.result && snapshot.history.length > 0 && (
                   <p className="warning">Your game in progress will be set aside. It stays saved in this browser.</p>
                 )}
@@ -808,6 +843,7 @@ export default function App() {
                   onCancel={snapshot ? () => setDialog(null) : undefined}
                   seedsAllowed={seedsAllowed}
                   onlineAvailable={onlineAvailable}
+                  maps={maps}
                   abandoning={
                     snapshot && !snapshot.result && snapshot.history.length > 0 ? snapshot.completed_rounds + 1 : undefined
                   }

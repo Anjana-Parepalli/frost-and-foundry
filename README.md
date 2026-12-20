@@ -4,6 +4,31 @@
 
 Frost & Foundry is a winter-themed strategy game combining chess tactics, industrial production, resource management and stochastic weather. Developed for AWS Winter Hacks, it aims to deliver a playable browser game against a custom computational opponent, provisionally named **Boreas**.
 
+**Play it:** https://dq5zk8dlcb0yl.cloudfront.net. Play against Boreas, with two players on one device, online against a friend on another device, or watch two engines play.
+
+## Repository guide
+
+| Path | Contents |
+|---|---|
+| [`core/`](core) | The authoritative game rules: board, state and actions, movement, economy, industry, technology, maps and turn transitions. No web, cloud or engine code. |
+| [`engine/`](engine) | Boreas and the baseline agents: evaluation, random and greedy agents, expectiminimax search with weather chance nodes, difficulty presets. |
+| [`api/`](api) | Game controller, JSON snapshots, FFN notation and game records, the local FastAPI server, and Engine lab data. |
+| [`cloud/`](cloud) | The AWS deployment: Lambda handlers and game service, DynamoDB store, S3 archive, session codec, SAM and CloudFormation templates, build and deploy scripts. |
+| [`frontend/`](frontend) | The React and TypeScript browser game (Vite). |
+| [`tests/`](tests) | pytest suite for rules, engine, API, records and the cloud service. |
+| [`benchmarks/`](benchmarks) | Reproducible experiments and their raw results; see [`benchmarks/README.md`](benchmarks/README.md). |
+| [`docs/cloud/`](docs/cloud) | Cloud requirements, architecture, detailed design and capacity estimates. |
+
+| Document | Purpose |
+|---|---|
+| `README.md` (this file) | Game rules, notation, architecture principles, how to run and deploy, hackathon context. |
+| [`DEVELOPMENT.md`](DEVELOPMENT.md) | Implementation record: current status, decisions and their reasons, known limitations, test results, handoff notes. |
+| [`EXPERIMENTS.md`](EXPERIMENTS.md) | Every experiment (E0–E15): question, method, seeds, results, interpretation and limitations. |
+| [`docs/cloud/ARCHITECTURE.md`](docs/cloud/ARCHITECTURE.md) | The deployed AWS design on one page. |
+| [`CLAUDE.md`](CLAUDE.md) | Working instructions for Claude Code, the AI coding agent used to build the project. |
+
+Good places to start reading code: `core/rules.py` (the turn pipeline), `engine/search.py` (Boreas's search), `cloud/service.py` (the cloud game service) and `frontend/src/App.tsx` (the browser app). To run the game locally, see "Running the project".
+
 ## Computational challenge
 
 Unlike conventional chess, players must jointly optimize tactical moves, territorial control, resource allocation and delayed industrial investments under uncertain environmental conditions. Weather changes can alter attack maps and king safety without a voluntary move. The engine must make strong decisions within a bounded computational budget.
@@ -12,7 +37,7 @@ The initial game is a two-player, alternating-action, perfect-information stocha
 
 ## Status and scope
 
-This README is the initial design specification, not a claim of implemented functionality. All features below are planned. Numerical parameters are provisional and should be centralized for tuning.
+This README began as the design specification. Everything described below is implemented and deployed at https://dq5zk8dlcb0yl.cloudfront.net unless marked deferred; `DEVELOPMENT.md` records the current status and known limitations. Numerical parameters are provisional and centralized in `core/config.py` for tuning.
 
 **Required vertical slice:** custom chess rules, three resources, deposits and influence, factories and manufacturing, stochastic weather, king heating, a search-based opponent, browser UI and AWS deployment.
 
@@ -21,6 +46,8 @@ This README is the initial design specification, not a claim of implemented func
 **Deferred:** fog of war, individual piece heating, resource conversion, logistics networks, extensive research trees, distributed search and neural agents.
 
 **Online duels (milestone 9A, deployed):** two people on separate devices can play through a private, single-use invitation link (no accounts, matchmaking, chat or clocks). Updates arrive by polling every few seconds, not instantly.
+
+**Maps and technology tree (milestone 9B):** five premade deposit maps and a custom map editor (see "Maps" below), and a two-tier technology tree under ruleset `tech-tree-1`. Games stored under `winter-economy-1` keep their original five technologies and prices. Procedural maps, water and fog of war remain out of scope.
 
 ## Game rules
 
@@ -37,6 +64,20 @@ This README is the initial design specification, not a claim of implemented func
 Gold pays for construction and research; iron pays for manufacturing; coal moves pieces, powers factories and keeps the king alive. Represent inventories and costs using resource identifiers and quantities, not separate hard-coded transaction logic per resource. All transactions must preserve nonnegative balances.
 
 A tile has terrain and an optional resource deposit. Pieces and infrastructure are independent board layers. Deposits are inexhaustible in the initial version.
+
+### Maps
+
+The host chooses the map before play; it never changes during a game and is stored with the session, record and archive. Deposits sit only on ranks 3–6, at most one per square; the starting pieces and terrain never change. Presets are rotationally symmetric (a square and its 180° image hold the same resource), which mirrors each side's access but does not by itself make a map fair.
+
+| Map | Deposits (gold / iron / coal) | Idea |
+| --- | --- | --- |
+| The Foundry (default) | gold f4 c5; iron c3 f6; coal g3 b6 | The original map. |
+| Frozen Frontier | gold b3 g6; iron g3 b6; coal d4 e5 | The only coal is central and contested. |
+| Iron Basin | gold e3 d6; iron c3 f6 f3 c6 e4 d5; coal h4 a5 | Abundant iron, coal only on the edges. |
+| The Goldfields | gold d4 e5 e4 d5; iron b3 g6; coal g3 b6 | Central gold. |
+| No Man's Land | gold d4 e5; iron e4 d5; coal c4 f5 | Every deposit between the armies (ranks 4–5). |
+
+Custom maps are built in the new-game screen (gold, iron, coal or erase brushes; mirroring on by default; reset and clear) and validated again by the server. Asymmetric and empty maps are allowed, with warnings.
 
 Influence is the number of friendly pieces geometrically attacking a square, including defended friendly-occupied squares and pinned pieces. Pawn attacks differ from pawn movement. Sliding attacks stop at the first occupied square or impassable terrain. Count each attacking piece once, even if multiple movement patterns reach the same square. Factories do not block rays. Control requires strictly greater influence than the opponent; ties yield no deposit income.
 
@@ -104,17 +145,28 @@ Optional water: impassable in Clear and Snowfall, traversable in Blizzard. Slidi
 
 ### Technology
 
-Research is a voluntary action paid in gold. A technology is player-wide and permanent, applies to pieces built later too, and can be researched only once. Research must leave the researcher's king safe, so it is unavailable while in check. It can give check: a newly gained step may attack the enemy king. The two categories have no prerequisites. Costs are provisional and live in `GameConfig.research_cost`; an empty mapping disables research.
+Research is a voluntary action paid in gold. A technology is player-wide and permanent, applies to pieces built later too, and can be researched only once. Research must leave the researcher's king safe, so it is unavailable while in check. It can give check: a newly gained step may attack the enemy king. Costs are provisional and live in `GameConfig.research_cost`, prerequisites in `GameConfig.research_prerequisites`; an empty mapping disables research.
 
-| Technology | Category | Cost | Effect |
-| --- | --- | ---: | --- |
-| Mechanized Rooks | Military Engineering | 40 gold | Rooks may also move or capture one square diagonally. |
-| Mobile Cavalry | Military Engineering | 35 gold | Knights may also move or capture one square orthogonally. |
-| Winter Logistics | Military Engineering | 45 gold | Sliding range +1 in Snowfall and Blizzard, never above the Clear range. |
-| Efficient Furnaces | Thermal Engineering | 30 gold | Each active factory burns 1 coal less per turn, never below 1. |
-| Royal Insulation | Thermal Engineering | 40 gold | The king burns 1 coal less per turn, never below 1. |
+Ruleset `tech-tree-1` (current) has six upgrade lines with two tiers. A tier II technology requires its tier I and **replaces** its magnitude rather than adding a second full bonus. Ruleset `winter-economy-1` (games stored before milestone 9B) offers only the five tier I technologies without Fuel Efficiency.
 
-The new steps also count as attacks. They affect check, influence over deposits and squares, and where factories may be built. Technology is a small fixed set of rule modifiers, not a generic effect framework.
+| Technology | Token | Requires | Cost | Effect |
+| --- | --- | --- | ---: | --- |
+| Mechanized Rooks I | MR | – | 40 gold | Rooks may also move or capture one square diagonally. |
+| Mechanized Rooks II | MR2 | MR | 65 gold | Diagonal reach up to two squares; a piece on the first square blocks the second. |
+| Mobile Cavalry I | MC | – | 35 gold | Knights may also move or capture one square orthogonally. |
+| Mobile Cavalry II | MC2 | MC | 60 gold | Orthogonal reach up to two squares without jumping; L-moves still jump. |
+| Winter Logistics I | WL | – | 45 gold | Sliding range +1 in Snowfall and Blizzard, never above the Clear range. |
+| Winter Logistics II | WL2 | WL | 70 gold | Sliding range +2 instead, never above the Clear range. |
+| Efficient Furnaces I | EF | – | 30 gold | Each production turn burns 1 coal less, never below 1. |
+| Efficient Furnaces II | EF2 | EF | 50 gold | 2 coal less instead, never below 1. |
+| Royal Insulation I | RI | – | 40 gold | King heating costs 1 coal less, never below 1. |
+| Royal Insulation II | RI2 | RI | 65 gold | 2 coal less instead, never below 1. |
+| Fuel Efficiency I | FE | – | 45 gold | A move whose table cost is 2 or more costs 1 coal less. |
+| Fuel Efficiency II | FE2 | FE | 70 gold | 2 coal less instead, never below 1. Moves costing 0 or 1 are unchanged. |
+
+The tier II rook and knight patterns are fixed at two squares in every weather: weather and Winter Logistics never lengthen or shorten them. Like all movement, they ignore fuel when attacking: an unaffordable piece still attacks, defends and gives check. Fuel Efficiency is applied inside the authoritative `movement_cost(state, move)`, using the weather and piece table cost as its basis, so cheap pawn and king moves stay as they are and no costly piece becomes free.
+
+The new patterns also count as attacks. They affect check, influence over deposits and squares, and where factories may be built. Technology is a small fixed set of rule modifiers, not a generic effect framework.
 
 ### Turn lifecycle and terminal states
 
@@ -146,7 +198,7 @@ FFN-2 added a research token; FFN-3 adds cold-exposure events (movement fuel is 
 | Move | `e4`, `Nbd2`, `R1a3`, `Qa1b2`, `exd5`, `e8=Q` | SAN piece letters, `x` for captures, file/rank/square disambiguation, `=` promotion |
 | Build a factory | `F@e3>d4` | factory on e3, pieces deploy to d4 |
 | Order a piece | `F@e3:N` | knight ordered at the factory on e3 |
-| Research | `T:MR` | the technology's initials: `MR`, `MC`, `WL`, `EF` or `RI` |
+| Research | `T:MR` | the technology's token from the table under "Technology": `MR`, `MC`, `WL`, `EF`, `RI`, `FE`, or a tier II token such as `MR2` |
 
 **Check markers.** `+` or `#` is appended to the action token and evaluated once, at the **next decision point**: after the action, any weather change and the opponent's turn-start phase.
 - It means the player who must decide next is in check (`+`) or checkmated (`#`).
@@ -175,6 +227,7 @@ FFN-2 added a research token; FFN-3 adds cold-exposure events (movement fuel is 
 [White "Human"]
 [Black "Boreas Commander"]
 [Position "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"]
+[Map "The Foundry"]
 [Deposits "c3:iron g3:coal f4:gold c5:gold b6:coal f6:iron"]
 [Seed "hidden until the game ends"]
 ...
@@ -219,19 +272,9 @@ The controller samples real weather using a seeded RNG external to the core; sea
 
 Movement generation should compose base movement patterns with enabled modifiers, apply terrain/weather/occupancy rules, then filter candidate actions for king safety. Share attack semantics across legality, influence and evaluation, while keeping pawn movement distinct from attacks. Do not depend on a standard chess library's legal-move generator where its assumptions conflict with the variant.
 
-### Suggested repository layout
+### Repository layout
 
-```text
-core/          # state, actions, movement, economy, industry, weather, transitions
-engine/        # evaluation, agents, search
-benchmarks/    # reproducible matches
-api/           # game controller and HTTP interface
-frontend/      # playable browser UI
-infrastructure/# minimal AWS deployment configuration
-tests/        # focused rule and integration tests
-```
-
-Create modules only when they have real responsibilities. A smaller layout is acceptable.
+The implemented layout is described under "Repository guide" at the top. It follows the original plan, except that the AWS deployment lives in `cloud/` (instead of `infrastructure/`) and its design documents in `docs/cloud/`. Modules exist only where they have real responsibilities.
 
 ## Boreas engine
 
@@ -254,7 +297,7 @@ Test attack versus movement semantics, blocked rays, pins, king safety, promotio
 
 ## Running the project
 
-Milestones 1–6 and 4B are implemented:
+Milestones 1–9B are implemented:
 
 - **Rules core** in `core/`: chess without castling or en passant, economy and territorial income, factories with a two-factory cap, manufacturing, weather, king heating and the automatic turn phase.
 - **Boreas engine** in `engine/`: evaluation, random and greedy baselines, and bounded expectiminimax with weather chance nodes.
@@ -263,11 +306,13 @@ Milestones 1–6 and 4B are implemented:
 - **Four difficulties:** Recruit, Commander (default), General and Marshal think for about 0.5, 1, 2 and 3 seconds per move. All four use the improved engine. During its lookahead it assumes the current weather holds, which measured stronger than enumerating every weather outcome in the same time (`EXPERIMENTS.md`, E9). The weather-enumerating and hybrid models remain available for experiments.
 - **FastAPI game service** in `api/`.
 - **React browser game** in `frontend/`: a winter-industrial interface with riveted SVG pieces, factory smoke, animated snowfall, blizzard frost and freeze and thaw transitions. The weather effects are cosmetic and respect reduced-motion settings.
-- **Game notation and records:** FFN-2 notation and text and JSON exports, described under "Game notation and records".
-- **Technology tree:** five researchable technologies (see "Technology"), with a Research tab in the browser.
-- **Three ways to play:**
+- **Game notation and records:** FFN-3 notation and text and JSON exports, described under "Game notation and records".
+- **Technology tree:** six upgrade lines with two tiers each (see "Technology"), shown as a clickable prerequisite graph in the Research tab.
+- **Maps:** five premade deposit maps and a custom map editor (see "Maps").
+- **Four ways to play:**
   - against Boreas (the default)
   - two people taking turns on one device
+  - online against a friend on another device, through a private invitation link (cloud deployment only)
   - watching two engines play, with play, pause, single-step and a pace control
 - **Usability:**
   - full-window layout with independently scrolling panels, a square board that scales, and an optional full-screen mode

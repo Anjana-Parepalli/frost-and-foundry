@@ -1,0 +1,7113 @@
+{
+ "experiment": "trajectory",
+ "metadata": {
+  "timestamp_utc": "2026-12-20T12:48:38+00:00",
+  "git_revision": "41e936e0b588ec81a34f63390c9ecdcd21e76215",
+  "git_dirty": true,
+  "python": "3.12.16",
+  "platform": "macOS-26.7.5-x86_64-i386-64bit",
+  "machine": "x86_64",
+  "processor": "i386"
+ },
+ "agents": [
+  "boreas-persist",
+  "greedy-winter"
+ ],
+ "engine_configs": {
+  "boreas-persist": {
+   "time_budget_s": null,
+   "max_nodes": 300,
+   "max_depth": 6,
+   "selective": true,
+   "root_width": 12,
+   "inner_width": 6,
+   "build_sites": 2,
+   "deploy_variants": 2,
+   "weather_model": "persist",
+   "weights": {
+    "win": 100000.0,
+    "material": 1.0,
+    "king_zone_pressure": 0.12,
+    "in_check": 0.5,
+    "gold": 0.12,
+    "iron": 0.12,
+    "coal": 0.0,
+    "factory": 1.2,
+    "production": 0.8,
+    "production_discount": 0.85,
+    "deposit_control": 0.25,
+    "heating_risk": 40.0,
+    "technology": 1.0,
+    "hang_to_move": [
+     0.15,
+     0.5
+    ],
+    "hang_waiting": [
+     0.75,
+     0.25
+    ],
+    "mobility": 0.02,
+    "undeveloped": 0.15,
+    "deploy_safety": 0.5,
+    "coal_runway": 0.06,
+    "coal_runway_turns": 6,
+    "coal_surplus": 0.004,
+    "runway_risk": 1.5,
+    "cold_levels": [
+     0.0,
+     2.0,
+     8.0
+    ],
+    "cold_risk": 1.0,
+    "move_fuel_share": 0.5,
+    "stranded": 0.05
+   },
+   "weather_horizon": 1,
+   "ordering": "tactical",
+   "tactical_extra": 4,
+   "economic_slots": 3,
+   "quiescence": 0,
+   "quiescence_width": 4,
+   "stop_on_forced": false,
+   "fuel_aware": true
+  }
+ },
+ "variant": "m9-lean",
+ "game_config": {
+  "ruleset": "m9-lean",
+  "round_limit": 100,
+  "initial_stock": [
+   35,
+   20,
+   25
+  ],
+  "passive_income": [
+   3,
+   1,
+   1
+  ],
+  "deposit_yield": {
+   "GOLD": 3,
+   "IRON": 3,
+   "COAL": 4
+  },
+  "capture_reward": {
+   "PAWN": [
+    1,
+    0,
+    0
+   ],
+   "KNIGHT": [
+    3,
+    0,
+    0
+   ],
+   "BISHOP": [
+    3,
+    0,
+    0
+   ],
+   "ROOK": [
+    5,
+    0,
+    0
+   ],
+   "QUEEN": [
+    9,
+    0,
+    0
+   ]
+  },
+  "factory_cost": [
+   25,
+   0,
+   0
+  ],
+  "max_factories_per_player": 2,
+  "production": {
+   "PAWN": {
+    "cost": [
+     0,
+     5,
+     0
+    ],
+    "ticks": 1
+   },
+   "KNIGHT": {
+    "cost": [
+     0,
+     15,
+     0
+    ],
+    "ticks": 2
+   },
+   "BISHOP": {
+    "cost": [
+     0,
+     15,
+     0
+    ],
+    "ticks": 2
+   },
+   "ROOK": {
+    "cost": [
+     0,
+     25,
+     0
+    ],
+    "ticks": 3
+   },
+   "QUEEN": {
+    "cost": [
+     0,
+     45,
+     0
+    ],
+    "ticks": 5
+   }
+  },
+  "max_slide_range": {
+   "CLEAR": 7,
+   "SNOWFALL": 4,
+   "BLIZZARD": 2
+  },
+  "king_upkeep": {
+   "CLEAR": 2,
+   "SNOWFALL": 3,
+   "BLIZZARD": 4
+  },
+  "exposure_threshold": 3,
+  "movement_cost": {
+   "PAWN": {
+    "CLEAR": 0,
+    "SNOWFALL": 1,
+    "BLIZZARD": 1
+   },
+   "KNIGHT": {
+    "CLEAR": 1,
+    "SNOWFALL": 1,
+    "BLIZZARD": 2
+   },
+   "BISHOP": {
+    "CLEAR": 1,
+    "SNOWFALL": 1,
+    "BLIZZARD": 2
+   },
+   "ROOK": {
+    "CLEAR": 1,
+    "SNOWFALL": 2,
+    "BLIZZARD": 3
+   },
+   "QUEEN": {
+    "CLEAR": 2,
+    "SNOWFALL": 3,
+    "BLIZZARD": 4
+   },
+   "KING": {
+    "CLEAR": 0,
+    "SNOWFALL": 0,
+    "BLIZZARD": 0
+   }
+  },
+  "factory_upkeep": {
+   "CLEAR": 1,
+   "SNOWFALL": 2,
+   "BLIZZARD": 3
+  },
+  "research_cost": {
+   "MECHANIZED_ROOKS": [
+    40,
+    0,
+    0
+   ],
+   "MOBILE_CAVALRY": [
+    35,
+    0,
+    0
+   ],
+   "EFFICIENT_FURNACES": [
+    30,
+    0,
+    0
+   ],
+   "WINTER_LOGISTICS": [
+    45,
+    0,
+    0
+   ],
+   "ROYAL_INSULATION": [
+    40,
+    0,
+    0
+   ],
+   "FUEL_EFFICIENCY": [
+    45,
+    0,
+    0
+   ],
+   "MECHANIZED_ROOKS_2": [
+    65,
+    0,
+    0
+   ],
+   "MOBILE_CAVALRY_2": [
+    60,
+    0,
+    0
+   ],
+   "EFFICIENT_FURNACES_2": [
+    50,
+    0,
+    0
+   ],
+   "WINTER_LOGISTICS_2": [
+    70,
+    0,
+    0
+   ],
+   "ROYAL_INSULATION_2": [
+    65,
+    0,
+    0
+   ],
+   "FUEL_EFFICIENCY_2": [
+    70,
+    0,
+    0
+   ]
+  },
+  "research_prerequisites": {
+   "MECHANIZED_ROOKS_2": "MECHANIZED_ROOKS",
+   "MOBILE_CAVALRY_2": "MOBILE_CAVALRY",
+   "EFFICIENT_FURNACES_2": "EFFICIENT_FURNACES",
+   "WINTER_LOGISTICS_2": "WINTER_LOGISTICS",
+   "ROYAL_INSULATION_2": "ROYAL_INSULATION",
+   "FUEL_EFFICIENCY_2": "FUEL_EFFICIENCY"
+  },
+  "weather_transitions": {
+   "CLEAR": {
+    "CLEAR": 0.75,
+    "SNOWFALL": 0.25,
+    "BLIZZARD": 0.0
+   },
+   "SNOWFALL": {
+    "CLEAR": 0.2,
+    "SNOWFALL": 0.55,
+    "BLIZZARD": 0.25
+   },
+   "BLIZZARD": {
+    "CLEAR": 0.0,
+    "SNOWFALL": 0.35,
+    "BLIZZARD": 0.65
+   }
+  }
+ },
+ "pairs": 8,
+ "seeds": [
+  4000,
+  4001,
+  4002,
+  4003,
+  4004,
+  4005,
+  4006,
+  4007
+ ],
+ "round_limit": 60,
+ "max_nodes": 300,
+ "budget_s": null,
+ "workers": 15,
+ "colour_swap": true,
+ "elapsed_s": 107.53999935900356,
+ "games": [
+  {
+   "seed": 4000,
+   "white": "boreas-persist",
+   "black": "greedy-winter",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "WHITE",
+   "reason": "CHECKMATE",
+   "rounds": 33,
+   "plies": 67,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 34,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 29.866666666666667,
+       "midgame": 84.89473684210526,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 18.333333333333332,
+       "midgame": 18.68421052631579,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 35.86666666666667,
+       "midgame": 40.68421052631579,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      59,
+      26,
+      40
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 145,
+      "Move:coal": 32,
+      "Research:gold": 105
+     },
+     "resource_blocked": {
+      "research": [
+       201,
+       68
+      ],
+      "factory": [
+       5,
+       0
+      ],
+      "manufacture": [
+       125,
+       49
+      ]
+     },
+     "resource_blocked_decisions": 27,
+     "deposits_mean": {
+      "GOLD": 0.5294117647058824,
+      "IRON": 1.1470588235294117,
+      "COAL": 0.9705882352941176
+     },
+     "research_tier1": 1,
+     "research_tier2": 1,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      102,
+      34,
+      34
+     ],
+     "territorial_income_total": [
+      54,
+      117,
+      132
+     ],
+     "coal_min": 28,
+     "coal_final": 40,
+     "coal_mean_opening": 35.86666666666667,
+     "coal_mean_midgame": 40.68421052631579,
+     "coal_mean_endgame": null,
+     "gold_mean": 60.61764705882353,
+     "iron_mean": 18.529411764705884,
+     "gold_min": 12,
+     "iron_min": 4,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 32,
+     "movement_coal_by_piece": {
+      "BISHOP": 6,
+      "KNIGHT": 3,
+      "PAWN": 1,
+      "ROOK": 19,
+      "QUEEN": 3
+     },
+     "moves_paid": 20,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        94,
+        0
+       ],
+       "PAWN": [
+        128,
+        0
+       ],
+       "BISHOP": [
+        94,
+        0
+       ],
+       "QUEEN": [
+        15,
+        0
+       ],
+       "KING": [
+        23,
+        0
+       ],
+       "ROOK": [
+        192,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        107,
+        0
+       ],
+       "BISHOP": [
+        108,
+        0
+       ],
+       "QUEEN": [
+        39,
+        0
+       ],
+       "KING": [
+        24,
+        0
+       ],
+       "PAWN": [
+        122,
+        0
+       ],
+       "ROOK": [
+        215,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        18,
+        0
+       ],
+       "QUEEN": [
+        4,
+        0
+       ],
+       "KING": [
+        5,
+        0
+       ],
+       "ROOK": [
+        71,
+        0
+       ],
+       "PAWN": [
+        14,
+        0
+       ],
+       "BISHOP": [
+        13,
+        0
+       ]
+      }
+     },
+     "check_decisions": 3,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 3.6666666666666665,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 90,
+     "production_coal": 31,
+     "passive_coal": 34,
+     "territorial_coal": 132,
+     "territorial_gold": 54,
+     "territorial_iron": 117,
+     "capture_gold": 24,
+     "coal_deposits_mean": 0.9705882352941176,
+     "production_pauses": 0,
+     "blocked_deployments": 25,
+     "deployments": 6,
+     "factory_utilization": 0.29508196721311475,
+     "actions": {
+      "Move": 23,
+      "BuildFactory": 2,
+      "Manufacture": 7,
+      "Research": 2
+     },
+     "research": [
+      [
+       28,
+       "mechanized_rooks"
+      ],
+      [
+       31,
+       "mechanized_rooks_2"
+      ]
+     ],
+     "branching_mean": 51.23529411764706,
+     "latency_mean_s": 1.5609470588235295,
+     "latency_max_s": 2.2007,
+     "latency_p95_s": 2.0635,
+     "depth_mean": 3,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 33,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 60.93333333333333,
+       "midgame": 133,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 32,
+       "midgame": 33.833333333333336,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 33.666666666666664,
+       "midgame": 37.333333333333336,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      179,
+      46,
+      48
+     ],
+     "spend_by_purpose": {
+      "Move:coal": 41,
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 70,
+      "Research:gold": 35
+     },
+     "resource_blocked": {
+      "research": [
+       198,
+       27
+      ],
+      "factory": [
+       15,
+       1
+      ],
+      "manufacture": [
+       10,
+       1
+      ]
+     },
+     "resource_blocked_decisions": 6,
+     "deposits_mean": {
+      "GOLD": 1.088235294117647,
+      "IRON": 0.6176470588235294,
+      "COAL": 0.9705882352941176
+     },
+     "research_tier1": 1,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      102,
+      34,
+      34
+     ],
+     "territorial_income_total": [
+      111,
+      63,
+      132
+     ],
+     "coal_min": 28,
+     "coal_final": 48,
+     "coal_mean_opening": 33.666666666666664,
+     "coal_mean_midgame": 37.333333333333336,
+     "coal_mean_endgame": null,
+     "gold_mean": 100.24242424242425,
+     "iron_mean": 33,
+     "gold_min": 19,
+     "iron_min": 11,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 41,
+     "movement_coal_by_piece": {
+      "KNIGHT": 4,
+      "QUEEN": 24,
+      "PAWN": 3,
+      "BISHOP": 2,
+      "ROOK": 8
+     },
+     "moves_paid": 22,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        139,
+        0
+       ],
+       "KNIGHT": [
+        42,
+        0
+       ],
+       "ROOK": [
+        91,
+        0
+       ],
+       "QUEEN": [
+        42,
+        0
+       ],
+       "BISHOP": [
+        5,
+        0
+       ],
+       "KING": [
+        45,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "PAWN": [
+        143,
+        0
+       ],
+       "KNIGHT": [
+        82,
+        0
+       ],
+       "ROOK": [
+        46,
+        0
+       ],
+       "QUEEN": [
+        150,
+        0
+       ],
+       "KING": [
+        45,
+        0
+       ],
+       "BISHOP": [
+        29,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "QUEEN": [
+        18,
+        0
+       ],
+       "PAWN": [
+        24,
+        0
+       ],
+       "KNIGHT": [
+        11,
+        0
+       ],
+       "ROOK": [
+        17,
+        0
+       ],
+       "KING": [
+        10,
+        0
+       ]
+      }
+     },
+     "check_decisions": 3,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 2,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 90,
+     "production_coal": 17,
+     "passive_coal": 34,
+     "territorial_coal": 132,
+     "territorial_gold": 111,
+     "territorial_iron": 63,
+     "capture_gold": 22,
+     "coal_deposits_mean": 0.9705882352941176,
+     "production_pauses": 0,
+     "blocked_deployments": 43,
+     "deployments": 0,
+     "factory_utilization": 0.1568627450980392,
+     "actions": {
+      "Move": 28,
+      "BuildFactory": 2,
+      "Manufacture": 2,
+      "Research": 1
+     },
+     "research": [
+      [
+       20,
+       "mobile_cavalry"
+      ]
+     ],
+     "branching_mean": 65.6969696969697,
+     "latency_mean_s": 0.5346151515151515,
+     "latency_max_s": 1.6404,
+     "latency_p95_s": 1.4995,
+     "depth_mean": null,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4000,
+   "white": "greedy-winter",
+   "black": "boreas-persist",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "WHITE",
+   "reason": "KING_FROZEN",
+   "rounds": 49,
+   "plies": 99,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 50,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 36.6,
+       "midgame": 98.92,
+       "endgame": 120.7
+      },
+      "iron": {
+       "opening": 18,
+       "midgame": 17.2,
+       "endgame": 16.8
+      },
+      "coal": {
+       "opening": 32.06666666666667,
+       "midgame": 25.08,
+       "endgame": 36.6
+      }
+     },
+     "final_inventory": [
+      164,
+      24,
+      48
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 205,
+      "Move:coal": 36,
+      "Research:gold": 140
+     },
+     "resource_blocked": {
+      "research": [
+       289,
+       57
+      ],
+      "factory": [
+       4,
+       0
+      ],
+      "manufacture": [
+       395,
+       194
+      ]
+     },
+     "resource_blocked_decisions": 49,
+     "deposits_mean": {
+      "GOLD": 1,
+      "IRON": 1.06,
+      "COAL": 0.96
+     },
+     "research_tier1": 2,
+     "research_tier2": 1,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      150,
+      50,
+      50
+     ],
+     "territorial_income_total": [
+      150,
+      159,
+      192
+     ],
+     "coal_min": 14,
+     "coal_final": 48,
+     "coal_mean_opening": 32.06666666666667,
+     "coal_mean_midgame": 25.08,
+     "coal_mean_endgame": 36.6,
+     "gold_mean": 84.58,
+     "iron_mean": 17.36,
+     "gold_min": 18,
+     "iron_min": 4,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 36,
+     "movement_coal_by_piece": {
+      "PAWN": 7,
+      "ROOK": 10,
+      "KNIGHT": 10,
+      "BISHOP": 9
+     },
+     "moves_paid": 29,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        175,
+        0
+       ],
+       "PAWN": [
+        168,
+        0
+       ],
+       "BISHOP": [
+        154,
+        0
+       ],
+       "QUEEN": [
+        62,
+        0
+       ],
+       "KING": [
+        16,
+        0
+       ],
+       "ROOK": [
+        95,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        320,
+        0
+       ],
+       "BISHOP": [
+        301,
+        0
+       ],
+       "QUEEN": [
+        123,
+        0
+       ],
+       "KING": [
+        36,
+        0
+       ],
+       "PAWN": [
+        240,
+        0
+       ],
+       "ROOK": [
+        420,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        48,
+        0
+       ],
+       "QUEEN": [
+        13,
+        0
+       ],
+       "BISHOP": [
+        35,
+        0
+       ],
+       "ROOK": [
+        54,
+        0
+       ],
+       "PAWN": [
+        28,
+        0
+       ],
+       "KING": [
+        3,
+        0
+       ]
+      }
+     },
+     "check_decisions": 1,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 5,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 137,
+     "production_coal": 48,
+     "passive_coal": 50,
+     "territorial_coal": 192,
+     "territorial_gold": 150,
+     "territorial_iron": 159,
+     "capture_gold": 19,
+     "coal_deposits_mean": 0.96,
+     "production_pauses": 0,
+     "blocked_deployments": 0,
+     "deployments": 11,
+     "factory_utilization": 0.2765957446808511,
+     "actions": {
+      "Move": 34,
+      "BuildFactory": 2,
+      "Manufacture": 11,
+      "Research": 3
+     },
+     "research": [
+      [
+       17,
+       "mobile_cavalry"
+      ],
+      [
+       36,
+       "mechanized_rooks"
+      ],
+      [
+       39,
+       "mechanized_rooks_2"
+      ]
+     ],
+     "branching_mean": 60.18,
+     "latency_mean_s": 0.16928,
+     "latency_max_s": 0.252,
+     "latency_p95_s": 0.2252,
+     "depth_mean": null,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 49,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 51.8,
+       "midgame": 126.28,
+       "endgame": 155.44444444444446
+      },
+      "iron": {
+       "opening": 22,
+       "midgame": 38.04,
+       "endgame": 12.11111111111111
+      },
+      "coal": {
+       "opening": 34.53333333333333,
+       "midgame": 36.68,
+       "endgame": 9.11111111111111
+      }
+     },
+     "final_inventory": [
+      172,
+      5,
+      1
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 100,
+      "Manufacture:iron": 145,
+      "Move:coal": 72,
+      "Research:gold": 30
+     },
+     "resource_blocked": {
+      "research": [
+       294,
+       35
+      ],
+      "factory": [
+       31,
+       3
+      ],
+      "manufacture": [
+       145,
+       29
+      ]
+     },
+     "resource_blocked_decisions": 24,
+     "deposits_mean": {
+      "GOLD": 0.42,
+      "IRON": 0.54,
+      "COAL": 0.72
+     },
+     "research_tier1": 1,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      150,
+      50,
+      50
+     ],
+     "territorial_income_total": [
+      63,
+      81,
+      144
+     ],
+     "coal_min": 1,
+     "coal_final": 1,
+     "coal_mean_opening": 34.53333333333333,
+     "coal_mean_midgame": 36.68,
+     "coal_mean_endgame": 9.11111111111111,
+     "gold_mean": 108.83673469387755,
+     "iron_mean": 28.367346938775512,
+     "gold_min": 16,
+     "iron_min": 2,
+     "risk_decisions": 1,
+     "risk_episodes": 1,
+     "risk_longest": 1,
+     "frozen": true,
+     "warned_before_freeze": 1,
+     "unpaid_heatings": 3,
+     "exposure_max": 3,
+     "cold_turns": 3,
+     "cold_episodes": 1,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 2,
+     "held_production": 2,
+     "movement_coal": 72,
+     "movement_coal_by_piece": {
+      "BISHOP": 5,
+      "ROOK": 4,
+      "PAWN": 8,
+      "QUEEN": 53,
+      "KNIGHT": 2
+     },
+     "moves_paid": 36,
+     "fuel_constrained_decisions": 3,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        199,
+        0
+       ],
+       "KNIGHT": [
+        65,
+        0
+       ],
+       "QUEEN": [
+        146,
+        0
+       ],
+       "KING": [
+        40,
+        0
+       ],
+       "BISHOP": [
+        47,
+        0
+       ],
+       "ROOK": [
+        24,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "BISHOP": [
+        98,
+        0
+       ],
+       "ROOK": [
+        69,
+        10
+       ],
+       "PAWN": [
+        309,
+        0
+       ],
+       "KNIGHT": [
+        96,
+        0
+       ],
+       "QUEEN": [
+        227,
+        13
+       ],
+       "KING": [
+        78,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        24,
+        2
+       ],
+       "QUEEN": [
+        35,
+        5
+       ],
+       "PAWN": [
+        44,
+        0
+       ],
+       "BISHOP": [
+        4,
+        0
+       ],
+       "KING": [
+        12,
+        0
+       ],
+       "ROOK": [
+        9,
+        3
+       ]
+      }
+     },
+     "check_decisions": 0,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": null,
+     "unpaid_risk_decisions": 3,
+     "heating_coal": 127,
+     "production_coal": 18,
+     "passive_coal": 50,
+     "territorial_coal": 144,
+     "territorial_gold": 63,
+     "territorial_iron": 81,
+     "capture_gold": 27,
+     "coal_deposits_mean": 0.72,
+     "production_pauses": 1,
+     "blocked_deployments": 18,
+     "deployments": 3,
+     "factory_utilization": 0.20689655172413793,
+     "actions": {
+      "BuildFactory": 4,
+      "Manufacture": 7,
+      "Move": 37,
+      "Research": 1
+     },
+     "research": [
+      [
+       49,
+       "efficient_furnaces"
+      ]
+     ],
+     "branching_mean": 78.24489795918367,
+     "latency_mean_s": 1.5587081632653061,
+     "latency_max_s": 2.157,
+     "latency_p95_s": 2.0435,
+     "depth_mean": 3.0408163265306123,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4001,
+   "white": "boreas-persist",
+   "black": "greedy-winter",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "WHITE",
+   "reason": "CHECKMATE",
+   "rounds": 41,
+   "plies": 83,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 42,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 54.53333333333333,
+       "midgame": 113.68,
+       "endgame": 153
+      },
+      "iron": {
+       "opening": 22,
+       "midgame": 28.24,
+       "endgame": 37.5
+      },
+      "coal": {
+       "opening": 29.466666666666665,
+       "midgame": 22.16,
+       "endgame": 25
+      }
+     },
+     "final_inventory": [
+      156,
+      41,
+      26
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 100,
+      "Manufacture:iron": 150,
+      "Move:coal": 44,
+      "Research:gold": 40
+     },
+     "resource_blocked": {
+      "research": [
+       252,
+       23
+      ],
+      "factory": [
+       34,
+       0
+      ],
+      "manufacture": [
+       140,
+       34
+      ]
+     },
+     "resource_blocked_decisions": 28,
+     "deposits_mean": {
+      "GOLD": 0.8095238095238095,
+      "IRON": 1.0238095238095237,
+      "COAL": 0.9047619047619048
+     },
+     "research_tier1": 1,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      126,
+      42,
+      42
+     ],
+     "territorial_income_total": [
+      102,
+      129,
+      152
+     ],
+     "coal_min": 10,
+     "coal_final": 26,
+     "coal_mean_opening": 29.466666666666665,
+     "coal_mean_midgame": 22.16,
+     "coal_mean_endgame": 25,
+     "gold_mean": 94.42857142857143,
+     "iron_mean": 26.452380952380953,
+     "gold_min": 25,
+     "iron_min": 10,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 44,
+     "movement_coal_by_piece": {
+      "BISHOP": 6,
+      "ROOK": 25,
+      "KNIGHT": 2,
+      "QUEEN": 8,
+      "PAWN": 3
+     },
+     "moves_paid": 24,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        56,
+        0
+       ],
+       "PAWN": [
+        164,
+        0
+       ],
+       "BISHOP": [
+        95,
+        0
+       ],
+       "QUEEN": [
+        110,
+        0
+       ],
+       "KING": [
+        96,
+        0
+       ],
+       "ROOK": [
+        269,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        33,
+        0
+       ],
+       "BISHOP": [
+        71,
+        0
+       ],
+       "QUEEN": [
+        64,
+        0
+       ],
+       "KING": [
+        58,
+        0
+       ],
+       "PAWN": [
+        97,
+        0
+       ],
+       "ROOK": [
+        172,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        62,
+        0
+       ],
+       "BISHOP": [
+        47,
+        0
+       ],
+       "QUEEN": [
+        54,
+        0
+       ],
+       "KING": [
+        42,
+        0
+       ],
+       "PAWN": [
+        120,
+        0
+       ],
+       "ROOK": [
+        129,
+        0
+       ]
+      }
+     },
+     "check_decisions": 1,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 3,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 119,
+     "production_coal": 31,
+     "passive_coal": 42,
+     "territorial_coal": 152,
+     "territorial_gold": 102,
+     "territorial_iron": 129,
+     "capture_gold": 36,
+     "coal_deposits_mean": 0.9047619047619048,
+     "production_pauses": 0,
+     "blocked_deployments": 6,
+     "deployments": 5,
+     "factory_utilization": 0.391304347826087,
+     "actions": {
+      "Move": 31,
+      "BuildFactory": 4,
+      "Manufacture": 6,
+      "Research": 1
+     },
+     "research": [
+      [
+       27,
+       "mechanized_rooks"
+      ]
+     ],
+     "branching_mean": 122.61904761904762,
+     "latency_mean_s": 1.5544809523809524,
+     "latency_max_s": 2.3441,
+     "latency_p95_s": 2.2835,
+     "depth_mean": 3,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 41,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 47.53333333333333,
+       "midgame": 43.56,
+       "endgame": 18
+      },
+      "iron": {
+       "opening": 22,
+       "midgame": 26.12,
+       "endgame": 4
+      },
+      "coal": {
+       "opening": 29.466666666666665,
+       "midgame": 28.2,
+       "endgame": 42
+      }
+     },
+     "final_inventory": [
+      18,
+      4,
+      42
+     ],
+     "spend_by_purpose": {
+      "Move:coal": 38,
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 150,
+      "Research:gold": 150
+     },
+     "resource_blocked": {
+      "research": [
+       243,
+       109
+      ],
+      "factory": [
+       38,
+       8
+      ],
+      "manufacture": [
+       145,
+       46
+      ]
+     },
+     "resource_blocked_decisions": 38,
+     "deposits_mean": {
+      "GOLD": 0.21428571428571427,
+      "IRON": 0.7380952380952381,
+      "COAL": 0.9761904761904762
+     },
+     "research_tier1": 2,
+     "research_tier2": 1,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      126,
+      42,
+      42
+     ],
+     "territorial_income_total": [
+      27,
+      93,
+      164
+     ],
+     "coal_min": 12,
+     "coal_final": 42,
+     "coal_mean_opening": 29.466666666666665,
+     "coal_mean_midgame": 28.2,
+     "coal_mean_endgame": 42,
+     "gold_mean": 44.390243902439025,
+     "iron_mean": 24.073170731707318,
+     "gold_min": 12,
+     "iron_min": 1,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 38,
+     "movement_coal_by_piece": {
+      "KNIGHT": 2,
+      "PAWN": 4,
+      "BISHOP": 10,
+      "QUEEN": 15,
+      "ROOK": 7
+     },
+     "moves_paid": 22,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        167,
+        0
+       ],
+       "KNIGHT": [
+        44,
+        0
+       ],
+       "ROOK": [
+        139,
+        0
+       ],
+       "BISHOP": [
+        84,
+        0
+       ],
+       "QUEEN": [
+        71,
+        0
+       ],
+       "KING": [
+        54,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        28,
+        0
+       ],
+       "PAWN": [
+        98,
+        0
+       ],
+       "ROOK": [
+        71,
+        0
+       ],
+       "BISHOP": [
+        57,
+        0
+       ],
+       "QUEEN": [
+        48,
+        0
+       ],
+       "KING": [
+        35,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "PAWN": [
+        105,
+        0
+       ],
+       "BISHOP": [
+        105,
+        0
+       ],
+       "ROOK": [
+        44,
+        0
+       ],
+       "QUEEN": [
+        88,
+        0
+       ],
+       "KING": [
+        33,
+        0
+       ],
+       "KNIGHT": [
+        31,
+        0
+       ]
+      }
+     },
+     "check_decisions": 3,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 1.3333333333333333,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 119,
+     "production_coal": 30,
+     "passive_coal": 42,
+     "territorial_coal": 164,
+     "territorial_gold": 27,
+     "territorial_iron": 93,
+     "capture_gold": 33,
+     "coal_deposits_mean": 0.9761904761904762,
+     "production_pauses": 0,
+     "blocked_deployments": 2,
+     "deployments": 5,
+     "factory_utilization": 0.37209302325581395,
+     "actions": {
+      "Move": 30,
+      "BuildFactory": 2,
+      "Manufacture": 6,
+      "Research": 3
+     },
+     "research": [
+      [
+       14,
+       "winter_logistics"
+      ],
+      [
+       25,
+       "mechanized_rooks"
+      ],
+      [
+       38,
+       "mechanized_rooks_2"
+      ]
+     ],
+     "branching_mean": 94.09756097560975,
+     "latency_mean_s": 0.619809756097561,
+     "latency_max_s": 1.323,
+     "latency_p95_s": 1.0447,
+     "depth_mean": null,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4001,
+   "white": "greedy-winter",
+   "black": "boreas-persist",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "BLACK",
+   "reason": "CHECKMATE",
+   "rounds": 36,
+   "plies": 72,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 36,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 40.06666666666667,
+       "midgame": 116.38095238095238,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 16,
+       "midgame": 19.476190476190474,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 27.8,
+       "midgame": 16.761904761904763,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      176,
+      6,
+      28
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 140,
+      "Move:coal": 36,
+      "Research:gold": 35
+     },
+     "resource_blocked": {
+      "research": [
+       216,
+       46
+      ],
+      "factory": [
+       5,
+       0
+      ],
+      "manufacture": [
+       275,
+       133
+      ]
+     },
+     "resource_blocked_decisions": 35,
+     "deposits_mean": {
+      "GOLD": 0.7567567567567568,
+      "IRON": 0.8108108108108109,
+      "COAL": 0.918918918918919
+     },
+     "research_tier1": 1,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      111,
+      37,
+      37
+     ],
+     "territorial_income_total": [
+      84,
+      90,
+      136
+     ],
+     "coal_min": 10,
+     "coal_final": 28,
+     "coal_mean_opening": 27.8,
+     "coal_mean_midgame": 16.761904761904763,
+     "coal_mean_endgame": null,
+     "gold_mean": 84.58333333333333,
+     "iron_mean": 18.02777777777778,
+     "gold_min": 18,
+     "iron_min": 5,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 36,
+     "movement_coal_by_piece": {
+      "KNIGHT": 11,
+      "BISHOP": 6,
+      "PAWN": 2,
+      "QUEEN": 13,
+      "ROOK": 4
+     },
+     "moves_paid": 20,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        97,
+        0
+       ],
+       "PAWN": [
+        158,
+        0
+       ],
+       "BISHOP": [
+        73,
+        0
+       ],
+       "QUEEN": [
+        42,
+        0
+       ],
+       "KING": [
+        65,
+        0
+       ],
+       "ROOK": [
+        84,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        63,
+        0
+       ],
+       "BISHOP": [
+        32,
+        0
+       ],
+       "QUEEN": [
+        26,
+        0
+       ],
+       "KING": [
+        24,
+        0
+       ],
+       "PAWN": [
+        75,
+        0
+       ],
+       "ROOK": [
+        32,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "ROOK": [
+        20,
+        0
+       ],
+       "BISHOP": [
+        33,
+        0
+       ],
+       "QUEEN": [
+        48,
+        0
+       ],
+       "KING": [
+        21,
+        0
+       ],
+       "KNIGHT": [
+        66,
+        0
+       ],
+       "PAWN": [
+        114,
+        0
+       ]
+      }
+     },
+     "check_decisions": 6,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 3.8333333333333335,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 105,
+     "production_coal": 32,
+     "passive_coal": 37,
+     "territorial_coal": 136,
+     "territorial_gold": 84,
+     "territorial_iron": 90,
+     "capture_gold": 34,
+     "coal_deposits_mean": 0.918918918918919,
+     "production_pauses": 0,
+     "blocked_deployments": 0,
+     "deployments": 8,
+     "factory_utilization": 0.2727272727272727,
+     "actions": {
+      "Move": 25,
+      "BuildFactory": 2,
+      "Manufacture": 8,
+      "Research": 1
+     },
+     "research": [
+      [
+       13,
+       "mobile_cavalry"
+      ]
+     ],
+     "branching_mean": 39.916666666666664,
+     "latency_mean_s": 0.11074722222222222,
+     "latency_max_s": 0.2529,
+     "latency_p95_s": 0.2218,
+     "depth_mean": null,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 36,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 47.2,
+       "midgame": 132.28571428571428,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 17.333333333333332,
+       "midgame": 31.19047619047619,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 29.533333333333335,
+       "midgame": 13.857142857142858,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      172,
+      26,
+      12
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 135,
+      "Move:coal": 46
+     },
+     "resource_blocked": {
+      "research": [
+       216,
+       35
+      ],
+      "factory": [
+       29,
+       3
+      ],
+      "manufacture": [
+       150,
+       44
+      ]
+     },
+     "resource_blocked_decisions": 26,
+     "deposits_mean": {
+      "GOLD": 0.3333333333333333,
+      "IRON": 0.9722222222222222,
+      "COAL": 0.8611111111111112
+     },
+     "research_tier1": 0,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      108,
+      36,
+      36
+     ],
+     "territorial_income_total": [
+      36,
+      105,
+      124
+     ],
+     "coal_min": 10,
+     "coal_final": 12,
+     "coal_mean_opening": 29.533333333333335,
+     "coal_mean_midgame": 13.857142857142858,
+     "coal_mean_endgame": null,
+     "gold_mean": 96.83333333333333,
+     "iron_mean": 25.416666666666668,
+     "gold_min": 16,
+     "iron_min": 7,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 46,
+     "movement_coal_by_piece": {
+      "KNIGHT": 10,
+      "BISHOP": 4,
+      "PAWN": 4,
+      "ROOK": 14,
+      "QUEEN": 14
+     },
+     "moves_paid": 27,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        191,
+        0
+       ],
+       "KNIGHT": [
+        77,
+        0
+       ],
+       "QUEEN": [
+        71,
+        0
+       ],
+       "KING": [
+        42,
+        0
+       ],
+       "BISHOP": [
+        5,
+        0
+       ],
+       "ROOK": [
+        173,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "ROOK": [
+        80,
+        0
+       ],
+       "PAWN": [
+        88,
+        0
+       ],
+       "KNIGHT": [
+        32,
+        0
+       ],
+       "QUEEN": [
+        30,
+        0
+       ],
+       "KING": [
+        21,
+        0
+       ],
+       "BISHOP": [
+        33,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "ROOK": [
+        79,
+        0
+       ],
+       "PAWN": [
+        124,
+        0
+       ],
+       "KNIGHT": [
+        28,
+        0
+       ],
+       "QUEEN": [
+        38,
+        0
+       ],
+       "KING": [
+        24,
+        0
+       ],
+       "BISHOP": [
+        2,
+        0
+       ]
+      }
+     },
+     "check_decisions": 2,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 4,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 102,
+     "production_coal": 28,
+     "passive_coal": 36,
+     "territorial_coal": 124,
+     "territorial_gold": 36,
+     "territorial_iron": 105,
+     "capture_gold": 46,
+     "coal_deposits_mean": 0.8611111111111112,
+     "production_pauses": 0,
+     "blocked_deployments": 1,
+     "deployments": 5,
+     "factory_utilization": 0.38095238095238093,
+     "actions": {
+      "BuildFactory": 2,
+      "Manufacture": 5,
+      "Move": 29
+     },
+     "research": [],
+     "branching_mean": 96.77777777777777,
+     "latency_mean_s": 1.5206444444444445,
+     "latency_max_s": 2.1637,
+     "latency_p95_s": 1.9986,
+     "depth_mean": 3.0277777777777777,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4002,
+   "white": "boreas-persist",
+   "black": "greedy-winter",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": null,
+   "reason": "ROUND_LIMIT",
+   "rounds": 60,
+   "plies": 120,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 60,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 49.666666666666664,
+       "midgame": 134.8,
+       "endgame": 216.4
+      },
+      "iron": {
+       "opening": 26,
+       "midgame": 42.52,
+       "endgame": 67.3
+      },
+      "coal": {
+       "opening": 26.466666666666665,
+       "midgame": 16.84,
+       "endgame": 3.25
+      }
+     },
+     "final_inventory": [
+      218,
+      45,
+      2
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 75,
+      "Manufacture:iron": 320,
+      "Move:coal": 80,
+      "Research:gold": 85
+     },
+     "resource_blocked": {
+      "research": [
+       360,
+       29
+      ],
+      "factory": [
+       35,
+       0
+      ],
+      "manufacture": [
+       270,
+       25
+      ]
+     },
+     "resource_blocked_decisions": 21,
+     "deposits_mean": {
+      "GOLD": 0.6885245901639344,
+      "IRON": 1.5901639344262295,
+      "COAL": 0.8852459016393442
+     },
+     "research_tier1": 2,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      183,
+      61,
+      61
+     ],
+     "territorial_income_total": [
+      126,
+      291,
+      216
+     ],
+     "coal_min": 0,
+     "coal_final": 2,
+     "coal_mean_opening": 26.466666666666665,
+     "coal_mean_midgame": 16.84,
+     "coal_mean_endgame": 3.25,
+     "gold_mean": 140.71666666666667,
+     "iron_mean": 46.65,
+     "gold_min": 25,
+     "iron_min": 6,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 4,
+     "exposure_max": 2,
+     "cold_turns": 5,
+     "cold_episodes": 3,
+     "cold_recoveries": 2,
+     "cold_turns_before_freeze": 0,
+     "held_production": 7,
+     "movement_coal": 80,
+     "movement_coal_by_piece": {
+      "BISHOP": 6,
+      "KNIGHT": 6,
+      "ROOK": 9,
+      "PAWN": 7,
+      "QUEEN": 52
+     },
+     "moves_paid": 38,
+     "fuel_constrained_decisions": 15,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        33,
+        0
+       ],
+       "PAWN": [
+        124,
+        0
+       ],
+       "QUEEN": [
+        160,
+        0
+       ],
+       "KING": [
+        52,
+        0
+       ],
+       "BISHOP": [
+        12,
+        0
+       ],
+       "ROOK": [
+        128,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        76,
+        3
+       ],
+       "BISHOP": [
+        30,
+        0
+       ],
+       "QUEEN": [
+        311,
+        87
+       ],
+       "KING": [
+        106,
+        0
+       ],
+       "PAWN": [
+        259,
+        5
+       ],
+       "ROOK": [
+        211,
+        7
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        76,
+        12
+       ],
+       "BISHOP": [
+        6,
+        0
+       ],
+       "QUEEN": [
+        298,
+        171
+       ],
+       "KING": [
+        118,
+        0
+       ],
+       "PAWN": [
+        212,
+        9
+       ],
+       "ROOK": [
+        124,
+        37
+       ]
+      }
+     },
+     "check_decisions": 5,
+     "checks_with_unaffordable_evasion": 2,
+     "affordable_evasions_mean": 5.8,
+     "unpaid_risk_decisions": 5,
+     "heating_coal": 178,
+     "production_coal": 44,
+     "passive_coal": 61,
+     "territorial_coal": 216,
+     "territorial_gold": 126,
+     "territorial_iron": 291,
+     "capture_gold": 43,
+     "coal_deposits_mean": 0.8852459016393442,
+     "production_pauses": 8,
+     "blocked_deployments": 0,
+     "deployments": 5,
+     "factory_utilization": 0.24705882352941178,
+     "actions": {
+      "Move": 47,
+      "BuildFactory": 3,
+      "Manufacture": 8,
+      "Research": 2
+     },
+     "research": [
+      [
+       38,
+       "winter_logistics"
+      ],
+      [
+       59,
+       "royal_insulation"
+      ]
+     ],
+     "branching_mean": 93.41666666666667,
+     "latency_mean_s": 1.21019,
+     "latency_max_s": 2.2895,
+     "latency_p95_s": 1.9425,
+     "depth_mean": 3.033333333333333,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 60,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 43.8,
+       "midgame": 119.84,
+       "endgame": 181
+      },
+      "iron": {
+       "opening": 22,
+       "midgame": 20.6,
+       "endgame": 10.25
+      },
+      "coal": {
+       "opening": 27,
+       "midgame": 31.76,
+       "endgame": 36.5
+      }
+     },
+     "final_inventory": [
+      183,
+      7,
+      44
+     ],
+     "spend_by_purpose": {
+      "Move:coal": 61,
+      "BuildFactory:gold": 150,
+      "Manufacture:iron": 115,
+      "Research:gold": 30
+     },
+     "resource_blocked": {
+      "research": [
+       360,
+       41
+      ],
+      "factory": [
+       47,
+       2
+      ],
+      "manufacture": [
+       260,
+       152
+      ]
+     },
+     "resource_blocked_decisions": 46,
+     "deposits_mean": {
+      "GOLD": 0.5166666666666667,
+      "IRON": 0.23333333333333334,
+      "COAL": 0.9666666666666667
+     },
+     "research_tier1": 1,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      180,
+      60,
+      60
+     ],
+     "territorial_income_total": [
+      93,
+      42,
+      232
+     ],
+     "coal_min": 20,
+     "coal_final": 44,
+     "coal_mean_opening": 27,
+     "coal_mean_midgame": 31.76,
+     "coal_mean_endgame": 36.5,
+     "gold_mean": 121.21666666666667,
+     "iron_mean": 17.5,
+     "gold_min": 19,
+     "iron_min": 2,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 61,
+     "movement_coal_by_piece": {
+      "KNIGHT": 6,
+      "PAWN": 8,
+      "ROOK": 6,
+      "BISHOP": 7,
+      "QUEEN": 34
+     },
+     "moves_paid": 31,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        64,
+        0
+       ],
+       "KNIGHT": [
+        67,
+        0
+       ],
+       "ROOK": [
+        10,
+        0
+       ],
+       "BISHOP": [
+        85,
+        0
+       ],
+       "QUEEN": [
+        73,
+        0
+       ],
+       "KING": [
+        34,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        104,
+        0
+       ],
+       "PAWN": [
+        132,
+        0
+       ],
+       "ROOK": [
+        42,
+        0
+       ],
+       "BISHOP": [
+        137,
+        0
+       ],
+       "QUEEN": [
+        150,
+        0
+       ],
+       "KING": [
+        93,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        36,
+        0
+       ],
+       "PAWN": [
+        94,
+        0
+       ],
+       "ROOK": [
+        16,
+        0
+       ],
+       "BISHOP": [
+        68,
+        0
+       ],
+       "QUEEN": [
+        135,
+        0
+       ],
+       "KING": [
+        100,
+        0
+       ]
+      }
+     },
+     "check_decisions": 22,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 2.8181818181818183,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 191,
+     "production_coal": 25,
+     "passive_coal": 60,
+     "territorial_coal": 232,
+     "territorial_gold": 93,
+     "territorial_iron": 42,
+     "capture_gold": 56,
+     "coal_deposits_mean": 0.9666666666666667,
+     "production_pauses": 0,
+     "blocked_deployments": 0,
+     "deployments": 3,
+     "factory_utilization": 0.19672131147540983,
+     "actions": {
+      "Move": 48,
+      "BuildFactory": 6,
+      "Manufacture": 5,
+      "Research": 1
+     },
+     "research": [
+      [
+       26,
+       "efficient_furnaces"
+      ]
+     ],
+     "branching_mean": 48.53333333333333,
+     "latency_mean_s": 0.29830833333333334,
+     "latency_max_s": 1.7675,
+     "latency_p95_s": 1.3026,
+     "depth_mean": null,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4002,
+   "white": "greedy-winter",
+   "black": "boreas-persist",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "BLACK",
+   "reason": "CHECKMATE",
+   "rounds": 37,
+   "plies": 74,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 37,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 29.4,
+       "midgame": 33.63636363636363,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 28.333333333333332,
+       "midgame": 9.5,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 26.333333333333332,
+       "midgame": 39.22727272727273,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      58,
+      7,
+      41
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 75,
+      "Manufacture:iron": 95,
+      "Move:coal": 33,
+      "Research:gold": 75
+     },
+     "resource_blocked": {
+      "research": [
+       222,
+       170
+      ],
+      "factory": [
+       28,
+       5
+      ],
+      "manufacture": [
+       185,
+       90
+      ]
+     },
+     "resource_blocked_decisions": 36,
+     "deposits_mean": {
+      "GOLD": 0.2894736842105263,
+      "IRON": 0.39473684210526316,
+      "COAL": 0.9736842105263158
+     },
+     "research_tier1": 2,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      114,
+      38,
+      38
+     ],
+     "territorial_income_total": [
+      33,
+      45,
+      148
+     ],
+     "coal_min": 22,
+     "coal_final": 41,
+     "coal_mean_opening": 26.333333333333332,
+     "coal_mean_midgame": 39.22727272727273,
+     "coal_mean_endgame": null,
+     "gold_mean": 31.91891891891892,
+     "iron_mean": 17.135135135135137,
+     "gold_min": 8,
+     "iron_min": 1,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 33,
+     "movement_coal_by_piece": {
+      "PAWN": 5,
+      "ROOK": 7,
+      "QUEEN": 17,
+      "BISHOP": 2,
+      "KNIGHT": 2
+     },
+     "moves_paid": 18,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        36,
+        0
+       ],
+       "PAWN": [
+        67,
+        0
+       ],
+       "QUEEN": [
+        7,
+        0
+       ],
+       "KING": [
+        35,
+        0
+       ],
+       "BISHOP": [
+        50,
+        0
+       ],
+       "ROOK": [
+        46,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        116,
+        0
+       ],
+       "BISHOP": [
+        62,
+        0
+       ],
+       "QUEEN": [
+        116,
+        0
+       ],
+       "KING": [
+        76,
+        0
+       ],
+       "PAWN": [
+        138,
+        0
+       ],
+       "ROOK": [
+        92,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        58,
+        0
+       ],
+       "BISHOP": [
+        14,
+        0
+       ],
+       "QUEEN": [
+        32,
+        0
+       ],
+       "KING": [
+        54,
+        0
+       ],
+       "PAWN": [
+        85,
+        0
+       ],
+       "ROOK": [
+        52,
+        0
+       ]
+      }
+     },
+     "check_decisions": 7,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 3.857142857142857,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 117,
+     "production_coal": 18,
+     "passive_coal": 38,
+     "territorial_coal": 148,
+     "territorial_gold": 33,
+     "territorial_iron": 45,
+     "capture_gold": 35,
+     "coal_deposits_mean": 0.9736842105263158,
+     "production_pauses": 0,
+     "blocked_deployments": 0,
+     "deployments": 4,
+     "factory_utilization": 0.20930232558139536,
+     "actions": {
+      "Move": 27,
+      "BuildFactory": 3,
+      "Manufacture": 5,
+      "Research": 2
+     },
+     "research": [
+      [
+       12,
+       "mobile_cavalry"
+      ],
+      [
+       26,
+       "mechanized_rooks"
+      ]
+     ],
+     "branching_mean": 71.10810810810811,
+     "latency_mean_s": 0.20096486486486487,
+     "latency_max_s": 0.4579,
+     "latency_p95_s": 0.4296,
+     "depth_mean": null,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 37,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 45.6,
+       "midgame": 145.5,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 28.933333333333334,
+       "midgame": 25,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 24.733333333333334,
+       "midgame": 24.363636363636363,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      194,
+      32,
+      14
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 75,
+      "Manufacture:iron": 145,
+      "Move:coal": 50
+     },
+     "resource_blocked": {
+      "research": [
+       222,
+       39
+      ],
+      "factory": [
+       23,
+       3
+      ],
+      "manufacture": [
+       130,
+       42
+      ]
+     },
+     "resource_blocked_decisions": 23,
+     "deposits_mean": {
+      "GOLD": 0.7837837837837838,
+      "IRON": 1.0810810810810811,
+      "COAL": 1
+     },
+     "research_tier1": 0,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      111,
+      37,
+      37
+     ],
+     "territorial_income_total": [
+      87,
+      120,
+      148
+     ],
+     "coal_min": 13,
+     "coal_final": 14,
+     "coal_mean_opening": 24.733333333333334,
+     "coal_mean_midgame": 24.363636363636363,
+     "coal_mean_endgame": null,
+     "gold_mean": 105,
+     "iron_mean": 26.594594594594593,
+     "gold_min": 16,
+     "iron_min": 2,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 50,
+     "movement_coal_by_piece": {
+      "PAWN": 5,
+      "KNIGHT": 5,
+      "QUEEN": 15,
+      "BISHOP": 5,
+      "ROOK": 20
+     },
+     "moves_paid": 28,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        95,
+        0
+       ],
+       "KNIGHT": [
+        25,
+        0
+       ],
+       "QUEEN": [
+        30,
+        0
+       ],
+       "BISHOP": [
+        37,
+        0
+       ],
+       "KING": [
+        21,
+        0
+       ],
+       "ROOK": [
+        64,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "PAWN": [
+        193,
+        0
+       ],
+       "KNIGHT": [
+        58,
+        0
+       ],
+       "BISHOP": [
+        101,
+        0
+       ],
+       "QUEEN": [
+        49,
+        0
+       ],
+       "KING": [
+        59,
+        0
+       ],
+       "ROOK": [
+        160,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "PAWN": [
+        101,
+        0
+       ],
+       "KNIGHT": [
+        48,
+        0
+       ],
+       "BISHOP": [
+        40,
+        0
+       ],
+       "QUEEN": [
+        33,
+        0
+       ],
+       "KING": [
+        39,
+        0
+       ],
+       "ROOK": [
+        91,
+        0
+       ]
+      }
+     },
+     "check_decisions": 2,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 5,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 114,
+     "production_coal": 34,
+     "passive_coal": 37,
+     "territorial_coal": 148,
+     "territorial_gold": 87,
+     "territorial_iron": 120,
+     "capture_gold": 36,
+     "coal_deposits_mean": 1,
+     "production_pauses": 0,
+     "blocked_deployments": 12,
+     "deployments": 4,
+     "factory_utilization": 0.34,
+     "actions": {
+      "BuildFactory": 3,
+      "Manufacture": 5,
+      "Move": 29
+     },
+     "research": [],
+     "branching_mean": 85.56756756756756,
+     "latency_mean_s": 1.5501189189189188,
+     "latency_max_s": 2.5595,
+     "latency_p95_s": 2.0832,
+     "depth_mean": 3.027027027027027,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4003,
+   "white": "boreas-persist",
+   "black": "greedy-winter",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "WHITE",
+   "reason": "CHECKMATE",
+   "rounds": 47,
+   "plies": 95,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 48,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 41.8,
+       "midgame": 152.6,
+       "endgame": 264
+      },
+      "iron": {
+       "opening": 14.666666666666666,
+       "midgame": 26.44,
+       "endgame": 25.375
+      },
+      "coal": {
+       "opening": 38.666666666666664,
+       "midgame": 48.48,
+       "endgame": 21.125
+      }
+     },
+     "final_inventory": [
+      286,
+      36,
+      19
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 155,
+      "Move:coal": 69
+     },
+     "resource_blocked": {
+      "research": [
+       288,
+       41
+      ],
+      "factory": [
+       4,
+       0
+      ],
+      "manufacture": [
+       380,
+       146
+      ]
+     },
+     "resource_blocked_decisions": 46,
+     "deposits_mean": {
+      "GOLD": 0.6875,
+      "IRON": 0.8541666666666666,
+      "COAL": 1
+     },
+     "research_tier1": 0,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      144,
+      48,
+      48
+     ],
+     "territorial_income_total": [
+      99,
+      123,
+      192
+     ],
+     "coal_min": 19,
+     "coal_final": 19,
+     "coal_mean_opening": 38.666666666666664,
+     "coal_mean_midgame": 48.48,
+     "coal_mean_endgame": 21.125,
+     "gold_mean": 136.54166666666666,
+     "iron_mean": 22.583333333333332,
+     "gold_min": 12,
+     "iron_min": 4,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 69,
+     "movement_coal_by_piece": {
+      "ROOK": 6,
+      "KNIGHT": 13,
+      "BISHOP": 7,
+      "QUEEN": 40,
+      "PAWN": 3
+     },
+     "moves_paid": 34,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        144,
+        0
+       ],
+       "PAWN": [
+        198,
+        0
+       ],
+       "BISHOP": [
+        50,
+        0
+       ],
+       "QUEEN": [
+        83,
+        0
+       ],
+       "KING": [
+        42,
+        0
+       ],
+       "ROOK": [
+        66,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        131,
+        0
+       ],
+       "BISHOP": [
+        61,
+        0
+       ],
+       "QUEEN": [
+        160,
+        0
+       ],
+       "KING": [
+        52,
+        0
+       ],
+       "PAWN": [
+        185,
+        0
+       ],
+       "ROOK": [
+        50,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        115,
+        0
+       ],
+       "BISHOP": [
+        37,
+        0
+       ],
+       "QUEEN": [
+        165,
+        0
+       ],
+       "KING": [
+        55,
+        0
+       ],
+       "PAWN": [
+        140,
+        0
+       ],
+       "ROOK": [
+        17,
+        0
+       ]
+      }
+     },
+     "check_decisions": 0,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": null,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 141,
+     "production_coal": 39,
+     "passive_coal": 48,
+     "territorial_coal": 192,
+     "territorial_gold": 99,
+     "territorial_iron": 123,
+     "capture_gold": 58,
+     "coal_deposits_mean": 1,
+     "production_pauses": 0,
+     "blocked_deployments": 2,
+     "deployments": 7,
+     "factory_utilization": 0.2111111111111111,
+     "actions": {
+      "Move": 39,
+      "BuildFactory": 2,
+      "Manufacture": 7
+     },
+     "research": [],
+     "branching_mean": 52.895833333333336,
+     "latency_mean_s": 1.37335,
+     "latency_max_s": 2.2624,
+     "latency_p95_s": 2.1613,
+     "depth_mean": 2.9583333333333335,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 47,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 52,
+       "midgame": 168.4,
+       "endgame": 187
+      },
+      "iron": {
+       "opening": 20.2,
+       "midgame": 21.2,
+       "endgame": 14
+      },
+      "coal": {
+       "opening": 37.666666666666664,
+       "midgame": 52.68,
+       "endgame": 37
+      }
+     },
+     "final_inventory": [
+      181,
+      17,
+      37
+     ],
+     "spend_by_purpose": {
+      "Move:coal": 49,
+      "BuildFactory:gold": 25,
+      "Manufacture:iron": 155,
+      "Research:gold": 85
+     },
+     "resource_blocked": {
+      "research": [
+       282,
+       33
+      ],
+      "factory": [
+       47,
+       2
+      ],
+      "manufacture": [
+       165,
+       60
+      ]
+     },
+     "resource_blocked_decisions": 37,
+     "deposits_mean": {
+      "GOLD": 0.5833333333333334,
+      "IRON": 0.75,
+      "COAL": 1
+     },
+     "research_tier1": 2,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      144,
+      48,
+      48
+     ],
+     "territorial_income_total": [
+      84,
+      108,
+      192
+     ],
+     "coal_min": 28,
+     "coal_final": 37,
+     "coal_mean_opening": 37.666666666666664,
+     "coal_mean_midgame": 52.68,
+     "coal_mean_endgame": 37,
+     "gold_mean": 134.0212765957447,
+     "iron_mean": 19.80851063829787,
+     "gold_min": 19,
+     "iron_min": 6,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 49,
+     "movement_coal_by_piece": {
+      "KNIGHT": 6,
+      "PAWN": 5,
+      "ROOK": 19,
+      "BISHOP": 7,
+      "QUEEN": 12
+     },
+     "moves_paid": 28,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        143,
+        0
+       ],
+       "KNIGHT": [
+        38,
+        0
+       ],
+       "ROOK": [
+        158,
+        0
+       ],
+       "BISHOP": [
+        103,
+        0
+       ],
+       "QUEEN": [
+        86,
+        0
+       ],
+       "KING": [
+        47,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        15,
+        0
+       ],
+       "PAWN": [
+        126,
+        0
+       ],
+       "ROOK": [
+        193,
+        0
+       ],
+       "BISHOP": [
+        77,
+        0
+       ],
+       "QUEEN": [
+        50,
+        0
+       ],
+       "KING": [
+        54,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "ROOK": [
+        145,
+        0
+       ],
+       "PAWN": [
+        76,
+        0
+       ],
+       "QUEEN": [
+        43,
+        0
+       ],
+       "KING": [
+        44,
+        0
+       ],
+       "BISHOP": [
+        32,
+        0
+       ],
+       "KNIGHT": [
+        12,
+        0
+       ]
+      }
+     },
+     "check_decisions": 9,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 3.2222222222222223,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 141,
+     "production_coal": 36,
+     "passive_coal": 48,
+     "territorial_coal": 192,
+     "territorial_gold": 84,
+     "territorial_iron": 108,
+     "capture_gold": 34,
+     "coal_deposits_mean": 1,
+     "production_pauses": 0,
+     "blocked_deployments": 0,
+     "deployments": 7,
+     "factory_utilization": 0.41304347826086957,
+     "actions": {
+      "Move": 37,
+      "BuildFactory": 1,
+      "Manufacture": 7,
+      "Research": 2
+     },
+     "research": [
+      [
+       37,
+       "winter_logistics"
+      ],
+      [
+       43,
+       "mechanized_rooks"
+      ]
+     ],
+     "branching_mean": 93.80851063829788,
+     "latency_mean_s": 0.5777170212765957,
+     "latency_max_s": 1.9313,
+     "latency_p95_s": 1.6078,
+     "depth_mean": null,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4003,
+   "white": "greedy-winter",
+   "black": "boreas-persist",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "BLACK",
+   "reason": "CHECKMATE",
+   "rounds": 34,
+   "plies": 68,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 34,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 78.33333333333333,
+       "midgame": 192.94736842105263,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 28.666666666666668,
+       "midgame": 25,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 33.4,
+       "midgame": 38.63157894736842,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      237,
+      16,
+      38
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 25,
+      "Move:coal": 28,
+      "Manufacture:iron": 140
+     },
+     "resource_blocked": {
+      "research": [
+       204,
+       11
+      ],
+      "factory": [
+       34,
+       0
+      ],
+      "manufacture": [
+       95,
+       21
+      ]
+     },
+     "resource_blocked_decisions": 20,
+     "deposits_mean": {
+      "GOLD": 0.9142857142857143,
+      "IRON": 1,
+      "COAL": 0.9428571428571428
+     },
+     "research_tier1": 0,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      105,
+      35,
+      35
+     ],
+     "territorial_income_total": [
+      96,
+      105,
+      132
+     ],
+     "coal_min": 28,
+     "coal_final": 38,
+     "coal_mean_opening": 33.4,
+     "coal_mean_midgame": 38.63157894736842,
+     "coal_mean_endgame": null,
+     "gold_mean": 142.38235294117646,
+     "iron_mean": 26.61764705882353,
+     "gold_min": 31,
+     "iron_min": 12,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 28,
+     "movement_coal_by_piece": {
+      "PAWN": 1,
+      "QUEEN": 6,
+      "KNIGHT": 3,
+      "BISHOP": 3,
+      "ROOK": 15
+     },
+     "moves_paid": 19,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        119,
+        0
+       ],
+       "PAWN": [
+        122,
+        0
+       ],
+       "BISHOP": [
+        86,
+        0
+       ],
+       "QUEEN": [
+        90,
+        0
+       ],
+       "KING": [
+        70,
+        0
+       ],
+       "ROOK": [
+        98,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        101,
+        0
+       ],
+       "BISHOP": [
+        43,
+        0
+       ],
+       "QUEEN": [
+        10,
+        0
+       ],
+       "KING": [
+        44,
+        0
+       ],
+       "PAWN": [
+        88,
+        0
+       ],
+       "ROOK": [
+        106,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "ROOK": [
+        35,
+        0
+       ],
+       "KING": [
+        21,
+        0
+       ],
+       "BISHOP": [
+        6,
+        0
+       ],
+       "PAWN": [
+        17,
+        0
+       ],
+       "KNIGHT": [
+        17,
+        0
+       ]
+      }
+     },
+     "check_decisions": 6,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 4,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 93,
+     "production_coal": 32,
+     "passive_coal": 35,
+     "territorial_coal": 132,
+     "territorial_gold": 96,
+     "territorial_iron": 105,
+     "capture_gold": 29,
+     "coal_deposits_mean": 0.9428571428571428,
+     "production_pauses": 0,
+     "blocked_deployments": 3,
+     "deployments": 5,
+     "factory_utilization": 0.5151515151515151,
+     "actions": {
+      "Move": 27,
+      "BuildFactory": 1,
+      "Manufacture": 6
+     },
+     "research": [],
+     "branching_mean": 109.6470588235294,
+     "latency_mean_s": 0.3101470588235294,
+     "latency_max_s": 0.5805,
+     "latency_p95_s": 0.5111,
+     "depth_mean": null,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 34,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 44.06666666666667,
+       "midgame": 118.94736842105263,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 25.2,
+       "midgame": 14.789473684210526,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 37,
+       "midgame": 50.89473684210526,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      123,
+      6,
+      57
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 105,
+      "Move:coal": 28,
+      "Research:gold": 40
+     },
+     "resource_blocked": {
+      "research": [
+       204,
+       41
+      ],
+      "factory": [
+       34,
+       3
+      ],
+      "manufacture": [
+       105,
+       46
+      ]
+     },
+     "resource_blocked_decisions": 24,
+     "deposits_mean": {
+      "GOLD": 0.38235294117647056,
+      "IRON": 0.5588235294117647,
+      "COAL": 1
+     },
+     "research_tier1": 1,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      102,
+      34,
+      34
+     ],
+     "territorial_income_total": [
+      39,
+      57,
+      136
+     ],
+     "coal_min": 28,
+     "coal_final": 57,
+     "coal_mean_opening": 37,
+     "coal_mean_midgame": 50.89473684210526,
+     "coal_mean_endgame": null,
+     "gold_mean": 85.91176470588235,
+     "iron_mean": 19.38235294117647,
+     "gold_min": 16,
+     "iron_min": 1,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 28,
+     "movement_coal_by_piece": {
+      "KNIGHT": 11,
+      "BISHOP": 6,
+      "QUEEN": 2,
+      "ROOK": 8,
+      "PAWN": 1
+     },
+     "moves_paid": 21,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        215,
+        0
+       ],
+       "KNIGHT": [
+        78,
+        0
+       ],
+       "ROOK": [
+        106,
+        0
+       ],
+       "QUEEN": [
+        9,
+        0
+       ],
+       "KING": [
+        44,
+        0
+       ],
+       "BISHOP": [
+        14,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "PAWN": [
+        157,
+        0
+       ],
+       "KNIGHT": [
+        52,
+        0
+       ],
+       "ROOK": [
+        98,
+        0
+       ],
+       "KING": [
+        40,
+        0
+       ],
+       "BISHOP": [
+        13,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        20,
+        0
+       ],
+       "PAWN": [
+        36,
+        0
+       ],
+       "ROOK": [
+        30,
+        0
+       ],
+       "KING": [
+        16,
+        0
+       ],
+       "BISHOP": [
+        6,
+        0
+       ]
+      }
+     },
+     "check_decisions": 0,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": null,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 89,
+     "production_coal": 24,
+     "passive_coal": 34,
+     "territorial_coal": 136,
+     "territorial_gold": 39,
+     "territorial_iron": 57,
+     "capture_gold": 37,
+     "coal_deposits_mean": 1,
+     "production_pauses": 0,
+     "blocked_deployments": 0,
+     "deployments": 4,
+     "factory_utilization": 0.41379310344827586,
+     "actions": {
+      "BuildFactory": 2,
+      "Manufacture": 5,
+      "Move": 26,
+      "Research": 1
+     },
+     "research": [
+      [
+       33,
+       "mechanized_rooks"
+      ]
+     ],
+     "branching_mean": 124.44117647058823,
+     "latency_mean_s": 1.545535294117647,
+     "latency_max_s": 1.8756,
+     "latency_p95_s": 1.7819,
+     "depth_mean": 2.9705882352941178,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4004,
+   "white": "boreas-persist",
+   "black": "greedy-winter",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "WHITE",
+   "reason": "CHECKMATE",
+   "rounds": 21,
+   "plies": 43,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 22,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 34.06666666666667,
+       "midgame": 71.57142857142857,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 20.533333333333335,
+       "midgame": 25,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 37,
+       "midgame": 50.57142857142857,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      86,
+      37,
+      54
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 65,
+      "Move:coal": 23
+     },
+     "resource_blocked": {
+      "research": [
+       132,
+       60
+      ],
+      "factory": [
+       5,
+       0
+      ],
+      "manufacture": [
+       160,
+       61
+      ]
+     },
+     "resource_blocked_decisions": 22,
+     "deposits_mean": {
+      "GOLD": 0.22727272727272727,
+      "IRON": 0.9090909090909091,
+      "COAL": 1
+     },
+     "research_tier1": 0,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      66,
+      22,
+      22
+     ],
+     "territorial_income_total": [
+      15,
+      60,
+      88
+     ],
+     "coal_min": 28,
+     "coal_final": 54,
+     "coal_mean_opening": 37,
+     "coal_mean_midgame": 50.57142857142857,
+     "coal_mean_endgame": null,
+     "gold_mean": 46,
+     "iron_mean": 21.954545454545453,
+     "gold_min": 15,
+     "iron_min": 9,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 23,
+     "movement_coal_by_piece": {
+      "QUEEN": 10,
+      "KNIGHT": 6,
+      "BISHOP": 2,
+      "ROOK": 5
+     },
+     "moves_paid": 15,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        180,
+        0
+       ],
+       "PAWN": [
+        188,
+        0
+       ],
+       "BISHOP": [
+        76,
+        0
+       ],
+       "QUEEN": [
+        73,
+        0
+       ],
+       "KING": [
+        43,
+        0
+       ],
+       "ROOK": [
+        58,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        58,
+        0
+       ],
+       "BISHOP": [
+        34,
+        0
+       ],
+       "QUEEN": [
+        28,
+        0
+       ],
+       "KING": [
+        18,
+        0
+       ],
+       "PAWN": [
+        69,
+        0
+       ],
+       "ROOK": [
+        43,
+        0
+       ]
+      }
+     },
+     "check_decisions": 1,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 7,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 50,
+     "production_coal": 10,
+     "passive_coal": 22,
+     "territorial_coal": 88,
+     "territorial_gold": 15,
+     "territorial_iron": 60,
+     "capture_gold": 20,
+     "coal_deposits_mean": 1,
+     "production_pauses": 0,
+     "blocked_deployments": 0,
+     "deployments": 3,
+     "factory_utilization": 0.21621621621621623,
+     "actions": {
+      "Move": 17,
+      "BuildFactory": 2,
+      "Manufacture": 3
+     },
+     "research": [],
+     "branching_mean": 63.72727272727273,
+     "latency_mean_s": 1.5268,
+     "latency_max_s": 1.9121,
+     "latency_p95_s": 1.8881,
+     "depth_mean": 3.0454545454545454,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 21,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 43.46666666666667,
+       "midgame": 80,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 29.4,
+       "midgame": 57,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 37.666666666666664,
+       "midgame": 50.833333333333336,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      92,
+      67,
+      50
+     ],
+     "spend_by_purpose": {
+      "Move:coal": 16,
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 25,
+      "Research:gold": 35
+     },
+     "resource_blocked": {
+      "research": [
+       126,
+       39
+      ],
+      "factory": [
+       21,
+       2
+      ],
+      "manufacture": [
+       5,
+       1
+      ]
+     },
+     "resource_blocked_decisions": 10,
+     "deposits_mean": {
+      "GOLD": 0.5,
+      "IRON": 0.8181818181818182,
+      "COAL": 0.8636363636363636
+     },
+     "research_tier1": 1,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      66,
+      22,
+      22
+     ],
+     "territorial_income_total": [
+      33,
+      54,
+      76
+     ],
+     "coal_min": 28,
+     "coal_final": 50,
+     "coal_mean_opening": 37.666666666666664,
+     "coal_mean_midgame": 50.833333333333336,
+     "coal_mean_endgame": null,
+     "gold_mean": 53.904761904761905,
+     "iron_mean": 37.285714285714285,
+     "gold_min": 19,
+     "iron_min": 11,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 16,
+     "movement_coal_by_piece": {
+      "KNIGHT": 5,
+      "PAWN": 1,
+      "QUEEN": 5,
+      "BISHOP": 3,
+      "ROOK": 2
+     },
+     "moves_paid": 13,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        166,
+        0
+       ],
+       "KNIGHT": [
+        122,
+        0
+       ],
+       "ROOK": [
+        58,
+        0
+       ],
+       "BISHOP": [
+        31,
+        0
+       ],
+       "QUEEN": [
+        62,
+        0
+       ],
+       "KING": [
+        39,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "PAWN": [
+        51,
+        0
+       ],
+       "KNIGHT": [
+        39,
+        0
+       ],
+       "ROOK": [
+        9,
+        0
+       ],
+       "QUEEN": [
+        25,
+        0
+       ],
+       "KING": [
+        10,
+        0
+       ],
+       "BISHOP": [
+        13,
+        0
+       ]
+      }
+     },
+     "check_decisions": 2,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 3,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 50,
+     "production_coal": 5,
+     "passive_coal": 22,
+     "territorial_coal": 76,
+     "territorial_gold": 33,
+     "territorial_iron": 54,
+     "capture_gold": 21,
+     "coal_deposits_mean": 0.8636363636363636,
+     "production_pauses": 0,
+     "blocked_deployments": 12,
+     "deployments": 0,
+     "factory_utilization": 0.1875,
+     "actions": {
+      "Move": 17,
+      "BuildFactory": 2,
+      "Manufacture": 1,
+      "Research": 1
+     },
+     "research": [
+      [
+       13,
+       "mobile_cavalry"
+      ]
+     ],
+     "branching_mean": 93.9047619047619,
+     "latency_mean_s": 0.6324190476190477,
+     "latency_max_s": 1.1557,
+     "latency_p95_s": 1.0468,
+     "depth_mean": null,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4004,
+   "white": "greedy-winter",
+   "black": "boreas-persist",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "BLACK",
+   "reason": "CHECKMATE",
+   "rounds": 32,
+   "plies": 64,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 32,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 40.86666666666667,
+       "midgame": 102.23529411764706,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 19.666666666666668,
+       "midgame": 14.529411764705882,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 37.4,
+       "midgame": 47.588235294117645,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      133,
+      28,
+      48
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 145,
+      "Move:coal": 25
+     },
+     "resource_blocked": {
+      "research": [
+       192,
+       42
+      ],
+      "factory": [
+       9,
+       0
+      ],
+      "manufacture": [
+       180,
+       90
+      ]
+     },
+     "resource_blocked_decisions": 26,
+     "deposits_mean": {
+      "GOLD": 0.3333333333333333,
+      "IRON": 1,
+      "COAL": 0.8484848484848485
+     },
+     "research_tier1": 0,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      99,
+      33,
+      33
+     ],
+     "territorial_income_total": [
+      33,
+      99,
+      112
+     ],
+     "coal_min": 28,
+     "coal_final": 48,
+     "coal_mean_opening": 37.4,
+     "coal_mean_midgame": 47.588235294117645,
+     "coal_mean_endgame": null,
+     "gold_mean": 73.46875,
+     "iron_mean": 16.9375,
+     "gold_min": 18,
+     "iron_min": 5,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 25,
+     "movement_coal_by_piece": {
+      "PAWN": 2,
+      "ROOK": 8,
+      "BISHOP": 2,
+      "QUEEN": 10,
+      "KNIGHT": 3
+     },
+     "moves_paid": 17,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        106,
+        0
+       ],
+       "PAWN": [
+        237,
+        0
+       ],
+       "BISHOP": [
+        61,
+        0
+       ],
+       "QUEEN": [
+        126,
+        0
+       ],
+       "KING": [
+        38,
+        0
+       ],
+       "ROOK": [
+        40,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        42,
+        0
+       ],
+       "BISHOP": [
+        15,
+        0
+       ],
+       "QUEEN": [
+        23,
+        0
+       ],
+       "KING": [
+        15,
+        0
+       ],
+       "PAWN": [
+        86,
+        0
+       ],
+       "ROOK": [
+        39,
+        0
+       ]
+      }
+     },
+     "check_decisions": 1,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 5,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 75,
+     "production_coal": 24,
+     "passive_coal": 33,
+     "territorial_coal": 112,
+     "territorial_gold": 33,
+     "territorial_iron": 99,
+     "capture_gold": 19,
+     "coal_deposits_mean": 0.8484848484848485,
+     "production_pauses": 0,
+     "blocked_deployments": 9,
+     "deployments": 7,
+     "factory_utilization": 0.3148148148148148,
+     "actions": {
+      "Move": 21,
+      "BuildFactory": 2,
+      "Manufacture": 9
+     },
+     "research": [],
+     "branching_mean": 50.09375,
+     "latency_mean_s": 0.156334375,
+     "latency_max_s": 0.3518,
+     "latency_p95_s": 0.271,
+     "depth_mean": null,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 32,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 30.733333333333334,
+       "midgame": 40.94117647058823,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 16.466666666666665,
+       "midgame": 14.470588235294118,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 40.2,
+       "midgame": 63.88235294117647,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      65,
+      20,
+      77
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 75,
+      "Manufacture:iron": 125,
+      "Move:coal": 22,
+      "Research:gold": 95
+     },
+     "resource_blocked": {
+      "research": [
+       183,
+       111
+      ],
+      "factory": [
+       13,
+       4
+      ],
+      "manufacture": [
+       170,
+       91
+      ]
+     },
+     "resource_blocked_decisions": 31,
+     "deposits_mean": {
+      "GOLD": 0.6875,
+      "IRON": 0.96875,
+      "COAL": 1.03125
+     },
+     "research_tier1": 1,
+     "research_tier2": 1,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      96,
+      32,
+      32
+     ],
+     "territorial_income_total": [
+      66,
+      93,
+      132
+     ],
+     "coal_min": 28,
+     "coal_final": 77,
+     "coal_mean_opening": 40.2,
+     "coal_mean_midgame": 63.88235294117647,
+     "coal_mean_endgame": null,
+     "gold_mean": 36.15625,
+     "iron_mean": 15.40625,
+     "gold_min": 12,
+     "iron_min": 5,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 22,
+     "movement_coal_by_piece": {
+      "BISHOP": 3,
+      "QUEEN": 8,
+      "KNIGHT": 7,
+      "ROOK": 3,
+      "PAWN": 1
+     },
+     "moves_paid": 16,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        240,
+        0
+       ],
+       "KNIGHT": [
+        357,
+        0
+       ],
+       "QUEEN": [
+        174,
+        0
+       ],
+       "KING": [
+        55,
+        0
+       ],
+       "BISHOP": [
+        27,
+        0
+       ],
+       "ROOK": [
+        93,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "BISHOP": [
+        31,
+        0
+       ],
+       "ROOK": [
+        39,
+        0
+       ],
+       "PAWN": [
+        88,
+        0
+       ],
+       "KNIGHT": [
+        111,
+        0
+       ],
+       "QUEEN": [
+        69,
+        0
+       ],
+       "KING": [
+        25,
+        0
+       ]
+      }
+     },
+     "check_decisions": 1,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 3,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 73,
+     "production_coal": 18,
+     "passive_coal": 32,
+     "territorial_coal": 132,
+     "territorial_gold": 66,
+     "territorial_iron": 93,
+     "capture_gold": 38,
+     "coal_deposits_mean": 1.03125,
+     "production_pauses": 0,
+     "blocked_deployments": 9,
+     "deployments": 6,
+     "factory_utilization": 0.26,
+     "actions": {
+      "BuildFactory": 3,
+      "Manufacture": 7,
+      "Move": 20,
+      "Research": 2
+     },
+     "research": [
+      [
+       17,
+       "mobile_cavalry"
+      ],
+      [
+       23,
+       "mobile_cavalry_2"
+      ]
+     ],
+     "branching_mean": 64.4375,
+     "latency_mean_s": 1.517403125,
+     "latency_max_s": 1.8885,
+     "latency_p95_s": 1.8596,
+     "depth_mean": 2.96875,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4005,
+   "white": "boreas-persist",
+   "black": "greedy-winter",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "WHITE",
+   "reason": "CHECKMATE",
+   "rounds": 26,
+   "plies": 53,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 27,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 39.6,
+       "midgame": 107.25,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 16,
+       "midgame": 17.25,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 30.333333333333332,
+       "midgame": 25.666666666666668,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      129,
+      18,
+      28
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 110,
+      "Move:coal": 34
+     },
+     "resource_blocked": {
+      "research": [
+       162,
+       47
+      ],
+      "factory": [
+       20,
+       0
+      ],
+      "manufacture": [
+       115,
+       59
+      ]
+     },
+     "resource_blocked_decisions": 22,
+     "deposits_mean": {
+      "GOLD": 0.5925925925925926,
+      "IRON": 1,
+      "COAL": 1
+     },
+     "research_tier1": 0,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      81,
+      27,
+      27
+     ],
+     "territorial_income_total": [
+      48,
+      81,
+      108
+     ],
+     "coal_min": 23,
+     "coal_final": 28,
+     "coal_mean_opening": 30.333333333333332,
+     "coal_mean_midgame": 25.666666666666668,
+     "coal_mean_endgame": null,
+     "gold_mean": 69.66666666666667,
+     "iron_mean": 16.555555555555557,
+     "gold_min": 12,
+     "iron_min": 6,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 34,
+     "movement_coal_by_piece": {
+      "QUEEN": 18,
+      "BISHOP": 4,
+      "KNIGHT": 6,
+      "ROOK": 5,
+      "PAWN": 1
+     },
+     "moves_paid": 17,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        36,
+        0
+       ],
+       "PAWN": [
+        79,
+        0
+       ],
+       "BISHOP": [
+        21,
+        0
+       ],
+       "KING": [
+        12,
+        0
+       ],
+       "ROOK": [
+        45,
+        0
+       ],
+       "QUEEN": [
+        66,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        119,
+        0
+       ],
+       "BISHOP": [
+        58,
+        0
+       ],
+       "QUEEN": [
+        124,
+        0
+       ],
+       "KING": [
+        25,
+        0
+       ],
+       "PAWN": [
+        193,
+        0
+       ],
+       "ROOK": [
+        70,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        46,
+        0
+       ],
+       "KING": [
+        6,
+        0
+       ],
+       "PAWN": [
+        31,
+        0
+       ],
+       "ROOK": [
+        12,
+        0
+       ],
+       "QUEEN": [
+        24,
+        0
+       ],
+       "BISHOP": [
+        13,
+        0
+       ]
+      }
+     },
+     "check_decisions": 0,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": null,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 78,
+     "production_coal": 22,
+     "passive_coal": 27,
+     "territorial_coal": 108,
+     "territorial_gold": 48,
+     "territorial_iron": 81,
+     "capture_gold": 15,
+     "coal_deposits_mean": 1,
+     "production_pauses": 0,
+     "blocked_deployments": 1,
+     "deployments": 4,
+     "factory_utilization": 0.40625,
+     "actions": {
+      "Move": 19,
+      "BuildFactory": 2,
+      "Manufacture": 6
+     },
+     "research": [],
+     "branching_mean": 94.03703703703704,
+     "latency_mean_s": 1.7767222222222223,
+     "latency_max_s": 2.4816,
+     "latency_p95_s": 2.2934,
+     "depth_mean": 2.925925925925926,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 26,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 44.13333333333333,
+       "midgame": 116.18181818181819,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 15.333333333333334,
+       "midgame": 21.454545454545453,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 31.4,
+       "midgame": 33.72727272727273,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      158,
+      16,
+      39
+     ],
+     "spend_by_purpose": {
+      "Move:coal": 21,
+      "BuildFactory:gold": 25,
+      "Manufacture:iron": 105
+     },
+     "resource_blocked": {
+      "research": [
+       156,
+       37
+      ],
+      "factory": [
+       26,
+       2
+      ],
+      "manufacture": [
+       50,
+       26
+      ]
+     },
+     "resource_blocked_decisions": 15,
+     "deposits_mean": {
+      "GOLD": 0.7407407407407407,
+      "IRON": 0.9259259259259259,
+      "COAL": 1
+     },
+     "research_tier1": 0,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      81,
+      27,
+      27
+     ],
+     "territorial_income_total": [
+      60,
+      75,
+      108
+     ],
+     "coal_min": 28,
+     "coal_final": 39,
+     "coal_mean_opening": 31.4,
+     "coal_mean_midgame": 33.72727272727273,
+     "coal_mean_endgame": null,
+     "gold_mean": 74.61538461538461,
+     "iron_mean": 17.923076923076923,
+     "gold_min": 19,
+     "iron_min": 5,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 21,
+     "movement_coal_by_piece": {
+      "KNIGHT": 1,
+      "PAWN": 9,
+      "BISHOP": 6,
+      "ROOK": 5
+     },
+     "moves_paid": 17,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        56,
+        0
+       ],
+       "KNIGHT": [
+        29,
+        0
+       ],
+       "ROOK": [
+        37,
+        0
+       ],
+       "BISHOP": [
+        56,
+        0
+       ],
+       "QUEEN": [
+        18,
+        0
+       ],
+       "KING": [
+        8,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        80,
+        0
+       ],
+       "PAWN": [
+        161,
+        0
+       ],
+       "ROOK": [
+        97,
+        0
+       ],
+       "BISHOP": [
+        98,
+        0
+       ],
+       "QUEEN": [
+        40,
+        0
+       ],
+       "KING": [
+        12,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "PAWN": [
+        34,
+        0
+       ],
+       "ROOK": [
+        25,
+        0
+       ],
+       "KNIGHT": [
+        18,
+        0
+       ],
+       "BISHOP": [
+        24,
+        0
+       ],
+       "QUEEN": [
+        12,
+        0
+       ],
+       "KING": [
+        4,
+        0
+       ]
+      }
+     },
+     "check_decisions": 2,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 1.5,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 78,
+     "production_coal": 21,
+     "passive_coal": 27,
+     "territorial_coal": 108,
+     "territorial_gold": 60,
+     "territorial_iron": 75,
+     "capture_gold": 13,
+     "coal_deposits_mean": 1,
+     "production_pauses": 0,
+     "blocked_deployments": 8,
+     "deployments": 6,
+     "factory_utilization": 0.52,
+     "actions": {
+      "Move": 18,
+      "BuildFactory": 1,
+      "Manufacture": 7
+     },
+     "research": [],
+     "branching_mean": 102.07692307692308,
+     "latency_mean_s": 0.9044769230769231,
+     "latency_max_s": 1.5684,
+     "latency_p95_s": 1.4823,
+     "depth_mean": null,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4005,
+   "white": "greedy-winter",
+   "black": "boreas-persist",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": null,
+   "reason": "ROUND_LIMIT",
+   "rounds": 60,
+   "plies": 120,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 60,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 63.333333333333336,
+       "midgame": 114.24,
+       "endgame": 177.1
+      },
+      "iron": {
+       "opening": 18,
+       "midgame": 20.16,
+       "endgame": 33.05
+      },
+      "coal": {
+       "opening": 32.86666666666667,
+       "midgame": 36.08,
+       "endgame": 42.35
+      }
+     },
+     "final_inventory": [
+      214,
+      12,
+      52
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 75,
+      "Manufacture:iron": 215,
+      "Move:coal": 51,
+      "Research:gold": 120
+     },
+     "resource_blocked": {
+      "research": [
+       360,
+       15
+      ],
+      "factory": [
+       29,
+       0
+      ],
+      "manufacture": [
+       155,
+       44
+      ]
+     },
+     "resource_blocked_decisions": 30,
+     "deposits_mean": {
+      "GOLD": 0.8524590163934426,
+      "IRON": 0.8032786885245902,
+      "COAL": 0.9836065573770492
+     },
+     "research_tier1": 3,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      183,
+      61,
+      61
+     ],
+     "territorial_income_total": [
+      156,
+      147,
+      240
+     ],
+     "coal_min": 28,
+     "coal_final": 52,
+     "coal_mean_opening": 32.86666666666667,
+     "coal_mean_midgame": 36.08,
+     "coal_mean_endgame": 42.35,
+     "gold_mean": 122.46666666666667,
+     "iron_mean": 23.916666666666668,
+     "gold_min": 31,
+     "iron_min": 5,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 51,
+     "movement_coal_by_piece": {
+      "BISHOP": 3,
+      "KNIGHT": 7,
+      "ROOK": 13,
+      "PAWN": 11,
+      "QUEEN": 17
+     },
+     "moves_paid": 34,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        73,
+        0
+       ],
+       "PAWN": [
+        142,
+        0
+       ],
+       "QUEEN": [
+        101,
+        0
+       ],
+       "ROOK": [
+        105,
+        0
+       ],
+       "BISHOP": [
+        49,
+        0
+       ],
+       "KING": [
+        49,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        127,
+        0
+       ],
+       "BISHOP": [
+        92,
+        0
+       ],
+       "QUEEN": [
+        151,
+        0
+       ],
+       "KING": [
+        75,
+        0
+       ],
+       "PAWN": [
+        283,
+        0
+       ],
+       "ROOK": [
+        178,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        39,
+        0
+       ],
+       "QUEEN": [
+        59,
+        0
+       ],
+       "KING": [
+        26,
+        0
+       ],
+       "BISHOP": [
+        26,
+        0
+       ],
+       "ROOK": [
+        68,
+        0
+       ],
+       "PAWN": [
+        95,
+        0
+       ]
+      }
+     },
+     "check_decisions": 6,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 4,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 176,
+     "production_coal": 47,
+     "passive_coal": 61,
+     "territorial_coal": 240,
+     "territorial_gold": 156,
+     "territorial_iron": 147,
+     "capture_gold": 41,
+     "coal_deposits_mean": 0.9836065573770492,
+     "production_pauses": 0,
+     "blocked_deployments": 45,
+     "deployments": 9,
+     "factory_utilization": 0.25274725274725274,
+     "actions": {
+      "Move": 43,
+      "BuildFactory": 3,
+      "Manufacture": 11,
+      "Research": 3
+     },
+     "research": [
+      [
+       20,
+       "mechanized_rooks"
+      ],
+      [
+       21,
+       "winter_logistics"
+      ],
+      [
+       29,
+       "mobile_cavalry"
+      ]
+     ],
+     "branching_mean": 74.71666666666667,
+     "latency_mean_s": 0.232915,
+     "latency_max_s": 0.5814,
+     "latency_p95_s": 0.4943,
+     "depth_mean": null,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 60,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 30.8,
+       "midgame": 43.16,
+       "endgame": 165.05
+      },
+      "iron": {
+       "opening": 18,
+       "midgame": 13.8,
+       "endgame": 20.95
+      },
+      "coal": {
+       "opening": 32.13333333333333,
+       "midgame": 39.4,
+       "endgame": 38.1
+      }
+     },
+     "final_inventory": [
+      212,
+      26,
+      44
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 100,
+      "Manufacture:iron": 225,
+      "Move:coal": 57,
+      "Research:gold": 75
+     },
+     "resource_blocked": {
+      "research": [
+       360,
+       145
+      ],
+      "factory": [
+       21,
+       3
+      ],
+      "manufacture": [
+       405,
+       203
+      ]
+     },
+     "resource_blocked_decisions": 58,
+     "deposits_mean": {
+      "GOLD": 0.6333333333333333,
+      "IRON": 0.95,
+      "COAL": 0.9833333333333333
+     },
+     "research_tier1": 2,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      180,
+      60,
+      60
+     ],
+     "territorial_income_total": [
+      114,
+      171,
+      236
+     ],
+     "coal_min": 28,
+     "coal_final": 44,
+     "coal_mean_opening": 32.13333333333333,
+     "coal_mean_midgame": 39.4,
+     "coal_mean_endgame": 38.1,
+     "gold_mean": 80.7,
+     "iron_mean": 17.233333333333334,
+     "gold_min": 10,
+     "iron_min": 4,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 57,
+     "movement_coal_by_piece": {
+      "PAWN": 7,
+      "KNIGHT": 28,
+      "ROOK": 12,
+      "QUEEN": 10
+     },
+     "moves_paid": 41,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        136,
+        0
+       ],
+       "KNIGHT": [
+        269,
+        0
+       ],
+       "ROOK": [
+        105,
+        0
+       ],
+       "QUEEN": [
+        104,
+        0
+       ],
+       "KING": [
+        20,
+        0
+       ],
+       "BISHOP": [
+        23,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "PAWN": [
+        277,
+        0
+       ],
+       "KNIGHT": [
+        264,
+        0
+       ],
+       "QUEEN": [
+        151,
+        0
+       ],
+       "KING": [
+        30,
+        0
+       ],
+       "BISHOP": [
+        48,
+        0
+       ],
+       "ROOK": [
+        204,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "ROOK": [
+        58,
+        0
+       ],
+       "PAWN": [
+        85,
+        0
+       ],
+       "KNIGHT": [
+        117,
+        0
+       ],
+       "QUEEN": [
+        45,
+        0
+       ],
+       "KING": [
+        10,
+        0
+       ],
+       "BISHOP": [
+        15,
+        0
+       ]
+      }
+     },
+     "check_decisions": 0,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": null,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 173,
+     "production_coal": 50,
+     "passive_coal": 60,
+     "territorial_coal": 236,
+     "territorial_gold": 114,
+     "territorial_iron": 171,
+     "capture_gold": 59,
+     "coal_deposits_mean": 0.9833333333333333,
+     "production_pauses": 0,
+     "blocked_deployments": 3,
+     "deployments": 10,
+     "factory_utilization": 0.24489795918367346,
+     "actions": {
+      "BuildFactory": 4,
+      "Manufacture": 13,
+      "Move": 41,
+      "Research": 2
+     },
+     "research": [
+      [
+       20,
+       "mobile_cavalry"
+      ],
+      [
+       32,
+       "mechanized_rooks"
+      ]
+     ],
+     "branching_mean": 65.1,
+     "latency_mean_s": 1.2907133333333334,
+     "latency_max_s": 1.9409,
+     "latency_p95_s": 1.9031,
+     "depth_mean": 3.0166666666666666,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4006,
+   "white": "boreas-persist",
+   "black": "greedy-winter",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "BLACK",
+   "reason": "CHECKMATE",
+   "rounds": 57,
+   "plies": 114,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 57,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 40.266666666666666,
+       "midgame": 112.72,
+       "endgame": 170.7058823529412
+      },
+      "iron": {
+       "opening": 23,
+       "midgame": 20.72,
+       "endgame": 18.764705882352942
+      },
+      "coal": {
+       "opening": 31.666666666666668,
+       "midgame": 13.24,
+       "endgame": 17.705882352941178
+      }
+     },
+     "final_inventory": [
+      198,
+      14,
+      0
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 100,
+      "Manufacture:iron": 225,
+      "Move:coal": 58
+     },
+     "resource_blocked": {
+      "research": [
+       342,
+       46
+      ],
+      "factory": [
+       40,
+       0
+      ],
+      "manufacture": [
+       245,
+       89
+      ]
+     },
+     "resource_blocked_decisions": 43,
+     "deposits_mean": {
+      "GOLD": 0.2413793103448276,
+      "IRON": 0.9482758620689655,
+      "COAL": 0.6896551724137931
+     },
+     "research_tier1": 0,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      174,
+      58,
+      58
+     ],
+     "territorial_income_total": [
+      42,
+      165,
+      160
+     ],
+     "coal_min": 0,
+     "coal_final": 0,
+     "coal_mean_opening": 31.666666666666668,
+     "coal_mean_midgame": 13.24,
+     "coal_mean_endgame": 17.705882352941178,
+     "gold_mean": 110.94736842105263,
+     "iron_mean": 20.736842105263158,
+     "gold_min": 15,
+     "iron_min": 5,
+     "risk_decisions": 2,
+     "risk_episodes": 2,
+     "risk_longest": 1,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 6,
+     "exposure_max": 2,
+     "cold_turns": 8,
+     "cold_episodes": 4,
+     "cold_recoveries": 3,
+     "cold_turns_before_freeze": 0,
+     "held_production": 3,
+     "movement_coal": 58,
+     "movement_coal_by_piece": {
+      "QUEEN": 17,
+      "KNIGHT": 6,
+      "PAWN": 6,
+      "ROOK": 26,
+      "BISHOP": 3
+     },
+     "moves_paid": 33,
+     "fuel_constrained_decisions": 7,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        58,
+        2
+       ],
+       "PAWN": [
+        245,
+        0
+       ],
+       "BISHOP": [
+        67,
+        2
+       ],
+       "QUEEN": [
+        49,
+        5
+       ],
+       "KING": [
+        102,
+        0
+       ],
+       "ROOK": [
+        141,
+        11
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        57,
+        3
+       ],
+       "BISHOP": [
+        34,
+        3
+       ],
+       "QUEEN": [
+        86,
+        14
+       ],
+       "KING": [
+        89,
+        0
+       ],
+       "PAWN": [
+        187,
+        8
+       ],
+       "ROOK": [
+        197,
+        24
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        37,
+        4
+       ],
+       "KING": [
+        74,
+        0
+       ],
+       "PAWN": [
+        128,
+        7
+       ],
+       "QUEEN": [
+        30,
+        4
+       ],
+       "ROOK": [
+        88,
+        11
+       ],
+       "BISHOP": [
+        2,
+        0
+       ]
+      }
+     },
+     "check_decisions": 6,
+     "checks_with_unaffordable_evasion": 1,
+     "affordable_evasions_mean": 3.1666666666666665,
+     "unpaid_risk_decisions": 8,
+     "heating_coal": 149,
+     "production_coal": 35,
+     "passive_coal": 58,
+     "territorial_coal": 160,
+     "territorial_gold": 42,
+     "territorial_iron": 165,
+     "capture_gold": 50,
+     "coal_deposits_mean": 0.6896551724137931,
+     "production_pauses": 1,
+     "blocked_deployments": 7,
+     "deployments": 7,
+     "factory_utilization": 0.2535211267605634,
+     "actions": {
+      "Move": 42,
+      "BuildFactory": 4,
+      "Manufacture": 11
+     },
+     "research": [],
+     "branching_mean": 72.45614035087719,
+     "latency_mean_s": 1.2434877192982456,
+     "latency_max_s": 2.2438,
+     "latency_p95_s": 2.1233,
+     "depth_mean": 3.0350877192982457,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 57,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 39.733333333333334,
+       "midgame": 101.64,
+       "endgame": 226.58823529411765
+      },
+      "iron": {
+       "opening": 22,
+       "midgame": 26.12,
+       "endgame": 18.470588235294116
+      },
+      "coal": {
+       "opening": 35.266666666666666,
+       "midgame": 43.2,
+       "endgame": 54.35294117647059
+      }
+     },
+     "final_inventory": [
+      242,
+      14,
+      45
+     ],
+     "spend_by_purpose": {
+      "Move:coal": 49,
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 225,
+      "Research:gold": 150
+     },
+     "resource_blocked": {
+      "research": [
+       342,
+       65
+      ],
+      "factory": [
+       57,
+       2
+      ],
+      "manufacture": [
+       145,
+       45
+      ]
+     },
+     "resource_blocked_decisions": 34,
+     "deposits_mean": {
+      "GOLD": 0.7192982456140351,
+      "IRON": 0.9473684210526315,
+      "COAL": 1
+     },
+     "research_tier1": 2,
+     "research_tier2": 1,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      171,
+      57,
+      57
+     ],
+     "territorial_income_total": [
+      123,
+      162,
+      228
+     ],
+     "coal_min": 28,
+     "coal_final": 45,
+     "coal_mean_opening": 35.266666666666666,
+     "coal_mean_midgame": 43.2,
+     "coal_mean_endgame": 54.35294117647059,
+     "gold_mean": 122.6140350877193,
+     "iron_mean": 22.75438596491228,
+     "gold_min": 19,
+     "iron_min": 8,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 49,
+     "movement_coal_by_piece": {
+      "KNIGHT": 7,
+      "PAWN": 6,
+      "ROOK": 16,
+      "BISHOP": 15,
+      "QUEEN": 5
+     },
+     "moves_paid": 34,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        196,
+        0
+       ],
+       "KNIGHT": [
+        80,
+        0
+       ],
+       "ROOK": [
+        155,
+        0
+       ],
+       "KING": [
+        52,
+        0
+       ],
+       "QUEEN": [
+        117,
+        0
+       ],
+       "BISHOP": [
+        172,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        122,
+        0
+       ],
+       "PAWN": [
+        155,
+        0
+       ],
+       "ROOK": [
+        137,
+        0
+       ],
+       "QUEEN": [
+        61,
+        0
+       ],
+       "KING": [
+        52,
+        0
+       ],
+       "BISHOP": [
+        174,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "ROOK": [
+        130,
+        0
+       ],
+       "KNIGHT": [
+        92,
+        0
+       ],
+       "BISHOP": [
+        176,
+        0
+       ],
+       "PAWN": [
+        82,
+        0
+       ],
+       "QUEEN": [
+        16,
+        0
+       ],
+       "KING": [
+        73,
+        0
+       ]
+      }
+     },
+     "check_decisions": 9,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 4.444444444444445,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 164,
+     "production_coal": 52,
+     "passive_coal": 57,
+     "territorial_coal": 228,
+     "territorial_gold": 123,
+     "territorial_iron": 162,
+     "capture_gold": 48,
+     "coal_deposits_mean": 1,
+     "production_pauses": 0,
+     "blocked_deployments": 3,
+     "deployments": 11,
+     "factory_utilization": 0.5714285714285714,
+     "actions": {
+      "Move": 41,
+      "BuildFactory": 2,
+      "Manufacture": 11,
+      "Research": 3
+     },
+     "research": [
+      [
+       18,
+       "winter_logistics"
+      ],
+      [
+       56,
+       "mechanized_rooks"
+      ],
+      [
+       57,
+       "mechanized_rooks_2"
+      ]
+     ],
+     "branching_mean": 118.35087719298245,
+     "latency_mean_s": 0.610421052631579,
+     "latency_max_s": 2.2139,
+     "latency_p95_s": 1.6452,
+     "depth_mean": null,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4006,
+   "white": "greedy-winter",
+   "black": "boreas-persist",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "WHITE",
+   "reason": "KING_FROZEN",
+   "rounds": 56,
+   "plies": 113,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": false,
+   "players": {
+    "WHITE": {
+     "decisions": 57,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 58.733333333333334,
+       "midgame": 154.92,
+       "endgame": 212.23529411764707
+      },
+      "iron": {
+       "opening": 22,
+       "midgame": 29.48,
+       "endgame": 26.352941176470587
+      },
+      "coal": {
+       "opening": 35.4,
+       "midgame": 41.8,
+       "endgame": 57.411764705882355
+      }
+     },
+     "final_inventory": [
+      230,
+      25,
+      39
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 100,
+      "Manufacture:iron": 190,
+      "Move:coal": 58,
+      "Research:gold": 35
+     },
+     "resource_blocked": {
+      "research": [
+       342,
+       15
+      ],
+      "factory": [
+       43,
+       0
+      ],
+      "manufacture": [
+       190,
+       46
+      ]
+     },
+     "resource_blocked_decisions": 33,
+     "deposits_mean": {
+      "GOLD": 0.6140350877192983,
+      "IRON": 0.8070175438596491,
+      "COAL": 0.9298245614035088
+     },
+     "research_tier1": 1,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      171,
+      57,
+      57
+     ],
+     "territorial_income_total": [
+      105,
+      138,
+      212
+     ],
+     "coal_min": 28,
+     "coal_final": 39,
+     "coal_mean_opening": 35.4,
+     "coal_mean_midgame": 41.8,
+     "coal_mean_endgame": 57.411764705882355,
+     "gold_mean": 146.7017543859649,
+     "iron_mean": 26.57894736842105,
+     "gold_min": 31,
+     "iron_min": 10,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 58,
+     "movement_coal_by_piece": {
+      "KNIGHT": 8,
+      "BISHOP": 4,
+      "PAWN": 9,
+      "QUEEN": 13,
+      "ROOK": 24
+     },
+     "moves_paid": 35,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        55,
+        0
+       ],
+       "PAWN": [
+        175,
+        0
+       ],
+       "BISHOP": [
+        115,
+        0
+       ],
+       "QUEEN": [
+        207,
+        0
+       ],
+       "KING": [
+        69,
+        0
+       ],
+       "ROOK": [
+        114,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        42,
+        0
+       ],
+       "BISHOP": [
+        53,
+        0
+       ],
+       "QUEEN": [
+        77,
+        0
+       ],
+       "KING": [
+        80,
+        0
+       ],
+       "PAWN": [
+        147,
+        0
+       ],
+       "ROOK": [
+        158,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        40,
+        0
+       ],
+       "KING": [
+        73,
+        0
+       ],
+       "BISHOP": [
+        24,
+        0
+       ],
+       "ROOK": [
+        108,
+        0
+       ],
+       "PAWN": [
+        71,
+        0
+       ],
+       "QUEEN": [
+        41,
+        0
+       ]
+      }
+     },
+     "check_decisions": 4,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 5.5,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 164,
+     "production_coal": 36,
+     "passive_coal": 57,
+     "territorial_coal": 212,
+     "territorial_gold": 105,
+     "territorial_iron": 138,
+     "capture_gold": 54,
+     "coal_deposits_mean": 0.9298245614035088,
+     "production_pauses": 0,
+     "blocked_deployments": 14,
+     "deployments": 6,
+     "factory_utilization": 0.3076923076923077,
+     "actions": {
+      "Move": 44,
+      "BuildFactory": 4,
+      "Manufacture": 8,
+      "Research": 1
+     },
+     "research": [
+      [
+       17,
+       "mobile_cavalry"
+      ]
+     ],
+     "branching_mean": 99.17543859649123,
+     "latency_mean_s": 0.26063684210526317,
+     "latency_max_s": 0.6051,
+     "latency_p95_s": 0.5162,
+     "depth_mean": null,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 56,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 41.266666666666666,
+       "midgame": 137.16,
+       "endgame": 252.0625
+      },
+      "iron": {
+       "opening": 18.666666666666668,
+       "midgame": 46.24,
+       "endgame": 21.25
+      },
+      "coal": {
+       "opening": 30.8,
+       "midgame": 22.08,
+       "endgame": 11.625
+      }
+     },
+     "final_inventory": [
+      253,
+      9,
+      2
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 100,
+      "Manufacture:iron": 190,
+      "Move:coal": 64
+     },
+     "resource_blocked": {
+      "research": [
+       336,
+       39
+      ],
+      "factory": [
+       55,
+       3
+      ],
+      "manufacture": [
+       145,
+       27
+      ]
+     },
+     "resource_blocked_decisions": 19,
+     "deposits_mean": {
+      "GOLD": 0.5789473684210527,
+      "IRON": 0.7192982456140351,
+      "COAL": 0.7017543859649122
+     },
+     "research_tier1": 0,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      171,
+      57,
+      57
+     ],
+     "territorial_income_total": [
+      99,
+      123,
+      160
+     ],
+     "coal_min": 0,
+     "coal_final": 2,
+     "coal_mean_opening": 30.8,
+     "coal_mean_midgame": 22.08,
+     "coal_mean_endgame": 11.625,
+     "gold_mean": 144.30357142857142,
+     "iron_mean": 31.714285714285715,
+     "gold_min": 16,
+     "iron_min": 6,
+     "risk_decisions": 1,
+     "risk_episodes": 1,
+     "risk_longest": 1,
+     "frozen": true,
+     "warned_before_freeze": 1,
+     "unpaid_heatings": 4,
+     "exposure_max": 3,
+     "cold_turns": 4,
+     "cold_episodes": 2,
+     "cold_recoveries": 1,
+     "cold_turns_before_freeze": 2,
+     "held_production": 1,
+     "movement_coal": 64,
+     "movement_coal_by_piece": {
+      "PAWN": 7,
+      "BISHOP": 6,
+      "QUEEN": 20,
+      "ROOK": 26,
+      "KNIGHT": 5
+     },
+     "moves_paid": 39,
+     "fuel_constrained_decisions": 2,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        142,
+        0
+       ],
+       "KNIGHT": [
+        118,
+        0
+       ],
+       "BISHOP": [
+        78,
+        0
+       ],
+       "ROOK": [
+        245,
+        0
+       ],
+       "QUEEN": [
+        107,
+        0
+       ],
+       "KING": [
+        79,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "PAWN": [
+        161,
+        0
+       ],
+       "KNIGHT": [
+        70,
+        0
+       ],
+       "QUEEN": [
+        76,
+        0
+       ],
+       "KING": [
+        80,
+        0
+       ],
+       "BISHOP": [
+        24,
+        0
+       ],
+       "ROOK": [
+        175,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "QUEEN": [
+        52,
+        0
+       ],
+       "PAWN": [
+        95,
+        5
+       ],
+       "ROOK": [
+        82,
+        13
+       ],
+       "KNIGHT": [
+        27,
+        0
+       ],
+       "KING": [
+        74,
+        0
+       ],
+       "BISHOP": [
+        12,
+        0
+       ]
+      }
+     },
+     "check_decisions": 2,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 5.5,
+     "unpaid_risk_decisions": 4,
+     "heating_coal": 149,
+     "production_coal": 26,
+     "passive_coal": 57,
+     "territorial_coal": 160,
+     "territorial_gold": 99,
+     "territorial_iron": 123,
+     "capture_gold": 51,
+     "coal_deposits_mean": 0.7017543859649122,
+     "production_pauses": 1,
+     "blocked_deployments": 10,
+     "deployments": 3,
+     "factory_utilization": 0.3018867924528302,
+     "actions": {
+      "BuildFactory": 4,
+      "Manufacture": 6,
+      "Move": 46
+     },
+     "research": [],
+     "branching_mean": 118.53571428571429,
+     "latency_mean_s": 1.277355357142857,
+     "latency_max_s": 2.1724,
+     "latency_p95_s": 2.0144,
+     "depth_mean": 3.017857142857143,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4007,
+   "white": "boreas-persist",
+   "black": "greedy-winter",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "WHITE",
+   "reason": "CHECKMATE",
+   "rounds": 40,
+   "plies": 81,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": true,
+   "players": {
+    "WHITE": {
+     "decisions": 41,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 51.86666666666667,
+       "midgame": 126,
+       "endgame": 212
+      },
+      "iron": {
+       "opening": 22,
+       "midgame": 20.8,
+       "endgame": 15
+      },
+      "coal": {
+       "opening": 29,
+       "midgame": 8.08,
+       "endgame": 16
+      }
+     },
+     "final_inventory": [
+      212,
+      15,
+      16
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 75,
+      "Manufacture:iron": 160,
+      "Move:coal": 48
+     },
+     "resource_blocked": {
+      "research": [
+       246,
+       24
+      ],
+      "factory": [
+       14,
+       0
+      ],
+      "manufacture": [
+       205,
+       79
+      ]
+     },
+     "resource_blocked_decisions": 34,
+     "deposits_mean": {
+      "GOLD": 0.6585365853658537,
+      "IRON": 0.926829268292683,
+      "COAL": 0.9512195121951219
+     },
+     "research_tier1": 0,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      123,
+      41,
+      41
+     ],
+     "territorial_income_total": [
+      81,
+      114,
+      156
+     ],
+     "coal_min": 1,
+     "coal_final": 16,
+     "coal_mean_opening": 29,
+     "coal_mean_midgame": 8.08,
+     "coal_mean_endgame": 16,
+     "gold_mean": 100.97560975609755,
+     "iron_mean": 21.097560975609756,
+     "gold_min": 25,
+     "iron_min": 4,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 48,
+     "movement_coal_by_piece": {
+      "BISHOP": 13,
+      "QUEEN": 14,
+      "ROOK": 12,
+      "PAWN": 7,
+      "KNIGHT": 2
+     },
+     "moves_paid": 30,
+     "fuel_constrained_decisions": 3,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        74,
+        0
+       ],
+       "PAWN": [
+        136,
+        0
+       ],
+       "BISHOP": [
+        86,
+        0
+       ],
+       "QUEEN": [
+        30,
+        0
+       ],
+       "KING": [
+        37,
+        0
+       ],
+       "ROOK": [
+        37,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        97,
+        0
+       ],
+       "BISHOP": [
+        143,
+        0
+       ],
+       "QUEEN": [
+        50,
+        0
+       ],
+       "KING": [
+        65,
+        0
+       ],
+       "PAWN": [
+        148,
+        0
+       ],
+       "ROOK": [
+        102,
+        4
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        64,
+        14
+       ],
+       "BISHOP": [
+        69,
+        16
+       ],
+       "KING": [
+        52,
+        0
+       ],
+       "PAWN": [
+        117,
+        0
+       ],
+       "ROOK": [
+        62,
+        12
+       ]
+      }
+     },
+     "check_decisions": 1,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 8,
+     "unpaid_risk_decisions": 1,
+     "heating_coal": 122,
+     "production_coal": 39,
+     "passive_coal": 41,
+     "territorial_coal": 156,
+     "territorial_gold": 81,
+     "territorial_iron": 114,
+     "capture_gold": 48,
+     "coal_deposits_mean": 0.9512195121951219,
+     "production_pauses": 0,
+     "blocked_deployments": 12,
+     "deployments": 5,
+     "factory_utilization": 0.2878787878787879,
+     "actions": {
+      "Move": 32,
+      "BuildFactory": 3,
+      "Manufacture": 6
+     },
+     "research": [],
+     "branching_mean": 69.34146341463415,
+     "latency_mean_s": 1.332339024390244,
+     "latency_max_s": 1.81,
+     "latency_p95_s": 1.7304,
+     "depth_mean": 3,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 40,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 34.86666666666667,
+       "midgame": 55.04,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 29,
+       "midgame": 13.84,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 35.666666666666664,
+       "midgame": 12.6,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      38,
+      10,
+      1
+     ],
+     "spend_by_purpose": {
+      "Move:coal": 39,
+      "BuildFactory:gold": 75,
+      "Manufacture:iron": 140,
+      "Research:gold": 125
+     },
+     "resource_blocked": {
+      "research": [
+       240,
+       103
+      ],
+      "factory": [
+       18,
+       3
+      ],
+      "manufacture": [
+       210,
+       125
+      ]
+     },
+     "resource_blocked_decisions": 38,
+     "deposits_mean": {
+      "GOLD": 0.43902439024390244,
+      "IRON": 0.7317073170731707,
+      "COAL": 0.6829268292682927
+     },
+     "research_tier1": 3,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      123,
+      41,
+      41
+     ],
+     "territorial_income_total": [
+      54,
+      90,
+      112
+     ],
+     "coal_min": 0,
+     "coal_final": 1,
+     "coal_mean_opening": 35.666666666666664,
+     "coal_mean_midgame": 12.6,
+     "coal_mean_endgame": null,
+     "gold_mean": 47.475,
+     "iron_mean": 19.525,
+     "gold_min": 17,
+     "iron_min": 5,
+     "risk_decisions": 1,
+     "risk_episodes": 1,
+     "risk_longest": 1,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 3,
+     "exposure_max": 2,
+     "cold_turns": 4,
+     "cold_episodes": 2,
+     "cold_recoveries": 2,
+     "cold_turns_before_freeze": 0,
+     "held_production": 1,
+     "movement_coal": 39,
+     "movement_coal_by_piece": {
+      "KNIGHT": 4,
+      "QUEEN": 11,
+      "BISHOP": 6,
+      "PAWN": 4,
+      "ROOK": 14
+     },
+     "moves_paid": 22,
+     "fuel_constrained_decisions": 4,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        141,
+        0
+       ],
+       "KNIGHT": [
+        22,
+        0
+       ],
+       "ROOK": [
+        43,
+        4
+       ],
+       "QUEEN": [
+        4,
+        0
+       ],
+       "KING": [
+        35,
+        0
+       ],
+       "BISHOP": [
+        46,
+        7
+       ]
+      },
+      "SNOWFALL": {
+       "PAWN": [
+        148,
+        0
+       ],
+       "ROOK": [
+        66,
+        12
+       ],
+       "QUEEN": [
+        29,
+        0
+       ],
+       "KING": [
+        47,
+        0
+       ],
+       "BISHOP": [
+        84,
+        0
+       ],
+       "KNIGHT": [
+        11,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "BISHOP": [
+        36,
+        0
+       ],
+       "KNIGHT": [
+        14,
+        0
+       ],
+       "PAWN": [
+        123,
+        0
+       ],
+       "ROOK": [
+        63,
+        0
+       ],
+       "KING": [
+        36,
+        0
+       ],
+       "QUEEN": [
+        45,
+        0
+       ]
+      }
+     },
+     "check_decisions": 2,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 2,
+     "unpaid_risk_decisions": 6,
+     "heating_coal": 110,
+     "production_coal": 29,
+     "passive_coal": 41,
+     "territorial_coal": 112,
+     "territorial_gold": 54,
+     "territorial_iron": 90,
+     "capture_gold": 29,
+     "coal_deposits_mean": 0.6829268292682927,
+     "production_pauses": 1,
+     "blocked_deployments": 7,
+     "deployments": 4,
+     "factory_utilization": 0.22580645161290322,
+     "actions": {
+      "Move": 28,
+      "BuildFactory": 3,
+      "Manufacture": 6,
+      "Research": 3
+     },
+     "research": [
+      [
+       10,
+       "winter_logistics"
+      ],
+      [
+       30,
+       "mechanized_rooks"
+      ],
+      [
+       36,
+       "royal_insulation"
+      ]
+     ],
+     "branching_mean": 58.975,
+     "latency_mean_s": 0.41537,
+     "latency_max_s": 1.2199,
+     "latency_p95_s": 1.1741,
+     "depth_mean": null,
+     "fallbacks": 0
+    }
+   }
+  },
+  {
+   "seed": 4007,
+   "white": "greedy-winter",
+   "black": "boreas-persist",
+   "variant": "m9-lean",
+   "ruleset": "m9-lean",
+   "winner": "BLACK",
+   "reason": "CHECKMATE",
+   "rounds": 26,
+   "plies": 52,
+   "reconciliation_failures": 0,
+   "fuel_bound_terminal": true,
+   "players": {
+    "WHITE": {
+     "decisions": 26,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 35.733333333333334,
+       "midgame": 68.81818181818181,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 22,
+       "midgame": 26.727272727272727,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 31.066666666666666,
+       "midgame": 6.7272727272727275,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      33,
+      24,
+      2
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 100,
+      "Move:coal": 29,
+      "Research:gold": 70
+     },
+     "resource_blocked": {
+      "research": [
+       156,
+       63
+      ],
+      "factory": [
+       4,
+       0
+      ],
+      "manufacture": [
+       190,
+       61
+      ]
+     },
+     "resource_blocked_decisions": 25,
+     "deposits_mean": {
+      "GOLD": 0.2962962962962963,
+      "IRON": 1,
+      "COAL": 0.6666666666666666
+     },
+     "research_tier1": 2,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      81,
+      27,
+      27
+     ],
+     "territorial_income_total": [
+      24,
+      81,
+      72
+     ],
+     "coal_min": 0,
+     "coal_final": 2,
+     "coal_mean_opening": 31.066666666666666,
+     "coal_mean_midgame": 6.7272727272727275,
+     "coal_mean_endgame": null,
+     "gold_mean": 49.73076923076923,
+     "iron_mean": 24,
+     "gold_min": 18,
+     "iron_min": 10,
+     "risk_decisions": 1,
+     "risk_episodes": 1,
+     "risk_longest": 1,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 2,
+     "exposure_max": 2,
+     "cold_turns": 3,
+     "cold_episodes": 1,
+     "cold_recoveries": 1,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 29,
+     "movement_coal_by_piece": {
+      "ROOK": 20,
+      "KNIGHT": 4,
+      "PAWN": 5
+     },
+     "moves_paid": 16,
+     "fuel_constrained_decisions": 6,
+     "reach": {
+      "CLEAR": {
+       "KNIGHT": [
+        30,
+        0
+       ],
+       "PAWN": [
+        84,
+        0
+       ],
+       "BISHOP": [
+        20,
+        0
+       ],
+       "QUEEN": [
+        11,
+        0
+       ],
+       "KING": [
+        4,
+        0
+       ],
+       "ROOK": [
+        12,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "KNIGHT": [
+        53,
+        8
+       ],
+       "BISHOP": [
+        22,
+        2
+       ],
+       "QUEEN": [
+        41,
+        3
+       ],
+       "KING": [
+        5,
+        0
+       ],
+       "PAWN": [
+        101,
+        8
+       ],
+       "ROOK": [
+        93,
+        1
+       ]
+      },
+      "BLIZZARD": {
+       "KNIGHT": [
+        66,
+        16
+       ],
+       "BISHOP": [
+        14,
+        2
+       ],
+       "QUEEN": [
+        28,
+        12
+       ],
+       "KING": [
+        4,
+        0
+       ],
+       "PAWN": [
+        100,
+        0
+       ],
+       "ROOK": [
+        45,
+        9
+       ]
+      }
+     },
+     "check_decisions": 1,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": 5,
+     "unpaid_risk_decisions": 4,
+     "heating_coal": 73,
+     "production_coal": 22,
+     "passive_coal": 27,
+     "territorial_coal": 72,
+     "territorial_gold": 24,
+     "territorial_iron": 81,
+     "capture_gold": 16,
+     "coal_deposits_mean": 0.6666666666666666,
+     "production_pauses": 2,
+     "blocked_deployments": 0,
+     "deployments": 3,
+     "factory_utilization": 0.20833333333333334,
+     "actions": {
+      "Move": 18,
+      "BuildFactory": 2,
+      "Manufacture": 4,
+      "Research": 2
+     },
+     "research": [
+      [
+       23,
+       "royal_insulation"
+      ],
+      [
+       25,
+       "efficient_furnaces"
+      ]
+     ],
+     "branching_mean": 45.96153846153846,
+     "latency_mean_s": 0.1317423076923077,
+     "latency_max_s": 0.3946,
+     "latency_p95_s": 0.3365,
+     "depth_mean": null,
+     "fallbacks": 0
+    },
+    "BLACK": {
+     "decisions": 26,
+     "reserves_by_stage": {
+      "gold": {
+       "opening": 49,
+       "midgame": 69.63636363636364,
+       "endgame": null
+      },
+      "iron": {
+       "opening": 24.333333333333332,
+       "midgame": 26.636363636363637,
+       "endgame": null
+      },
+      "coal": {
+       "opening": 35,
+       "midgame": 32.36363636363637,
+       "endgame": null
+      }
+     },
+     "final_inventory": [
+      99,
+      26,
+      23
+     ],
+     "spend_by_purpose": {
+      "BuildFactory:gold": 50,
+      "Manufacture:iron": 95,
+      "Move:coal": 39,
+      "Research:gold": 40
+     },
+     "resource_blocked": {
+      "research": [
+       156,
+       45
+      ],
+      "factory": [
+       22,
+       3
+      ],
+      "manufacture": [
+       105,
+       32
+      ]
+     },
+     "resource_blocked_decisions": 22,
+     "deposits_mean": {
+      "GOLD": 0.6923076923076923,
+      "IRON": 0.9615384615384616,
+      "COAL": 1.0769230769230769
+     },
+     "research_tier1": 1,
+     "research_tier2": 0,
+     "thermal_tier2": [],
+     "passive_income_total": [
+      78,
+      26,
+      26
+     ],
+     "territorial_income_total": [
+      54,
+      75,
+      112
+     ],
+     "coal_min": 23,
+     "coal_final": 23,
+     "coal_mean_opening": 35,
+     "coal_mean_midgame": 32.36363636363637,
+     "coal_mean_endgame": null,
+     "gold_mean": 57.73076923076923,
+     "iron_mean": 25.307692307692307,
+     "gold_min": 16,
+     "iron_min": 6,
+     "risk_decisions": 0,
+     "risk_episodes": 0,
+     "risk_longest": 0,
+     "frozen": false,
+     "warned_before_freeze": 0,
+     "unpaid_heatings": 0,
+     "exposure_max": 0,
+     "cold_turns": 0,
+     "cold_episodes": 0,
+     "cold_recoveries": 0,
+     "cold_turns_before_freeze": 0,
+     "held_production": 0,
+     "movement_coal": 39,
+     "movement_coal_by_piece": {
+      "BISHOP": 2,
+      "QUEEN": 21,
+      "KNIGHT": 8,
+      "ROOK": 5,
+      "PAWN": 3
+     },
+     "moves_paid": 19,
+     "fuel_constrained_decisions": 0,
+     "reach": {
+      "CLEAR": {
+       "PAWN": [
+        84,
+        0
+       ],
+       "KNIGHT": [
+        28,
+        0
+       ],
+       "QUEEN": [
+        18,
+        0
+       ],
+       "KING": [
+        7,
+        0
+       ],
+       "BISHOP": [
+        20,
+        0
+       ],
+       "ROOK": [
+        21,
+        0
+       ]
+      },
+      "SNOWFALL": {
+       "ROOK": [
+        96,
+        0
+       ],
+       "BISHOP": [
+        88,
+        0
+       ],
+       "PAWN": [
+        83,
+        0
+       ],
+       "KNIGHT": [
+        63,
+        0
+       ],
+       "QUEEN": [
+        88,
+        0
+       ],
+       "KING": [
+        36,
+        0
+       ]
+      },
+      "BLIZZARD": {
+       "ROOK": [
+        60,
+        0
+       ],
+       "BISHOP": [
+        59,
+        0
+       ],
+       "PAWN": [
+        88,
+        0
+       ],
+       "QUEEN": [
+        96,
+        0
+       ],
+       "KNIGHT": [
+        64,
+        0
+       ],
+       "KING": [
+        38,
+        0
+       ]
+      }
+     },
+     "check_decisions": 0,
+     "checks_with_unaffordable_evasion": 0,
+     "affordable_evasions_mean": null,
+     "unpaid_risk_decisions": 0,
+     "heating_coal": 82,
+     "production_coal": 21,
+     "passive_coal": 26,
+     "territorial_coal": 112,
+     "territorial_gold": 54,
+     "territorial_iron": 75,
+     "capture_gold": 22,
+     "coal_deposits_mean": 1.0769230769230769,
+     "production_pauses": 0,
+     "blocked_deployments": 0,
+     "deployments": 3,
+     "factory_utilization": 0.3793103448275862,
+     "actions": {
+      "BuildFactory": 2,
+      "Manufacture": 3,
+      "Move": 20,
+      "Research": 1
+     },
+     "research": [
+      [
+       15,
+       "mechanized_rooks"
+      ]
+     ],
+     "branching_mean": 120.6923076923077,
+     "latency_mean_s": 1.3618692307692308,
+     "latency_max_s": 1.8196,
+     "latency_p95_s": 1.7834,
+     "depth_mean": 3.076923076923077,
+     "fallbacks": 0
+    }
+   }
+  }
+ ]
+}

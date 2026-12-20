@@ -34,7 +34,7 @@ from dataclasses import replace
 from benchmarks.records import run_metadata, write_result
 from core.board import Player, Resource
 from core.config import (
-    DEFAULT_CONFIG, FREE_MOVEMENT, LEGACY_CONFIG, WINTER_MOVEMENT_COST, GameConfig, Weather, _frozen, _movement_table,
+    DEFAULT_CONFIG, FREE_MOVEMENT, LEGACY_CONFIG, WINTER_ECONOMY_1, WINTER_MOVEMENT_COST, GameConfig, Weather, _frozen, _movement_table,
 )
 from core.economy import can_afford_move, controlled_squares, movement_cost, territorial_income
 from core.movement import pseudo_legal_moves
@@ -72,19 +72,58 @@ COAL_VARIANTS = {
 }
 
 
-# Milestone 7 (E11): the winter economy screen. "candidate" is the new default.
+# Milestone 7 (E11): the winter economy screen. "candidate" was the default (winter-economy-1).
 ECONOMIES = {
     "m7-legacy": LEGACY_CONFIG,
     # Reduced coal income, higher king heating and cold exposure, but free movement.
-    "m7-cold": replace(DEFAULT_CONFIG, ruleset="m7-cold", movement_cost=_movement_table(FREE_MOVEMENT)),
-    "m7-candidate": DEFAULT_CONFIG,
+    "m7-cold": replace(WINTER_ECONOMY_1, ruleset="m7-cold", movement_cost=_movement_table(FREE_MOVEMENT)),
+    "m7-candidate": WINTER_ECONOMY_1,
     # The candidate with every positive movement cost one lower (zero costs stay zero).
-    "m7-cheap-move": replace(DEFAULT_CONFIG, ruleset="m7-cheap-move", movement_cost=_movement_table(
+    "m7-cheap-move": replace(WINTER_ECONOMY_1, ruleset="m7-cheap-move", movement_cost=_movement_table(
         {k: tuple(max(0, c - 1) for c in v) for k, v in WINTER_MOVEMENT_COST.items()})),
     # Configuration 5 (justified in EXPERIMENTS.md before it ran): 35 starting coal.
-    "m7-start-35": replace(DEFAULT_CONFIG, ruleset="m7-start-35", initial_stock=(50, 30, 35)),
+    "m7-start-35": replace(WINTER_ECONOMY_1, ruleset="m7-start-35", initial_stock=(50, 30, 35)),
 }
-VARIANTS = {**COAL_VARIANTS, **ECONOMIES}
+# Milestone 9B (E15): resource scarcity under the technology tree (tech-tree-1).
+# Gold/iron/coal vectors from the milestone prompt; everything else as the baseline.
+def _scarce(name, stock, passive, yields=(3, 3, 4)) -> GameConfig:
+    return replace(DEFAULT_CONFIG, ruleset=name, initial_stock=stock, passive_income=passive,
+                   deposit_yield=_frozen(dict(zip((Resource.GOLD, Resource.IRON, Resource.COAL), yields))))
+
+
+SCARCITY = {
+    "m9-baseline": DEFAULT_CONFIG,
+    "m9-lean": _scarce("m9-lean", (35, 20, 25), (3, 1, 1)),
+    "m9-territorial": _scarce("m9-territorial", (35, 20, 25), (2, 0, 1), (4, 4, 4)),
+    "m9-severe": _scarce("m9-severe", (35, 20, 20), (3, 1, 1)),
+    "m9-industrial": _scarce("m9-industrial", (40, 15, 25), (3, 1, 1), (3, 2, 4)),
+}
+VARIANTS = {**COAL_VARIANTS, **ECONOMIES, **SCARCITY}
+
+
+def resource_blocked(state) -> dict:
+    """Economic opportunities open by every rule except cost, and how many lack resources.
+
+    Research: technologies not owned whose prerequisite is owned. Factory: one opportunity
+    while under the factory cap. Manufacture: each producible kind at each idle factory.
+    King safety and site availability are not checked (an upper bound on opportunities).
+    """
+    player = state.active
+    inv = state.inventories[player.value]
+    short = lambda cost: any(have < need for have, need in zip(inv, cost))  # noqa: E731
+    c = state.config
+    owned = state.technologies[player.value]
+    techs = [t for t in c.research_cost if t not in owned
+             and (t not in c.research_prerequisites or c.research_prerequisites[t] in owned)]
+    mine = [f for f in state.factories if f.owner is player]
+    cap = c.max_factories_per_player
+    idle = [f for f in mine if f.order is None]
+    kinds = list(c.production.values())
+    return {
+        "research": [len(techs), sum(short(c.research_cost[t]) for t in techs)],
+        "factory": [int(cap is None or len(mine) < cap), int((cap is None or len(mine) < cap) and short(c.factory_cost))],
+        "manufacture": [len(idle) * len(kinds), len(idle) * sum(short(s.cost) for s in kinds)],
+    }
 
 
 def material(state, player) -> float:
@@ -240,6 +279,7 @@ def play(args: tuple) -> dict:
             "action": type(action).__name__, "branching": legal, "in_check": in_check,
             "piece": state.board[action.from_sq].kind.name if isinstance(action, Move) else None,
             "fuel": fuel, "fuel_reconciled": fuel_ok, "reach": reach, "evasions": evasions,
+            "blocked": resource_blocked(state),
             "exposure": state.exposure[player.value], "p_unpaid_next": p_unpaid,
             "inventory": list(state.inventories[player.value]), "action_delta": delta,
             "capture_reward": delta if capture else [0, 0, 0],
@@ -312,7 +352,36 @@ def summarize_player(colour: str, decisions: list[dict], phases: list[dict]) -> 
             cell[1] += lacking
     checks = [d for d in mine if d["in_check"]]
     factory_turns = sum(p.get("factories", 0) for p in auto)
+    spend = Counter()  # resources spent by the player's own actions, by purpose
+    for d in mine:
+        for i, res in enumerate(("gold", "iron", "coal")):
+            if d["action_delta"][i] < 0:
+                spend[f"{d['action']}:{res}"] += -d["action_delta"][i]
+    blocked = {k: [0, 0] for k in ("research", "factory", "manufacture")}
+    blocked_decisions = 0
+    for d in mine:
+        any_blocked = False
+        for k, (n, b) in d.get("blocked", {}).items():
+            blocked[k][0] += n
+            blocked[k][1] += b
+            any_blocked = any_blocked or b > 0
+        blocked_decisions += any_blocked
+    res_stage = lambda i, lo, hi: _mean([d["inventory"][i] for d in mine if lo <= d["round"] <= hi])  # noqa: E731
+    techs = [d["tech"] for d in mine if "tech" in d]
     return {
+        "decisions": len(mine),
+        "reserves_by_stage": {res: {"opening": res_stage(i, 1, 15), "midgame": res_stage(i, 16, 40),
+                                    "endgame": res_stage(i, 41, 10_000)}
+                              for i, res in enumerate(("gold", "iron", "coal"))},
+        "final_inventory": mine[-1]["inventory"] if mine else None,
+        "spend_by_purpose": dict(spend),
+        "resource_blocked": blocked, "resource_blocked_decisions": blocked_decisions,
+        "deposits_mean": {r: _mean([p["controlled_deposits"].count(r) for p in auto]) for r in ("GOLD", "IRON", "COAL")},
+        "research_tier1": sum(1 for t in techs if not t.endswith("_2")),
+        "research_tier2": sum(1 for t in techs if t.endswith("_2")),
+        "thermal_tier2": sorted(t for t in techs if t in ("efficient_furnaces_2", "royal_insulation_2", "fuel_efficiency_2")),
+        "passive_income_total": [sum(p["income_passive"][i] for p in auto) for i in range(3)],
+        "territorial_income_total": [sum(p["income_territorial"][i] for p in auto) for i in range(3)],
         "coal_min": min(coal), "coal_final": coal[-1],
         "coal_mean_opening": _mean(stage(1, 15)), "coal_mean_midgame": _mean(stage(16, 40)),
         "coal_mean_endgame": _mean(stage(41, 10_000)),
@@ -371,10 +440,12 @@ def _engine_configs(kinds, max_nodes, budget) -> dict:
             for k in kinds if k.startswith("boreas")}
 
 
-def run(first, second, pairs, seed0, variant, round_limit, max_nodes, budget, keep, workers):
+def run(first, second, pairs, seed0, variant, round_limit, max_nodes, budget, keep, workers, swap=True):
+    """``swap``: also play each seed with colours exchanged. Self-play with identical agents
+    must not swap: the swapped game repeats the first exactly (E7/E11 correction)."""
     jobs = []
     for seed in range(seed0, seed0 + pairs):
-        for white, black in ((first, second), (second, first)):
+        for white, black in ((first, second), (second, first))[: 2 if swap else 1]:
             jobs.append((white, black, seed, variant, round_limit, max_nodes, budget, len(jobs) < keep))
     with ProcessPoolExecutor(max_workers=workers) as pool:
         return list(pool.map(play, jobs))
@@ -393,17 +464,18 @@ def main() -> None:
     parser.add_argument("--keep", type=int, default=2, help="games whose full trajectory is saved")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--label", default="")
+    parser.add_argument("--no-swap", action="store_true", help="one game per seed (self-play: distinct games only)")
     args = parser.parse_args()
     start = time.perf_counter()
     games = run(args.first, args.second, args.pairs, args.seed, args.variant, args.round_limit,
-                args.max_nodes, args.budget, args.keep, args.workers)
+                args.max_nodes, args.budget, args.keep, args.workers, swap=not args.no_swap)
     elapsed = time.perf_counter() - start
     payload = {
         "experiment": "trajectory", "metadata": run_metadata(), "agents": [args.first, args.second],
         "engine_configs": _engine_configs((args.first, args.second), args.max_nodes, args.budget),
         "variant": args.variant, "game_config": VARIANTS[args.variant], "pairs": args.pairs,
         "seeds": list(range(args.seed, args.seed + args.pairs)), "round_limit": args.round_limit,
-        "max_nodes": args.max_nodes, "budget_s": args.budget, "workers": args.workers,
+        "max_nodes": args.max_nodes, "budget_s": args.budget, "workers": args.workers, "colour_swap": not args.no_swap,
         "elapsed_s": elapsed, "games": games,
     }
     name = f"trajectory-{args.variant}-{args.first}-vs-{args.second}" + (f"-{args.label}" if args.label else "")

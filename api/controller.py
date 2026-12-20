@@ -17,7 +17,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 
 from api.notation import action_token, check_marker, transition_events
-from core.board import PieceType, Player, Resource, parse_square, square_name
+from core.board import BoardMap, PieceType, Player, Resource, parse_square, square_name
 from core.rules import advance_turn, apply_action, initial_state, legal_actions, weather_outcomes
 from core.config import Technology
 from core.state import Action, BuildFactory, GameResult, GameState, Manufacture, Move, Research
@@ -216,6 +216,7 @@ class GameRegistry:
         ai_preset: str = DEFAULT_AI,
         mode: str = "versus",
         black_ai: str | None = None,
+        board_map: BoardMap | None = None,
     ) -> Game:
         """``versus``: ``human`` plays ``ai_preset``. ``local``: two humans share the
         device. ``spectate``: ``ai_preset`` (White) plays ``black_ai`` (default: the same)."""
@@ -238,7 +239,7 @@ class GameRegistry:
             id=uuid.uuid4().hex,
             seed=seed,
             seats=seats,
-            state=initial_state(),
+            state=initial_state(board_map=board_map),
             weather_rng=random.Random(seed),
             agents=agents,
             created=datetime.now(timezone.utc).isoformat(timespec="seconds"),

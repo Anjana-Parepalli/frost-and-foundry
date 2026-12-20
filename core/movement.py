@@ -42,9 +42,16 @@ def slide_range(state: GameState, player: Player) -> int:
     """How far ``player``'s rooks, bishops and queens slide in the current weather."""
     ranges = state.config.max_slide_range
     current = ranges[state.weather]
+    if state.has_tech(player, Technology.WINTER_LOGISTICS_2):
+        return min(current + 2, max(ranges.values()))  # never beyond the clear-weather range
     if state.has_tech(player, Technology.WINTER_LOGISTICS):
-        return min(current + 1, max(ranges.values()))  # never beyond the clear-weather range
+        return min(current + 1, max(ranges.values()))
     return current
+
+
+# Tier II short-range patterns (rook diagonals, knight orthogonals) reach exactly two
+# squares in every weather: weather and Winter Logistics never lengthen or shorten them.
+SHORT_RANGE = 2
 
 
 def _blocks(state: GameState, sq: Square) -> bool:
@@ -92,14 +99,19 @@ def piece_attacks(state: GameState, sq: Square) -> set[Square]:
         return step_targets(state, sq, ((-1, piece.owner.forward), (1, piece.owner.forward)))
     owner = piece.owner
     if kind is PieceType.KNIGHT:
+        if state.has_tech(owner, Technology.MOBILE_CAVALRY_2):
+            return step_targets(state, sq, KNIGHT_STEPS) | _rays(state, sq, ROOK_DIRECTIONS, SHORT_RANGE)
         if state.has_tech(owner, Technology.MOBILE_CAVALRY):
             return step_targets(state, sq, KNIGHT_STEPS + ROOK_DIRECTIONS)
         return step_targets(state, sq, KNIGHT_STEPS)
     if kind is PieceType.KING:
         return step_targets(state, sq, KING_STEPS)
     targets = _rays(state, sq, SLIDER_DIRECTIONS[kind], slide_range(state, owner))
-    if kind is PieceType.ROOK and state.has_tech(owner, Technology.MECHANIZED_ROOKS):
-        targets |= step_targets(state, sq, BISHOP_DIRECTIONS)
+    if kind is PieceType.ROOK:
+        if state.has_tech(owner, Technology.MECHANIZED_ROOKS_2):
+            targets |= _rays(state, sq, BISHOP_DIRECTIONS, SHORT_RANGE)
+        elif state.has_tech(owner, Technology.MECHANIZED_ROOKS):
+            targets |= step_targets(state, sq, BISHOP_DIRECTIONS)
     return targets
 
 
@@ -117,8 +129,8 @@ def may_reach(sq: Square, kind: PieceType, target: Square) -> bool:
 
     Every non-slider pattern stays within Chebyshev distance 2; sliders must also
     share a rank, file or diagonal with the target. Technology upgrades keep these
-    bounds: their extra steps (rook diagonal, knight orthogonal) reach Chebyshev
-    distance 1, and longer weather range keeps sliders on their lines.
+    bounds: their extra patterns (rook diagonal, knight orthogonal) reach at most
+    Chebyshev distance 2, and longer weather range keeps sliders on their lines.
     """
     df = abs(file_of(sq) - file_of(target))
     dr = abs(rank_of(sq) - rank_of(target))

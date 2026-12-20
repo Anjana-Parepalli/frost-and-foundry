@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from core.maps import catalogue, choose_map
 from api.controller import (
     AI_PRESETS,
     DEFAULT_AI,
@@ -47,6 +48,8 @@ class NewGame(BaseModel):
     human: Literal["white", "black"] = "white"  # versus only
     ai: Preset = DEFAULT_AI  # the opponent (versus) or White's engine (spectate)
     black_ai: Preset | None = None  # Black's engine when spectating; defaults to ``ai``
+    map: str | None = Field(default=None, max_length=32)  # a preset id; default The Foundry
+    deposits: list[dict] | None = Field(default=None, max_length=32)  # a custom map instead of a preset
 
 
 class MoveAction(BaseModel):
@@ -95,12 +98,17 @@ def presets() -> dict:
         "default": DEFAULT_AI,
         "presets": AI_PRESETS,
         "difficulties": [{"id": k, **v} for k, v in DIFFICULTIES.items()],  # weakest first
+        "maps": catalogue(),
     }
 
 
 @app.post("/api/games")
 def create_game(body: NewGame) -> dict:
-    return snapshot(_run(registry.create, body.seed, body.human, body.ai, body.mode, body.black_ai))
+    try:
+        board_map = choose_map(body.map, body.deposits)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"code": "malformed", "message": str(exc)}) from exc
+    return snapshot(_run(registry.create, body.seed, body.human, body.ai, body.mode, body.black_ai, board_map))
 
 
 @app.get("/api/games/{game_id}")

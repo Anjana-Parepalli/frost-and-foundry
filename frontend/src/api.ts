@@ -1,4 +1,4 @@
-import type { OnlineStatus, Difficulty, GameAction, NewGameOptions, Position, Snapshot } from './types'
+import type { DepositSpec, MapInfo, MapPreset, OnlineStatus, Difficulty, GameAction, NewGameOptions, Position, Snapshot } from './types'
 
 export class ApiError extends Error {
   code: string
@@ -35,6 +35,8 @@ function saveSession(id: string, token: string) {
 
 // A session reference: the game id, or ``<id>#<seat>`` for an online seat, so one browser
 // can hold both seats of a game (or other games) without one key overwriting another.
+export type InvitePreview = { map: MapInfo & { deposits: DepositSpec[] }; your_seat: 'white' | 'black'; joined: boolean; over: boolean; expired: boolean }
+
 export const refOf = (s: Snapshot): string => (s.online ? `${s.id}#${s.online.seat}` : s.id)
 const gid = (ref: string) => ref.split('#')[0]
 
@@ -124,6 +126,8 @@ export const api = {
       ai: options.ai,
       black_ai: options.mode === 'spectate' ? options.black_ai : undefined,
       seed: options.seed ?? undefined,
+      map: options.map && options.map !== 'custom' ? options.map : undefined,
+      deposits: options.map === 'custom' ? options.deposits ?? [] : undefined,
     })) as Snapshot & { token?: string }
     const extra = created as Snapshot & { token?: string; invite?: string }
     if (extra.token) saveSession(refOf(created), extra.token)
@@ -146,6 +150,9 @@ export const api = {
     }
     return response.json()
   },
+  /** What an invitation leads to (map and free seat), without accepting it. */
+  previewInvite: (pending: PendingJoin) =>
+    request(`/api/games/${pending.id}/join`, { invite: pending.invite, preview: true }) as unknown as Promise<InvitePreview>,
   /** Claim the open seat of an online game with this browser's proposed key. */
   join: async (pending: PendingJoin): Promise<Snapshot> => {
     const joined = await request(`/api/games/${pending.id}/join`, { invite: pending.invite, seat_key: pending.seatKey })
@@ -154,12 +161,12 @@ export const api = {
   },
   /** Difficulties, the server's minimum pause between spectated moves (0 when unpaced), and
    *  whether a client-chosen weather seed is honoured (the cloud service always draws its own). */
-  presets: async (): Promise<{ difficulties: Difficulty[]; spectatorPauseS: number; seedsAllowed: boolean; online: boolean }> => {
+  presets: async (): Promise<{ difficulties: Difficulty[]; spectatorPauseS: number; seedsAllowed: boolean; online: boolean; maps: MapPreset[] }> => {
     const response = await fetch('/api/presets')
     if (!response.ok) throw new ApiError('unavailable', 'Could not load difficulties.', response.status)
-    const data = (await response.json()) as { difficulties: Difficulty[]; spectator_pause_s?: number; client_seeds?: boolean; online?: boolean }
+    const data = (await response.json()) as { difficulties: Difficulty[]; spectator_pause_s?: number; client_seeds?: boolean; online?: boolean; maps?: MapPreset[] }
     return { difficulties: data.difficulties, spectatorPauseS: data.spectator_pause_s ?? 0, seedsAllowed: data.client_seeds ?? true,
-      online: data.online ?? false }
+      online: data.online ?? false, maps: data.maps ?? [] }
   },
   act: (ref: string, revision: number, action: GameAction) =>
     request(`/api/games/${gid(ref)}/actions`, { revision, action }, ref),
