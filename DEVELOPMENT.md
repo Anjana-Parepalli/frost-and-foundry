@@ -342,6 +342,25 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - **No reserved or provisioned concurrency at quota 10.** AWS keeps 100 executions unreserved, so reservations are impossible until the quota is at least 110. The admission slots (2 + 1) are the real limit. The limits are best-effort, not hard isolation, and this is disclosed.
 - **Lab served from a summary precomputed at build time** (`cloud/lab.json` inside the package), together with the 49 allowlisted evidence files. The functions never read `benchmarks/`.
 
+### Milestone 9A decisions (online duels)
+
+- **Same functions, two routes.** `POST /api/games/{id}/join` and `GET /api/games/{id}/status` run on the existing Gameplay function. No new stack, table or function, and online games never reach the engine routes (`wrong_mode`).
+- **Seat keys, not accounts.** The host's key is the existing `token` digest. The guest's digest goes in `guest_digest`; the host's colour is in `host_seat`. The acting colour always comes from whichever key matched, never from the request body. Responses never contain keys or digests; the game document carries only `"online": true`.
+- **The guest proposes its own key.** The browser generates 256 random bits and stores them before sending the join, so a retry after a lost response succeeds. A repeat succeeds only with the same key digest.
+- **Creation retries are not idempotent.** A lost create response leaves an unjoined game that expires after 7 days.
+- **Invitation:** 256 random bits, stored as a digest, valid once for 24 h. It is redeemed with one conditional `UpdateItem` (invite digest matches, not expired, no guest yet, game active, not expiring). It travels in the URL fragment (`#join=<id>.<invite>`), which browsers do not send to servers. The page removes it from the address bar at once and posts it in the request body.
+- **Joins can't be overwritten.** Every commit is also conditional on `seats_v` (absent in older items, so existing games are unaffected). A commit loaded before a join fails as stale instead of erasing the guest's seat; a test covers this.
+- **The status route reads only the state item** and never touches `updated`, so polling can't keep an abandoned game alive past the 7-day expiry.
+- **Polling:** 2.5 s while waiting for the opponent; 10 s on your own turn (to notice a resignation); 20 s in a hidden tab; immediately when the tab becomes visible. Up to 0.4 s random jitter, exponential backoff capped at 30 s, and only one request at a time. The full snapshot is fetched only when the revision or join state changes, and responses older than the current revision are ignored.
+- **Throttles:** join is limited to 1 rps (burst 5) plus 30 attempts per hour per address; status to 30 rps (burst 60).
+- **Browser storage:** sessions are keyed `id#seat`, so one browser can hold both seats, and other modes' keys are never overwritten. A host's invitation is kept until the guest joins.
+- **Abandonment (added after the first deploy, at the owner's request).** Previously, if one player left, the other waited forever.
+  - Each seat's poll records `seen_<colour>` on the state item: a separate `UpdateItem`, at most once every 15 s, never changing `rev` or `updated`.
+  - If the side to move has neither polled nor moved for 120 s, the waiting seat may claim the game. This is action `claim_abandonment` on the existing actions route, so there's no new route or infrastructure. Result reason: `abandonment` ("White left the game").
+  - Open tabs, even hidden ones (20 s polls), count as present. A closed tab, or a phone that stops running the page, does not; a player who locks their phone for 2 minutes on their turn can lose this way.
+  - Commits copy presence forward from the loaded item, so a presence write that lands between load and commit is lost. That makes the player look silent for at most one extra poll interval, harmless against a 120 s limit.
+- **Pasted invitation links:** pasting a link into a tab already showing the site changes only the fragment, which doesn't reload the page. The app now reloads on such a change, so the join dialog appears (found in the live browser test).
+
 ## Assumptions and Specification Clarifications
 
 - **Initial income:** the initial state runs White's automatic phase, as the spec requires. White therefore starts its first decision with (55, 35, 35): passive income, c3 iron and g3 coal, minus 1 coal for king heating. Black's first decision state is (55, 35, 35) by symmetry (f6, b6).
@@ -544,6 +563,27 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - **E13** (`EXPERIMENTS.md`): ordinary routes at p95 ≤ 145 ms end to end; engine overhead about 0.1–0.15 s; human play unaffected while both engine pools were saturated; 0 Lambda errors or throttles; the fault probes pass.
 - **Defect found live and fixed:** DynamoDB reserved word `archive` in `set_archived` and `mark_expiring` (E13). After the fix, one sweep archived the 3 stuck games without creating new object versions.
 
+### Milestone 9A record (2026-12-20)
+
+- **Tests:** 334 passed, plus 1 warning from a library. That includes 14 new tests in `tests/test_cloud_online.py`:
+  - either colour for the host; no move before the guest joins; joining neither moves nor draws weather;
+  - only the side to move acts; each seat resigns only for itself; both seats can export;
+  - missing or wrong keys are rejected; no key in any response, record or archive;
+  - invitations are single use, expire and are rejected for other games; a retry with the same key succeeds;
+  - 8 concurrent redemptions produce exactly 1 winner; a join can't be overwritten;
+  - duplicate, stale and illegal actions change nothing; the engine routes are refused; polling isn't counted as activity; old single-key sessions are unchanged; the routes.
+- **Checks:** frontend `tsc`, lint (0 problems) and build are clean; `sam validate --lint` passes. Deployed with `cloud/deploy.sh backend` and `site`, with owner approval.
+- **Public URL, two independent browser contexts (Chromium):**
+  - host as White, guest joins as Black via the link; the fragment is removed; the guest's board is flipped;
+  - each move appeared on the other screen in 2.5–3.0 s;
+  - the guest's seat survived a reload; the host saw the guest's resignation in 8.1 s (host on its own turn, 10 s poll);
+  - no console errors; a versus game against Boreas still works.
+- **HTTP smoke (E14):** all 15 checks passed, including the 8-way join race (1 joined, 6 `invite_used`, 1 throttled).
+- **Abandonment fix:** 336 tests passed (2 new: claim only on the silent opponent's turn after 120 s, never by the side to move, presence kept by polling; presence writes don't count as activity). Redeployed backend and site.
+  - Live check: the host closed their browser on their turn; the guest saw the idle notice, then "Claim the win"; claiming showed "You win: the opponent left the game".
+  - An invitation pasted into an already-open tab now opens the join dialog.
+  - The exact timings of that run weren't captured.
+
 ## Open Questions
 
 - **Cloud architecture inputs (milestone 8A):** decided on 2026-12-20 (REQUIREMENTS §0).
@@ -562,6 +602,7 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 
 ## Handoff
 
+- **Online duels (milestone 9A):** `python -m benchmarks.online_smoke <url>` reruns the public smoke test; it creates 2 games. Rollback: check out `d4bfdea`, then run `cloud/deploy.sh backend` and `site`. Stored data needs no migration either way: the new attributes are optional, and older code ignores them. Online games created in the meantime would stop opening after a rollback.
 - **Cloud (milestone 8B/8C):**
   - Public URL: https://dq5zk8dlcb0yl.cloudfront.net, in ap-south-1.
   - Redeploy: `cloud/deploy.sh backend|edge|site|all`. It keeps the existing budget email when `BUDGET_EMAIL` is unset.

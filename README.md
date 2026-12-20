@@ -18,7 +18,9 @@ This README is the initial design specification, not a claim of implemented func
 
 **After the vertical slice:** frozen water, a small technology tree, seeded procedural maps and agent benchmarking (at least a small benchmark is desirable for the submission).
 
-**Deferred:** fog of war, individual piece heating, resource conversion, logistics networks, extensive research trees, multiplayer networking, distributed search and neural agents.
+**Deferred:** fog of war, individual piece heating, resource conversion, logistics networks, extensive research trees, distributed search and neural agents.
+
+**Online duels (milestone 9A, deployed):** two people on separate devices can play through a private, single-use invitation link (no accounts, matchmaking, chat or clocks). Updates arrive by polling every few seconds, not instantly.
 
 ## Game rules
 

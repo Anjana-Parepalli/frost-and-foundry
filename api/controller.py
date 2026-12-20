@@ -161,10 +161,15 @@ class Game:
     history: list[dict] = field(default_factory=list)
     last_ai: dict | None = None
     resigned: Player | None = None
+    abandoned: Player | None = None  # online: this side stopped responding and the other claimed the game
+    # Two humans on separate devices (cloud only): each seat acts through its own credential.
+    online: bool = False
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     @property
     def mode(self) -> str:
+        if self.online:
+            return "online"
         humans = sum(preset is None for preset in self.seats.values())
         return ("spectate", "versus", "local")[humans]
 
@@ -188,6 +193,8 @@ class Game:
     def result(self) -> dict | None:
         if self.resigned is not None:
             return {"winner": self.resigned.opponent.name.lower(), "reason": "resignation"}
+        if self.abandoned is not None:
+            return {"winner": self.abandoned.opponent.name.lower(), "reason": "abandonment"}
         r: GameResult | None = self.state.result
         if r is None:
             return None
@@ -305,11 +312,14 @@ def _locked(game: Game):
     return game.lock
 
 
-def submit_human_action(game: Game, revision: int, action_data: dict) -> None:
+def submit_human_action(game: Game, revision: int, action_data: dict, player: Player | None = None) -> None:
+    """``player``: the authenticated side (online games); it must be the side to move."""
     action = action_from_dict(action_data)
     lock = _locked(game)
     try:
         _guard(game, revision, human=True)
+        if player is not None and game.state.active is not player:
+            raise ControllerError("not_your_turn", "it is your opponent's turn")
         if action not in legal_actions(game.state):
             raise ControllerError("illegal", "illegal action")
         _commit(game, action, "human")
@@ -365,7 +375,8 @@ def play_ai_turn(game: Game, revision: int, mode: str | None = None) -> None:
         lock.release()
 
 
-def resign(game: Game, revision: int) -> None:
+def resign(game: Game, revision: int, player: Player | None = None) -> None:
+    """``player``: the authenticated side resigning (online games), whoever is to move."""
     lock = _locked(game)
     try:
         if game.result is not None:
@@ -375,7 +386,10 @@ def resign(game: Game, revision: int) -> None:
         if game.mode == "spectate":
             raise ControllerError("not_your_turn", "only a human player can resign")
         # Against an AI the human resigns; between two humans, the side to move does.
-        game.resigned = game.human if game.mode == "versus" else game.state.active
+        if player is not None:
+            game.resigned = player
+        else:
+            game.resigned = game.human if game.mode == "versus" else game.state.active
         game.revision += 1
     finally:
         lock.release()

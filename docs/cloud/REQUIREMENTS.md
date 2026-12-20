@@ -316,3 +316,19 @@ All other NFRs are provisional targets.
 - **Session authorization:** whether to add an opaque per-session secret token now, separate from the public game id, to satisfy NFR-29 and NFR-49.
 - **NFR-14 threshold:** acceptance of the proposed quality threshold (at least 80% of isolated nodes, median depth unchanged).
 - **NFR-01 test conditions:** confirmation of the proposed conditions.
+
+
+## 8. Milestone 9A: online duels (status 2026-12-20)
+
+| Requirement | Status |
+|---|---|
+| Private invitation, ≥128-bit secrets stored as digests, single use, 24 h expiry | Met (256-bit; tests and E14) |
+| Atomic join: exactly one of concurrent redemptions succeeds | Met (tests; E14 8-way race) |
+| Retry-safe join with a client-proposed key | Met (tests; E14) |
+| Acting colour from the key only; only the side to move acts; each seat resigns for itself | Met (tests; E14) |
+| No keys or digests in responses, records or archives | Met (tests; E14) |
+| Joins can't be overwritten by a stale commit | Met (`seats_v` condition; test) |
+| Polling doesn't count as activity; 7-day expiry unchanged | Met (test) |
+| Bounded polling with jitter, backoff, hidden-tab slowdown, stops at game end | Met (implemented; observed in browser, timings in E14) |
+| Retry-safe game creation | Not met: a lost create response leaves an unjoined game, which expires in 7 days |
+| Real-time push (WebSockets) | Out of scope by decision |

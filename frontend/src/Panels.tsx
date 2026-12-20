@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api } from './api'
+import { api, refOf } from './api'
 import { PieceIcon } from './pieces'
 import { Tip } from './Tip'
 import { actingColour, coalOutlook, engineName, other, seatName } from './derive'
@@ -402,6 +402,8 @@ export function ActionPanel({
   else if (pending) status = 'Sending the action…'
   else if (yourTurn)
     status = me.in_check ? `${who}. In check: only moves that end the check are allowed.` : `${who}: take one action.`
+  else if (s.online && !s.online.joined) status = 'Waiting for your opponent to join. Send them the invitation link.'
+  else if (s.online) status = `Your opponent (${cap(s.active)}) is to move. Their move appears here automatically.`
   else status = `${seatName(s, s.active)}'s turn.`
 
   return (
@@ -762,11 +764,11 @@ export function History({ s }: { s: Snapshot }) {
   const base = `frost-and-foundry-${s.id.slice(0, 8)}`
   const copy = () =>
     run('Record copied', async () => {
-      if (!(await copyText(await api.record(s.id, 'txt')))) throw new Error('copy failed')
+      if (!(await copyText(await api.record(refOf(s), 'txt')))) throw new Error('copy failed')
     })
   const download = (format: 'txt' | 'json') =>
     run(format === 'txt' ? 'Text record downloaded' : 'JSON record downloaded', async () =>
-      saveFile(await api.record(s.id, format), `${base}.${format}`, format === 'txt' ? 'text/plain' : 'application/json'),
+      saveFile(await api.record(refOf(s), format), `${base}.${format}`, format === 'txt' ? 'text/plain' : 'application/json'),
     )
   const score = !s.result ? null : s.result.winner === null ? '½–½' : s.result.winner === 'white' ? '1–0' : '0–1'
 
@@ -829,6 +831,7 @@ const REASON: Record<string, string> = {
   round_limit: 'Draw: the round limit was reached',
   king_frozen: 'the king froze for lack of coal',
   resignation: 'by resignation',
+  abandonment: 'the opponent left the game',
 }
 
 function resultText(s: Snapshot): string {
@@ -837,6 +840,7 @@ function resultText(s: Snapshot): string {
   if (winner === null) return REASON[reason] ?? reason
   const loser = winner === 'white' ? 'Black' : 'White'
   if (reason === 'resignation') return `${loser} resigned`
+  if (reason === 'abandonment') return `${loser} left the game`
   if (reason === 'king_frozen') return `${loser}'s king froze`
   return `${cap(winner)} wins ${REASON[reason] ?? reason}`
 }
@@ -844,7 +848,7 @@ function resultText(s: Snapshot): string {
 export function ResultBanner({ s, onNewGame }: { s: Snapshot; onNewGame: () => void }) {
   if (!s.result) return null
   const { winner, reason } = s.result
-  const versus = s.mode === 'versus'
+  const versus = s.mode === 'versus' || s.mode === 'online'
   const named = (c: Colour) => (s.mode === 'spectate' ? `${cap(c)} (${seatName(s, c)})` : seatName(s, c))
   const headline = winner === null ? 'Draw' : versus && winner === s.human ? 'You win' : `${named(winner)} wins`
   let detail = REASON[reason] ?? reason
@@ -870,6 +874,7 @@ const MODE_OPTIONS: [GameMode, string][] = [
   ['versus', 'Play against Boreas'],
   ['local', 'Two players on this device'],
   ['spectate', 'Watch two engines play'],
+  ['online', 'Play a friend online (separate devices)'],
 ]
 
 function thinkingTime(seconds: number): string {
@@ -912,6 +917,7 @@ export function NewGameForm({
   onCancel,
   abandoning,
   seedsAllowed = true,
+  onlineAvailable = false,
 }: {
   initial: NewGameOptions
   /** Server-defined difficulties, weakest first. */
@@ -922,6 +928,8 @@ export function NewGameForm({
   abandoning?: number
   /** False when the server always draws the weather seed itself (the cloud service). */
   seedsAllowed?: boolean
+  /** True when the server offers online games between two devices (the cloud service). */
+  onlineAvailable?: boolean
 }) {
   const [mode, setMode] = useState<GameMode>(initial.mode)
   const [human, setHuman] = useState<Colour>(initial.human)
@@ -939,13 +947,13 @@ export function NewGameForm({
     >
       <fieldset>
         <legend>Game</legend>
-        {MODE_OPTIONS.map(([m, text]) => (
+        {MODE_OPTIONS.filter(([m]) => m !== 'online' || onlineAvailable).map(([m, text]) => (
           <label key={m}>
             <input type="radio" name="mode" checked={mode === m} onChange={() => setMode(m)} /> {text}
           </label>
         ))}
       </fieldset>
-      {mode === 'versus' && (
+      {(mode === 'versus' || mode === 'online') && (
         <>
           <fieldset>
             <legend>Play as</legend>
@@ -956,7 +964,14 @@ export function NewGameForm({
               </label>
             ))}
           </fieldset>
-          <PresetSelect label="Opponent" value={ai} onChange={setAi} difficulties={difficulties} />
+          {mode === 'versus' ? (
+            <PresetSelect label="Opponent" value={ai} onChange={setAi} difficulties={difficulties} />
+          ) : (
+            <p className="hint">
+              You get a private link to send to a friend. They open it on their own device to take the other
+              seat; moves appear on both screens. No account is needed.
+            </p>
+          )}
         </>
       )}
       {mode === 'local' && (
@@ -1123,3 +1138,68 @@ export function Rules({ s }: { s: Snapshot | null }) {
 }
 
 export type { GameAction }
+
+/** Online games: this browser's seat and, until the guest joins, the invitation to send. */
+export function OnlinePanel({
+  s,
+  link,
+  presence,
+  onClaim,
+}: {
+  s: Snapshot
+  link: string | null
+  /** The latest poll's view of the opponent (fresher than the snapshot). */
+  presence: { idle: number; claimable: boolean } | null
+  onClaim: () => void
+}) {
+  const [copied, setCopied] = useState(false)
+  const online = s.online!
+  const idle = presence?.idle ?? online.opponent_idle
+  const claimable = presence?.claimable ?? online.claimable
+  const waiting = online.joined && !s.result && s.awaiting === 'opponent'
+  const minutes = Math.round(online.abandon_after / 60)
+  const expires = online.invite_expires ? new Date(online.invite_expires * 1000) : null
+  return (
+    <section className="online-panel" aria-label="Online game">
+      <p>
+        <strong>Online game.</strong> You play <strong>{cap(online.seat)}</strong>
+        {online.joined ? '; your opponent has joined.' : '.'}
+      </p>
+      {waiting && idle >= 30 && !claimable && (
+        <p className="hint">
+          No contact from your opponent for {idle < 90 ? `${idle} seconds` : `${Math.floor(idle / 60)} minutes`}. If they
+          stay away for {minutes} minutes on their turn, you can claim the win.
+        </p>
+      )}
+      {waiting && claimable && (
+        <div className="claim">
+          <p>Your opponent seems to have left: no contact for {Math.floor(idle / 60)} minutes on their turn.</p>
+          <button type="button" className="primary" onClick={onClaim}>
+            Claim the win
+          </button>
+        </div>
+      )}
+      {!online.joined && !s.result && (
+        link ? (
+          <>
+            <p className="hint">
+              Send this private link to your opponent. It works once{expires ? `, until ${expires.toLocaleString()}` : ''}.
+              Anyone with the link can take the other seat.
+            </p>
+            <div className="invite-row">
+              <input readOnly value={link} aria-label="Invitation link" onFocus={(e) => e.currentTarget.select()} />
+              <button
+                type="button"
+                onClick={async () => setCopied(await copyText(link))}
+              >
+                {copied ? 'Copied' : 'Copy link'}
+              </button>
+            </div>
+          </>
+        ) : (
+          <p className="hint">The invitation link was created in another browser; it is not stored here.</p>
+        )
+      )}
+    </section>
+  )
+}

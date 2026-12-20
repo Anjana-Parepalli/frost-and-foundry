@@ -45,6 +45,18 @@ class StateItem:
     ai_owner: str | None = None  # read-only here: set by claim_game, cleared by commit
     ai_until: float = 0.0
     expiring: bool = False
+    # Online games: the host's seat (its key is ``token_digest``), the guest's key digest once
+    # joined, the single-use invitation's digest and expiry, and a seat version that every
+    # commit must match, so a concurrent join can never be overwritten.
+    host_seat: str | None = None
+    guest_digest: str | None = None
+    invite_digest: str | None = None
+    invite_exp: float = 0.0
+    seats_v: int = 0
+    # Online presence: when each seat last polled (Unix seconds). Written by the status route
+    # with a separate UpdateItem; never part of a commit's conditions.
+    seen_white: float = 0.0
+    seen_black: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -103,6 +115,8 @@ class MemoryStore:
             cur = self.states.get(item.game_id)
             if cur is None or cur.revision != expected_revision or cur.expiring:
                 raise Conflict("revision changed")
+            if cur.seats_v != item.seats_v:
+                raise Conflict("seats changed")
             if ai_owner is not None and cur.ai_owner != ai_owner:
                 raise Conflict("engine claim lost")
             if slot is not None and self.slots.get((slot.pool, slot.slot), (None,))[0] != slot.owner:
@@ -116,6 +130,29 @@ class MemoryStore:
             if slot is not None:
                 self.slots.pop((slot.pool, slot.slot), None)
             self.states[item.game_id] = replace(item, ai_owner=None, ai_until=0.0, expiring=False)
+
+    def peek(self, game_id: str) -> StateItem | None:
+        """The state item alone (no history): authorization and status polling."""
+        with self.lock:
+            item = self.states.get(game_id)
+            return None if item is None else replace(item, doc=json.loads(json.dumps(item.doc)))
+
+    def touch(self, game_id: str, seat: str, now: float) -> None:
+        """Record that ``seat`` ("white"/"black") polled at ``now``. Not activity: ``updated`` is unchanged."""
+        with self.lock:
+            cur = self.states.get(game_id)
+            if cur is not None:
+                self.states[game_id] = replace(cur, **{f"seen_{seat}": now})
+
+    def join(self, game_id: str, invite_digest: str, guest_digest: str, now: float) -> None:
+        """Redeem a single-use invitation: atomically records the guest's key digest."""
+        with self.lock:
+            cur = self.states.get(game_id)
+            if (cur is None or cur.invite_digest is None or cur.invite_digest != invite_digest
+                    or cur.invite_exp <= now or cur.guest_digest is not None or cur.status != "active"
+                    or cur.expiring):
+                raise Conflict("invitation not redeemable")
+            self.states[game_id] = replace(cur, guest_digest=guest_digest, seats_v=cur.seats_v + 1, updated=now)
 
     def claim_game(self, game_id: str, expected_revision: int, owner: str, until: float, now: float) -> None:
         with self.lock:
@@ -219,9 +256,19 @@ class DynamoStore:
             "archive": {"S": item.archive},
             "updated": {"N": repr(item.updated)},
             "next_ai_at": {"N": repr(item.next_ai_at)},
+            "seats_v": {"N": str(item.seats_v)},
+            "seen_white": {"N": repr(item.seen_white)},
+            "seen_black": {"N": repr(item.seen_black)},
         }
         if item.last_request:
             attrs["last_req"] = {"S": item.last_request}
+        if item.host_seat:
+            attrs["host_seat"] = {"S": item.host_seat}
+        if item.guest_digest:
+            attrs["guest_digest"] = {"S": item.guest_digest}
+        if item.invite_digest:
+            attrs["invite_digest"] = {"S": item.invite_digest}
+            attrs["invite_exp"] = {"N": repr(item.invite_exp)}
         index, sort = _index(item)
         if index:
             attrs["gsi1pk"] = {"S": index}
@@ -244,6 +291,13 @@ class DynamoStore:
             ai_owner=attrs.get("ai_owner", {}).get("S"),
             ai_until=float(attrs.get("ai_until", {"N": "0"})["N"]),
             expiring="expiring" in attrs,
+            host_seat=attrs.get("host_seat", {}).get("S"),
+            guest_digest=attrs.get("guest_digest", {}).get("S"),
+            invite_digest=attrs.get("invite_digest", {}).get("S"),
+            invite_exp=float(attrs.get("invite_exp", {"N": "0"})["N"]),
+            seats_v=int(attrs.get("seats_v", {"N": "0"})["N"]),
+            seen_white=float(attrs.get("seen_white", {"N": "0"})["N"]),
+            seen_black=float(attrs.get("seen_black", {"N": "0"})["N"]),
         )
 
     def _failed(self, exc) -> bool:
@@ -258,6 +312,35 @@ class DynamoStore:
         except Exception as exc:
             if self._failed(exc):
                 raise Conflict("game exists") from exc
+            raise
+
+    def peek(self, game_id: str) -> StateItem | None:
+        got = self.client.get_item(TableName=self.table, Key=self._key(game_id), ConsistentRead=True)
+        return self._state_item(got["Item"]) if "Item" in got else None
+
+    def touch(self, game_id: str, seat: str, now: float) -> None:
+        try:
+            self.client.update_item(
+                TableName=self.table, Key=self._key(game_id),
+                UpdateExpression=f"SET seen_{seat} = :now", ConditionExpression="attribute_exists(pk)",
+                ExpressionAttributeValues={":now": {"N": repr(now)}})
+        except Exception as exc:
+            if not self._failed(exc):
+                raise
+
+    def join(self, game_id: str, invite_digest: str, guest_digest: str, now: float) -> None:
+        try:
+            self.client.update_item(
+                TableName=self.table, Key=self._key(game_id),
+                UpdateExpression="SET guest_digest = :g, seats_v = seats_v + :one, updated = :now, gsi1sk = :now",
+                ConditionExpression=("invite_digest = :i AND invite_exp > :now AND attribute_not_exists(guest_digest)"
+                                     " AND #s = :active AND attribute_not_exists(expiring)"),
+                ExpressionAttributeNames={"#s": "status"},
+                ExpressionAttributeValues={":g": {"S": guest_digest}, ":i": {"S": invite_digest},
+                                           ":one": {"N": "1"}, ":now": {"N": repr(now)}, ":active": {"S": "active"}})
+        except Exception as exc:
+            if self._failed(exc):
+                raise Conflict("invitation not redeemable") from exc
             raise
 
     def load(self, game_id: str) -> tuple[StateItem, list[dict]] | None:
@@ -279,8 +362,9 @@ class DynamoStore:
 
     def commit(self, item: StateItem, expected_revision: int, entries: list[dict],
                ai_owner: str | None = None, slot: Claim | None = None) -> None:
-        condition = "rev = :expected AND attribute_not_exists(expiring)"
-        values = {":expected": {"N": str(expected_revision)}}
+        condition = ("rev = :expected AND attribute_not_exists(expiring)"
+                     " AND (attribute_not_exists(seats_v) OR seats_v = :sv)")
+        values = {":expected": {"N": str(expected_revision)}, ":sv": {"N": str(item.seats_v)}}
         if ai_owner is not None:
             condition += " AND ai_owner = :owner"
             values[":owner"] = {"S": ai_owner}

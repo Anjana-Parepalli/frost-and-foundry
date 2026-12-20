@@ -108,3 +108,48 @@ The sweep queries `gsi1` for `active` games whose last activity is older than 7 
   2. Delete the backend stack. The table and archive bucket are retained by policy; the table also has deletion protection.
   3. Optionally delete the `aws-sam-cli-managed-default` artifact stack.
 - **Restore access after teardown:** redeploy both stacks. A fresh backend stack creates a new table, so to resume old sessions, point `TABLE` at the retained table. Archived records remain in the retained bucket.
+
+
+## 9. Online duels (milestone 9A)
+
+**Data.** The state item gains optional attributes:
+- `host_seat`: the host's colour
+- `guest_digest`: the guest's key digest
+- `invite_digest` and `invite_exp`: the single-use invitation, valid for 24 h
+- `seats_v`: the seat version
+
+The host's key is the existing `token` digest. Items without these attributes are single-key games, as before.
+
+**Join.** One `UpdateItem` sets `guest_digest` and increments `seats_v`, conditioned on: `invite_digest = :i AND invite_exp > :now AND attribute_not_exists(guest_digest) AND #s = :active AND attribute_not_exists(expiring)`. When the condition fails, the service rereads the item and reports why:
+- `invite_used`: someone else already joined
+- `invite_expired`
+- `game_over`
+- `unavailable`: the game is expiring
+- success, if the stored guest digest equals this request's own key (a retry after a lost response)
+
+**Commits.** Every commit adds `AND (attribute_not_exists(seats_v) OR seats_v = :sv)`, using the value loaded with the state. A commit prepared before a join is therefore stale instead of overwriting the guest's seat.
+
+**Authorization.** The requester's seat is whichever digest matches: the host's, or the guest's (who gets the other colour). Actions pass that seat to the controller, which refuses `not_your_turn`; a resignation always resigns the requester's own side. Online games never use the engine routes.
+
+**Status route.** It reads the state item (one strongly consistent `GetItem`, no history query) and returns `{revision, over, joined, seats_v}`. It doesn't write, so polling never extends a game past the 7-day expiry.
+
+**Polling cost (estimate, list prices from `cloud_prices-m8b-20261220T101905Z.json`, not measured).** One poll costs about $3.0e-6:
+- CloudFront request: 1.2e-6
+- HTTP API request: 1.05e-6
+- Lambda request: 0.2e-6
+- about 20 ms at 1 GB arm64: 0.27e-6
+- 2 strongly consistent read units: 0.29e-6
+
+With both tabs visible, a game makes about 0.47 polls per second: 1/2.7 s from the waiting side plus 1/10.2 s from the side to move. Hidden tabs poll less.
+
+| Concurrent online games | Polls/s | Estimated $/hour | Lambda concurrency (about 50 ms each) |
+|---|---|---|---|
+| 2 | 0.9 | 0.010 | < 0.1 |
+| 10 | 4.7 | 0.05 | about 0.25 |
+| 20 | 9.4 | 0.10 | about 0.5 |
+
+All of this sits within the status route throttle (30 rps) and the account quota of 10. The engine pools are unaffected.
+
+**Abandonment.** Each seat's poll writes `seen_<colour>`, at most every 15 s, with a separate `UpdateItem` that doesn't touch `rev` or `updated`. The opponent counts as idle from the later of their last poll and the last commit. After 120 s idle on their turn, the waiting seat may send `claim_abandonment` on the actions route, and the commit records `abandoned` with result reason `abandonment`. The presence writes cost about $0.7e-6 per seat every 15 s, which is small next to the polling cost above.
+
+**Rollback.** Redeploy `d4bfdea` with `cloud/deploy.sh backend` and `site`. Older code ignores the extra attributes, but online games created meanwhile would no longer open correctly.

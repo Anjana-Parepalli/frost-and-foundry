@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { api, ApiError } from './api'
+import { api, ApiError, forgetInvite, inviteLink, newSeatKey, PENDING_JOIN_KEY, refOf, type PendingJoin } from './api'
 import { Board, type Marks, type Puff } from './Board'
 import {
   ActionPanel,
@@ -7,6 +7,7 @@ import {
   History,
   Ledger,
   NewGameForm,
+  OnlinePanel,
   QuickStart,
   ResultBanner,
   Rules,
@@ -49,6 +50,12 @@ function errorMessage(error: unknown): string {
     if (error.code === 'busy') return BUSY_MESSAGE
     if (error.code === 'paced') return 'Spectated games advance at most once every few seconds.'
     if (error.code === 'rate_limited') return 'Too many new games from this connection. Please try again later.'
+    if (error.code === 'not_your_turn') return "It is your opponent's turn. Their move will appear here."
+    if (error.code === 'not_joined') return 'Your opponent has not joined yet. Send them the invitation link.'
+    if (error.code === 'invite_used') return 'Someone has already joined that game, so this link no longer works.'
+    if (error.code === 'invite_expired') return 'That invitation has expired. Ask your friend for a new one.'
+    if (error.code === 'invite_invalid') return 'That invitation link is not valid. Check that it was copied in full.'
+    if (error.code === 'game_over') return 'That game has already ended.'
     if (error.code === 'unauthorized' || error.code === 'unavailable')
       return 'That game cannot be reopened in this browser. Start a new game.'
     return error.message
@@ -69,19 +76,50 @@ export default function App() {
   // Both are tagged with their game, so a different game shows live without any reset.
   const [reviewAt, setReviewAt] = useState<{ game: string; ply: number } | null>(null)
   const [replayed, setReplayed] = useState<{ game: string; list: Position[] }>({ game: '', list: [] })
-  const [dialog, setDialog] = useState<'rules' | 'new' | null>(() => (localStorage.getItem(STORAGE_KEY) ? null : 'new'))
+  // An invitation opened in this browser: read from the URL fragment (then removed from the
+  // address bar) or from an earlier attempt whose answer never arrived.
+  const [joining, setJoining] = useState<PendingJoin | null>(() => {
+    const m = /^#join=([0-9a-f]{8,64})\.([A-Za-z0-9_-]{32,128})$/.exec(location.hash)
+    if (m) {
+      history.replaceState(null, '', location.pathname + location.search)
+      const pending = { id: m[1], invite: m[2], seatKey: newSeatKey() }
+      localStorage.setItem(PENDING_JOIN_KEY, JSON.stringify(pending))
+      return pending
+    }
+    try {
+      return JSON.parse(localStorage.getItem(PENDING_JOIN_KEY) ?? 'null') as PendingJoin | null
+    } catch {
+      return null
+    }
+  })
+  // An invitation pasted into a tab that already shows the game changes only the fragment,
+  // which does not reload the page: reload so the invitation is read as above.
+  useEffect(() => {
+    const onHash = () => {
+      if (location.hash.startsWith('#join=')) location.reload()
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  const [dialog, setDialog] = useState<'rules' | 'new' | 'join' | null>(() =>
+    joining ? 'join' : localStorage.getItem(STORAGE_KEY) ? null : 'new',
+  )
   const [view, setView] = useState<'game' | 'lab'>('game')
   const [options, setOptions] = useState<NewGameOptions>(DEFAULT_OPTIONS)
   const [difficulties, setDifficulties] = useState<Difficulty[]>(FALLBACK_DIFFICULTIES)
   // The server's minimum pause between spectated moves, in seconds (0 locally).
   const [spectatorPause, setSpectatorPause] = useState(0)
   const [seedsAllowed, setSeedsAllowed] = useState(true)
+  const [onlineAvailable, setOnlineAvailable] = useState(false)
+  // Online: the latest poll's view of the opponent (idle seconds, whether the game can be claimed).
+  const [presence, setPresence] = useState<{ game: string; idle: number; claimable: boolean } | null>(null)
   useEffect(() => {
     // Keep the built-in list if the server is unreachable.
     api.presets().then((p) => {
       setDifficulties(p.difficulties)
       setSpectatorPause(p.spectatorPauseS)
       setSeedsAllowed(p.seedsAllowed)
+      setOnlineAvailable(p.online)
     }, () => {})
   }, [])
   const aiRequested = useRef<string | null>(null)
@@ -141,6 +179,8 @@ export default function App() {
   const receive = useCallback((s: Snapshot) => {
     if (s.id !== activeId.current) return
     const prev = previous.current
+    // Polling and actions can answer out of order: never step back to an older revision.
+    if (prev && prev.id === s.id && s.revision < prev.revision) return
     previous.current = s
     setSnapshot(s)
     if (!prev || prev.id !== s.id) {
@@ -164,7 +204,7 @@ export default function App() {
     if (s.result && !prev.result) {
       const { winner, reason } = s.result
       if (reason === 'king_frozen') sound.play('frozen', 0.3)
-      const lost = s.mode === 'versus' && winner !== null && winner !== s.human
+      const lost = (s.mode === 'versus' || s.mode === 'online') && winner !== null && winner !== s.human
       sound.play(winner === null ? 'draw' : lost ? 'defeat' : 'victory', reason === 'king_frozen' ? 1.4 : 0.5)
     }
     const turned = fresh.flatMap((h) => h.events).filter((e) => e.type === 'weather' && e.from !== e.to).at(-1)
@@ -185,7 +225,7 @@ export default function App() {
       activeId.current = s.id
       previous.current = null
       receive(s)
-      localStorage.setItem(STORAGE_KEY, s.id)
+      localStorage.setItem(STORAGE_KEY, refOf(s))
     },
     [receive],
   )
@@ -201,7 +241,7 @@ export default function App() {
         // Earlier releases kept games in server memory without session keys; those cannot be resumed.
         localStorage.removeItem(STORAGE_KEY)
         if (e instanceof ApiError && e.status !== 0) setError('Your previous game could not be reopened. Start a new game.')
-        setDialog('new')
+        setDialog((d) => (d === 'join' ? d : 'new'))
       })
   }, [load])
 
@@ -239,11 +279,11 @@ export default function App() {
     setPending(true)
     setError(null)
     try {
-      receive(await api.act(snapshot.id, snapshot.revision, action))
+      receive(await api.act(refOf(snapshot), snapshot.revision, action))
       clearSelection()
     } catch (e) {
       setError(errorMessage(e))
-      await refresh(snapshot.id)
+      await refresh(refOf(snapshot))
     } finally {
       setPending(false)
     }
@@ -285,7 +325,7 @@ export default function App() {
               setPlaying(false)
               setError(retryable(e) ? 'The engines are still busy. Use Step or Play to try again.' : errorMessage(e))
             }
-            await refresh(snapshot.id)
+            await refresh(refOf(snapshot))
           })
           .finally(() => setAiThinking(false))
       },
@@ -296,13 +336,109 @@ export default function App() {
     }
   }, [snapshot, receive, refresh, playing, step, delay, spectatorPause, retryAt])
 
+  // Claim the open seat of an online game. The proposed key was stored before sending, so a
+  // lost answer can be retried; the server accepts a repeat only with that same key.
+  const acceptInvite = async () => {
+    if (!joining) return
+    setPending(true)
+    setError(null)
+    try {
+      const s = await api.join(joining)
+      localStorage.removeItem(PENDING_JOIN_KEY)
+      setJoining(null)
+      setDialog(null)
+      clearSelection()
+      setMode('move')
+      await load(s)
+    } catch (e) {
+      if (e instanceof ApiError && e.status !== 0 && !['busy', 'rate_limited'].includes(e.code)) {
+        localStorage.removeItem(PENDING_JOIN_KEY)  // final answer: this link will not work
+        setJoining(null)
+        setDialog(snapshot ? null : 'new')
+      }
+      setError(errorMessage(e))
+    } finally {
+      setPending(false)
+    }
+  }
+  const declineInvite = () => {
+    localStorage.removeItem(PENDING_JOIN_KEY)
+    setJoining(null)
+    setDialog(snapshot ? null : 'new')
+  }
+
+  // Online games: poll a small status route and fetch the full snapshot only when something
+  // changed. Every 2.5 s while waiting for the opponent, every 10 s on our own turn (to notice a
+  // resignation), every 20 s in a hidden tab, immediately when the tab becomes visible again.
+  // One request at a time, with backoff after failures; stops when the game ends.
+  useEffect(() => {
+    if (!snapshot?.online || snapshot.result) return
+    const ref = refOf(snapshot)
+    const seen = { revision: snapshot.revision, joined: snapshot.online.joined }
+    if (seen.joined) forgetInvite(snapshot.id)
+    const mine = snapshot.awaiting === 'human'
+    let cancelled = false
+    let failures = 0
+    let timer = 0
+    const interval = () => (document.hidden ? 20000 : mine && seen.joined ? 10000 : 2500)
+    const schedule = (ms: number) => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(tick, ms + Math.random() * 400)
+    }
+    const tick = async () => {
+      try {
+        const st = await api.status(ref)
+        if (cancelled) return
+        failures = 0
+        if (st.opponent_idle !== undefined)
+          setPresence({ game: ref, idle: st.opponent_idle, claimable: st.claimable ?? false })
+        if (st.revision !== seen.revision || st.joined !== seen.joined || st.over) {
+          receive(await api.get(ref))  // the next snapshot restarts this effect
+          return
+        }
+      } catch (e) {
+        if (cancelled) return
+        if (e instanceof ApiError && (e.code === 'unauthorized' || e.code === 'unavailable' || e.code === 'not_found')) {
+          setError(errorMessage(e))
+          return
+        }
+        failures = Math.min(failures + 1, 4)
+      }
+      if (!cancelled) schedule(Math.min(interval() * 2 ** failures, 30000))
+    }
+    const onVisible = () => {
+      if (!document.hidden) schedule(0)
+    }
+    schedule(interval())
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [snapshot, receive])
+
+  const claimWin = async () => {
+    if (!snapshot || snapshot.result) return
+    if (!window.confirm('Claim the win? Your opponent has been away too long; the game ends now.')) return
+    setPending(true)
+    try {
+      receive(await api.claim(refOf(snapshot), snapshot.revision))
+    } catch (e) {
+      setError(errorMessage(e))
+      await refresh(refOf(snapshot))
+    } finally {
+      setPending(false)
+    }
+  }
+
   const resign = async () => {
     if (!snapshot || snapshot.result) return
     const question = snapshot.mode === 'local' ? `Resign for ${snapshot.active}?` : 'Resign this game?'
     if (!window.confirm(question)) return
     setPending(true)
     try {
-      receive(await api.resign(snapshot.id, snapshot.revision))
+      receive(await api.resign(refOf(snapshot), snapshot.revision))
     } catch (e) {
       setError(errorMessage(e))
     } finally {
@@ -329,7 +465,7 @@ export default function App() {
       let list = positions
       if (list.length !== plies + 1) {
         try {
-          list = await api.positions(snapshot.id)
+          list = await api.positions(refOf(snapshot))
         } catch (e) {
           return setError(e instanceof Error ? e.message : String(e))
         }
@@ -590,6 +726,15 @@ export default function App() {
                 minPause={spectatorPause}
               />
             ) : (
+            <>
+            {snapshot.online && (
+              <OnlinePanel
+                s={snapshot}
+                link={inviteLink(snapshot.id)}
+                presence={presence?.game === refOf(snapshot) ? presence : null}
+                onClaim={claimWin}
+              />
+            )}
             <ActionPanel
               s={snapshot}
               mode={mode}
@@ -603,6 +748,7 @@ export default function App() {
               pending={pending}
               aiThinking={aiThinking}
             />
+            </>
             )}
             <BoreasReadout s={snapshot} />
             <History s={snapshot} />
@@ -626,7 +772,26 @@ export default function App() {
       {dialog && (
         <div className="overlay" role="dialog" aria-modal="true" onClick={() => snapshot && setDialog(null)}>
           <div className="dialog" onClick={(e) => e.stopPropagation()}>
-            {dialog === 'rules' ? (
+            {dialog === 'join' && joining ? (
+              <>
+                <h2>Join an online game</h2>
+                <p>
+                  A friend has invited you to a game of Frost &amp; Foundry. You take the seat they left open, and
+                  the game is saved in this browser so you can come back after a refresh.
+                </p>
+                {snapshot && !snapshot.result && snapshot.history.length > 0 && (
+                  <p className="warning">Your game in progress will be set aside. It stays saved in this browser.</p>
+                )}
+                <div className="form-actions">
+                  <button type="button" className="primary" disabled={pending} onClick={acceptInvite}>
+                    {pending ? 'Joining…' : 'Join the game'}
+                  </button>
+                  <button type="button" onClick={declineInvite} disabled={pending}>
+                    Not now
+                  </button>
+                </div>
+              </>
+            ) : dialog === 'rules' ? (
               <>
                 <Rules s={snapshot} />
                 <button type="button" className="primary" onClick={() => setDialog(null)}>
@@ -642,6 +807,7 @@ export default function App() {
                   onStart={startGame}
                   onCancel={snapshot ? () => setDialog(null) : undefined}
                   seedsAllowed={seedsAllowed}
+                  onlineAvailable={onlineAvailable}
                   abandoning={
                     snapshot && !snapshot.result && snapshot.history.length > 0 ? snapshot.completed_rounds + 1 : undefined
                   }

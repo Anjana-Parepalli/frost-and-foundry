@@ -728,3 +728,26 @@ Files: `trajectory-baseline-boreas-persist-vs-boreas-e9-20261219T153336Z.json`, 
   - long games (more than 30 plies) in the cloud;
   - an expiry run with real 7-day-old sessions, though the sweep and expiry code paths are covered by unit tests and the alias fix;
   - ruleset migration with a stored legacy game in the cloud (unit tests only).
+
+
+## E14. Online duels on the public deployment (milestone 9A)
+
+- **Question:** do private online duels work end to end through CloudFront, API Gateway, Lambda and DynamoDB, with exactly one guest per invitation under concurrent redemption?
+- **Hypothesis:** the conditional join admits exactly one of several simultaneous redemptions; moves reach the other seat within one polling interval (about 2.5–3 s); no response contains a key.
+- **Method:** `python -m benchmarks.online_smoke https://dq5zk8dlcb0yl.cloudfront.net`, run from one laptop in India. The script plays two independent clients, each with its own key: a host as Black, a guest as White.
+  - It checks that nothing happens before the join, the join and its retry, a rejected second guest, a rejected keyless read, and a rejected out-of-turn seat.
+  - It then plays 6 alternating moves, each side learning of the other's move from the status route, followed by a resignation, polled game-over detection and record export from both seats.
+  - Finally, a fresh invitation is redeemed by 8 threads at once.
+  - Separately, a Playwright run drove two independent browser contexts on the same URL.
+- **Configuration:** release deployed 2026-12-20 from the uncommitted 9A working tree on top of `d4bfdea`. Gameplay function 1,024 MB arm64; join route throttled to 1 rps, burst 5.
+- **Seeds:** server-chosen (cloud), not recorded.
+- **Results** (`benchmarks/results/online_smoke-m9a-20261220T114951Z.json`):
+  - All 15 checks passed.
+  - Race outcomes: 1 × 200, 6 × `invite_used` (409), 1 × 429 (route throttle).
+  - End-to-end latency over 6 samples each: status median 76 ms (max 137); full snapshot median 112 ms (max 164); action median 99 ms (max 176).
+  - Browser: moves appeared on the other screen after 3,014 ms and 2,450 ms; resignation detected after 8,060 ms (polling side on its own 10 s interval); no console errors.
+- **Interpretation:** the join is atomic under concurrency, and the throttle also fires as designed. How fast the other screen updates depends on the polling interval, not the server: a move takes under 0.2 s to commit, and the opponent sees it within one 2.5 s interval.
+- **Limitations:**
+  - One run, with small samples and one client location.
+  - The 8-way race exercises the DynamoDB condition only at one moment, and one request was throttled before reaching it, so 7 requests competed rather than 8.
+  - Cost per poll is estimated, not measured (DESIGN §9).

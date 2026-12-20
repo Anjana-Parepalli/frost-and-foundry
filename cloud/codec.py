@@ -163,6 +163,9 @@ def encode_game(game: Game) -> dict:
         "last_ai": game.last_ai,
         "resigned": game.resigned.name if game.resigned else None,
         "plies": len(game.history),
+        # Optional (absent for earlier games, which decode as not online).
+        **({"online": True} if game.online else {}),
+        **({"abandoned": game.abandoned.name} if game.abandoned else {}),
     }
 
 
@@ -189,5 +192,7 @@ def decode_game(doc: dict, history: list[dict]) -> Game:
         history=history,
         last_ai=doc["last_ai"],
         resigned=Player[doc["resigned"]] if doc["resigned"] else None,
+        online=bool(doc.get("online", False)),
+        abandoned=Player[doc["abandoned"]] if doc.get("abandoned") else None,
     )
     return game

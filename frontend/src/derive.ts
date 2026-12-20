@@ -21,6 +21,7 @@ export function engineName(preset: string): string {
 export function seatName(s: Snapshot, colour: Colour): string {
   const seat = s.seats[colour]
   if (seat.type === 'ai') return engineName(seat.preset)
+  if (s.mode === 'online') return colour === s.human ? 'You' : 'Your opponent'
   return s.mode === 'versus' ? 'You' : cap(colour)
 }
 

@@ -142,7 +142,7 @@ def _dispatch(event: dict, routes: dict) -> dict:
 
 def _presets(event, params):
     return {"default": DEFAULT_AI, "presets": AI_PRESETS, "difficulties": [{"id": k, **v} for k, v in DIFFICULTIES.items()],
-            "spectator_pause_s": _settings().spectator_pause_s, "client_seeds": False}
+            "spectator_pause_s": _settings().spectator_pause_s, "client_seeds": False, "online": True}
 
 
 def _evidence(event, params):
@@ -171,6 +171,8 @@ GAMEPLAY = {
     "GET /api/games/{id}/record": lambda e, p: service().record(p["id"], _token(e)),
     "GET /api/games/{id}/record.txt": _record_text,
     "GET /api/games/{id}/positions": lambda e, p: service().positions(p["id"], _token(e)),
+    "GET /api/games/{id}/status": lambda e, p: service().status(p["id"], _token(e)),
+    "POST /api/games/{id}/join": lambda e, p: service().join(p["id"], _body(e), _viewer(e)),
 }
 INTERACTIVE = {"POST /api/games/{id}/ai-move": lambda e, p: service().ai_turn(p["id"], _token(e), _body(e), "versus")}
 SPECTATOR = {"POST /api/games/{id}/spectate-move": lambda e, p: service().ai_turn(p["id"], _token(e), _body(e), "spectate")}
