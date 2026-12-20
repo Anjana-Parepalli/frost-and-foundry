@@ -183,7 +183,7 @@ These are all already disclosed in `DEVELOPMENT.md` and `EXPERIMENTS.md`.
 - [x] Commit history within the event dates
 - [x] Tests, lint and build pass
 - [x] Repository public (owner-approved before this audit)
-- [ ] Audit changes committed and pushed (owner approval)
-- [ ] Site redeployed with the licence notices (owner approval)
+- [x] Audit changes committed, pushed and merged (PR #6, `4011b06`)
+- [x] Site redeployed; `/THIRD_PARTY_NOTICES.txt` is served and identical to the build
 - [ ] AI-tool list in the writeup (owner)
 - [x] Project licence: owner decided none (all rights reserved), stated in the README
