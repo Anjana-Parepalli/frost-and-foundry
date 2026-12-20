@@ -195,6 +195,11 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
   - The weather-seed field is hidden when the server always draws the seed.
   - A game that can't be restored, including old local sessions without a key, shows "could not be reopened" and the new-game dialog. Nothing is migrated automatically.
 
+- **Production shadows** (owner request, after milestone 8):
+  - A factory order shows as a translucent piece on its deployment square, with the production turns left (✓ when ready).
+  - Several factories may share a deployment square: the rules allow it, and pieces deploy in factory-square order while the others wait. The shadow shows the next piece; the tooltip and screen-reader label list every queued order.
+  - When both sides feed one square, both markers and both shadows show side by side, white on the left. While a piece occupies the square, the queued pieces shrink to its lower corners instead of hiding.
+
 ## Technical Decisions
 
 - **Coordinates:** square = `rank * 8 + file`, a1 = 0, h8 = 63; White moves toward increasing rank.

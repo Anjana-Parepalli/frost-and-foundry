@@ -22,6 +22,8 @@ export type Marks = {
 /** A construction that just succeeded: its square and a key unique to that build. */
 export type Puff = { square: string; key: string }
 
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
 export function Board({
   snapshot,
   marks,
@@ -45,7 +47,10 @@ export function Board({
 }) {
   const pieces = new Map(snapshot.pieces.map((p) => [p.square, p]))
   const factories = new Map<string, Factory>(snapshot.factories.map((f) => [f.square, f]))
-  const deploys = new Map<string, Factory>(snapshot.factories.map((f) => [f.deploy, f]))
+  // Several factories may share a deployment square; the list keeps the server's order
+  // (by factory square), which is also the order in which they deploy.
+  const deploys = new Map<string, Factory[]>()
+  for (const f of snapshot.factories) deploys.set(f.deploy, [...(deploys.get(f.deploy) ?? []), f])
   const deposits = new Map(snapshot.deposits.map((d) => [d.square, d]))
   const smoke = new Map(puffs.map((p) => [p.square, p.key]))
   const checkedKing = (['white', 'black'] as Colour[]).filter((c) => snapshot.players[c].in_check)
@@ -63,7 +68,14 @@ export function Board({
               const light = (FILES.indexOf(file) + rank) % 2 === 1
               const piece = pieces.get(name)
               const factory = factories.get(name)
-              const feeds = deploys.get(name)
+              const feeding = deploys.get(name) ?? []
+              // One marker per side feeding this square, and per side the next piece to appear
+              // (its first factory with an order, in deployment order).
+              const feeders = (['white', 'black'] as Colour[]).filter((c) => feeding.some((f) => f.owner === c))
+              const queued = feeding.filter((f) => f.order)
+              const shadows = feeders
+                .map((c) => queued.find((f) => f.owner === c))
+                .filter((f): f is Factory => f !== undefined)
               const deposit = deposits.get(name)
               const target = marks.targets?.get(name)
               const cost = marks.costs?.get(name)
@@ -94,7 +106,12 @@ export function Board({
                 chill !== 'warm' && `king ${chill === 'frozen' ? 'frozen solid' : chill}`,
                 lastMove?.to === name && 'moved last',
                 factory && `${factory.owner} factory`,
-                feeds && `deployment square of the ${feeds.owner} factory on ${feeds.square}`,
+                ...feeding.map((f) => `deployment square of the ${f.owner} factory on ${f.square}`),
+                ...queued.map((f) =>
+                  f.order!.remaining > 0
+                    ? `${f.owner} ${f.order!.piece} arrives in ${f.order!.remaining} production turn${f.order!.remaining === 1 ? '' : 's'}`
+                    : `${f.owner} ${f.order!.piece} ready, waiting for a free square`,
+                ),
                 deposit && `${deposit.resource} deposit`,
                 target === 'nofuel' && `needs ${cost} coal to move here`,
                 target && target !== 'nofuel' && cost ? `move costs ${cost} coal` : null,
@@ -116,13 +133,38 @@ export function Board({
                       {RESOURCE_MARK[deposit.resource]}
                     </span>
                   )}
-                  {feeds && (
+                  {feeders.map((c) => (
                     <span
-                      className={`deploy-mark deploy-mark-${feeds.owner}`}
-                      title={`Pieces from the factory on ${feeds.square} appear here`}
+                      key={c}
+                      className={`deploy-mark deploy-mark-${c} ${feeders.length > 1 ? `deploy-mark-pair-${c}` : ''}`}
+                      title={`${cap(c)} pieces from the factory on ${feeding
+                        .filter((f) => f.owner === c)
+                        .map((f) => f.square)
+                        .join(' and ')} appear here`}
                     />
-                  )}
+                  ))}
                   {factory && <FactoryMark factory={factory} smokeKey={smoke.get(name)} />}
+                  {shadows.map((shadow) => {
+                      const more = queued.filter((f) => f.owner === shadow.owner).length - 1
+                      return (
+                        <span
+                          key={shadow.owner}
+                          className={`deploy-shadow deploy-shadow-${shadow.owner} ${shadows.length > 1 ? 'deploy-shadow-pair' : ''} ${
+                            piece ? 'deploy-shadow-under' : ''
+                          }`}
+                          title={`${cap(shadow.owner)} ${shadow.order!.piece} from the factory on ${shadow.square}${
+                            shadow.order!.remaining > 0
+                              ? `: ${shadow.order!.remaining} production turn${shadow.order!.remaining === 1 ? '' : 's'} left`
+                              : ': ready'
+                          }${more > 0 ? `; ${more} more ${shadow.owner} order${more > 1 ? 's' : ''} queued for this square` : ''}`}
+                        >
+                          <PieceIcon kind={shadow.order!.piece} owner={shadow.owner} className="piece-shadow" />
+                          <span className="shadow-turns" aria-hidden>
+                            {shadow.order!.remaining > 0 ? shadow.order!.remaining : '✓'}
+                          </span>
+                        </span>
+                      )
+                    })}
                   {piece && <PieceIcon kind={piece.kind} owner={piece.owner} />}
                   {chill !== 'warm' && <IceOverlay level={chill} />}
                   {marks.fuel?.square === name && marks.fuel.cost > 0 && (
