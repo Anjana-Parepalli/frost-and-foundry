@@ -6,6 +6,8 @@ Frost & Foundry is a winter-themed strategy game combining chess tactics, indust
 
 **Play it:** https://dq5zk8dlcb0yl.cloudfront.net. Play against Boreas, with two players on one device, online against a friend on another device, or watch two engines play.
 
+**Demo video (under three minutes):** https://youtu.be/xXoObuQwQ2U
+
 ## Repository guide
 
 | Path | Contents |
