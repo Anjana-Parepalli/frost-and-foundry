@@ -1,0 +1,70 @@
+{
+ "experiment": "E16 session continuity across the reserved-concurrency update",
+ "games_created_utc": "2026-12-21T00:33:10Z",
+ "release": "41e936e-dirty",
+ "checks": {
+  "versus_reopens_at_saved_revision": true,
+  "versus_continues_after_update": true,
+  "versus_resign_and_record": true,
+  "local_reopens_at_saved_revision": true,
+  "local_continues_after_update": true,
+  "local_resign_and_record": true,
+  "spectate_reopens_at_saved_revision": true,
+  "spectate_continues_after_update": true,
+  "spectate_resign_and_record": false,
+  "online_reopens_at_saved_revision": true,
+  "online_continues_after_update": true,
+  "online_resign_and_record": true,
+  "online_guest_record_matches": true
+ },
+ "all_passed": false,
+ "detail": {
+  "versus": {
+   "get_status": 200,
+   "get_ms": 111.9,
+   "step_status": 200,
+   "step_ms": 702.8,
+   "resign_status": 200,
+   "record_status": 200,
+   "record_txt_status": 200,
+   "revision_before": 2
+  },
+  "local": {
+   "get_status": 200,
+   "get_ms": 63.1,
+   "step_status": 200,
+   "step_ms": 121.5,
+   "resign_status": 200,
+   "record_status": 200,
+   "record_txt_status": 200,
+   "revision_before": 2
+  },
+  "spectate": {
+   "get_status": 200,
+   "get_ms": 57.1,
+   "step_status": 200,
+   "step_ms": 621.4,
+   "resign_status": 409,
+   "record_status": 200,
+   "record_txt_status": 200,
+   "revision_before": 2
+  },
+  "online": {
+   "get_status": 200,
+   "get_ms": 108.8,
+   "step_status": 200,
+   "step_ms": 119.7,
+   "resign_status": 200,
+   "record_status": 200,
+   "record_txt_status": 200,
+   "revision_before": 2
+  }
+ },
+ "timestamp_utc": "2026-12-21T00:36:08+00:00",
+ "git_revision": "2803edbd3c0c69e7c5d74128dccb5d9aaa5e67f8",
+ "git_dirty": true,
+ "python": "3.12.16",
+ "platform": "macOS-26.7.5-x86_64-i386-64bit",
+ "machine": "x86_64",
+ "processor": "i386"
+}

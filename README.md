@@ -326,6 +326,7 @@ Milestones 1–9B are implemented:
 - **Engine laboratory:** a tab with charts and tables of the measured experiments. Every figure is read live from `benchmarks/results/`, and each section links its raw files.
 
 - **AWS deployment** (milestone 8B/8C): the game is live at **https://dq5zk8dlcb0yl.cloudfront.net**, in ap-south-1 (Mumbai). It uses CloudFront, a private S3 site bucket, an API Gateway HTTP API, three workload Lambda functions (gameplay, versus AI, spectator AI), DynamoDB for durable sessions and history, and a private S3 archive of finished games. Games survive refreshes and redeployments. Each game has a secret session key, and engine searches pass through bounded admission pools. Design: [`docs/cloud/ARCHITECTURE.md`](docs/cloud/ARCHITECTURE.md) and [`docs/cloud/DESIGN.md`](docs/cloud/DESIGN.md).
+- **Workload isolation** (milestone 10B, 2026-12-21): after AWS raised the account's Lambda concurrency quota from 10 to 1,000, each function got its own reserved concurrency: gameplay 20, versus AI 8, spectator AI 3, sweep 2, with 967 left unreserved. One workload can no longer use up another's executions. Search capacity is unchanged at 2 versus and 1 spectator searches, and E16 measured no speedup, as expected. Evidence: `EXPERIMENTS.md` E16.
 
 Optional features (water, procedural maps) are not implemented. Experimental results are recorded in `EXPERIMENTS.md` and `benchmarks/results/`.
 

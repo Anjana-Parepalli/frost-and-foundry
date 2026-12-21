@@ -303,6 +303,10 @@ def main() -> None:
     ap.add_argument("--engine-turns", type=int, default=8)
     ap.add_argument("--admission-s", type=float, default=45.0)
     ap.add_argument("--stack", default="frost-foundry", help="backend stack, for the faults phase")
+    ap.add_argument("--experiment", default="E13 cloud end-to-end measurements")
+    ap.add_argument("--quota", type=int, default=10, help="account Lambda concurrency quota at run time (recorded only)")
+    ap.add_argument("--reserved", default="none",
+                    help="function reservations at run time, recorded only, e.g. gameplay=20,interactive=8,spectator=3,sweep=2")
     args = ap.parse_args()
     c = Client(args.base, os.environ.get("ORIGIN_SECRET"))
     started = time.perf_counter()
@@ -326,14 +330,15 @@ def main() -> None:
         print(phase, "done", round(time.perf_counter() - t, 1), "s", flush=True)
     health, _ = c.call("GET", "/api/health")
     payload = {
-        "experiment": "E13 cloud end-to-end measurements",
+        "experiment": args.experiment,
         "base_url_kind": "cloudfront" if "cloudfront" in args.base else "api-origin",
         "region": "ap-south-1",
         "release": health.json().get("release"),
         "client": "developer laptop (India), HTTPS over the public internet",
         "configuration": {"interactive_slots": 2, "spectator_slots": 1, "spectator_pause_s": 5,
                           "ai_memory_mb": 1769, "gameplay_memory_mb": 1024, "architecture": "arm64",
-                          "lambda_concurrency_quota": 10},
+                          "lambda_concurrency_quota": args.quota,
+                          "reserved_concurrency": args.reserved},
         "wall_s": round(time.perf_counter() - started, 1),
         "results": results,
         **run_metadata(),

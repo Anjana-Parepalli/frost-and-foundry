@@ -838,3 +838,95 @@ Held-out diagnostic, `boreas-persist` (300 nodes) against `greedy-winter`, seeds
 - One map (The Foundry) and one engine budget (300 nodes); no contrasting-map diagnostic was run, for lack of time.
 - Resource-blocked opportunities are an upper bound: king safety and site availability aren't checked.
 - The held-out tie-break was chosen after the screen.
+
+## E16. Reserved concurrency after the quota increase (milestone 10B)
+
+**Question:** after AWS raised the account's Lambda concurrency quota from 10 to 1,000 in ap-south-1, can each workload function get its own reservation without changing gameplay, code or admission? Under the E13 saturation workload, does anything change measurably?
+
+**Pre-registration status (deviation):** the protocol, the matched workload and the cost estimate (about $0.02; the owner approved the deployment before 00:35 UTC) were set before the runs. The hypotheses and acceptance criteria below were written up only after the runs, from that plan, so **they are not pre-registered**.
+
+**Hypotheses:**
+- H1: the update changes only `ReservedConcurrentExecutions` on the four functions. Code, memory, timeouts, slots, pacing, route throttles, the table, buckets, API and distribution are untouched, and games open before the update continue after it.
+- H2: under the matched E13 admission workload, success counts, search latency and depth are unchanged within run-to-run noise. Application admission, not the reservations, is the binding limit at 2 + 1 searches.
+- H3: a burst can reach the AI functions' Lambda ceilings. A Lambda throttle then shows as a bare 503, and a rejected request leaves the game unchanged.
+
+**Acceptance criteria:**
+- reservations read back as 20/8/3/2, with 967 unreserved;
+- code SHA256 unchanged;
+- 0 function errors;
+- every human action succeeds in both runs;
+- rejected requests never advance a revision;
+- the pre-update games reopen at their saved revision and continue.
+
+**Method and configuration:**
+- **Deployment:** ap-south-1, release `41e936e-dirty` (the milestone 9B code; unchanged by this update). Slots 2 interactive and 1 spectator, spectator pause 5 s, route throttles as in ARCHITECTURE §2.
+- **Quota:** 1,000 (Service Quotas `L-B99A9384` and `GetAccountSettings`, 2026-12-21 00:29 UTC). There were no reservations before the update.
+- **Update:**
+  - The change set `m10b-reserved-concurrency` was built from the deployed template, so the code artifacts were reused.
+  - The parameters were `ReservedConcurrency=Enabled`, gameplay 20, interactive AI 8, spectator AI 3, sweep 2, with all other parameters kept at their previous values.
+  - The change set was inspected before execution, and executed 00:35:10–00:35:19 UTC.
+- **Matched runs:** `python -m benchmarks.cloud_e2e --base https://dq5zk8dlcb0yl.cloudfront.net --phases admission --admission-s 45 --quota 1000 --reserved …`, labels `m10b-baseline` (00:33:16 UTC) and `m10b-after` (00:36:22 UTC).
+  - The workload is E13's, unchanged: 4 clients in General versus games, 3 in Marshal spectate games and 1 local human every 0.5 s, for 45 s.
+  - Server seeds, so positions differ between runs.
+- **Continuity:** before the update, one game per mode (versus Recruit, local, spectate Recruit, online with a joined guest) was created and advanced to revision 2. After the update each game was reopened and advanced once, then resigned, and its record and text record were fetched (both seats for online).
+- **Burst:** 12 simultaneous same-revision requests on one new game, through CloudFront with the game's own key, run once for `ai-move` (versus, Commander) and once for `spectate-move` (Commander), at 00:37:30 UTC.
+- **Telemetry:** CloudWatch `AWS/Lambda` 1-minute metrics per function, plus Logs Insights over the functions' `search` lines per run window.
+- **Probe scripts:** `continuity.py`, `burst.py` and `telemetry.py` are kept locally in `.cloud-build/rollback-m10b/` (git-ignored), not in `benchmarks/`.
+
+**Files** (`benchmarks/results/`):
+- `cloud_config-m10b-20261221T004027Z.json`: quota, reservations, code hashes and the change set (sanitized).
+  - `…003845Z` is a failed attempt, kept: the script keyed every function as "foundry", so only one survived.
+- `cloud_e2e-m10b-baseline-20261221T003407Z.json` and `cloud_e2e-m10b-after-20261221T003712Z.json`: the matched admission runs.
+- `cloud_continuity-m10b-20261221T003608Z.json`: continuity across the update.
+- `cloud_burst-m10b-20261221T003731Z.json`: the bursts.
+- `cloud_telemetry-m10b-20261221T004123Z.json`: Logs Insights search statistics. Its metric bins are 2-minute windows, and the after-run's window includes the burst minute.
+- `cloud_telemetry-m10b-per-minute-20261221T004155Z.json`: per-minute Lambda metrics, keyed by IST minute; use these for attribution.
+
+**Results:**
+- **Configuration (H1):**
+  - `GetFunctionConcurrency` returned gameplay 20, interactive AI 8, spectator AI 3 and sweep 2, with 967 unreserved of 1,000.
+  - All four functions keep code SHA256 `jhz9mwII…` and `LastModified` 2026-12-20T12:51Z. Memory, timeouts and the slot and pause variables are unchanged.
+  - Stack events show only the four functions updated. The change set listed the API, the schedule rule and its permission only as references to function ARNs, which did not change.
+  - Health still reports `41e936e-dirty`.
+- **Continuity (H1):** 12 of 13 checks passed. All four games reopened at revision 2 and advanced to 3 after the update; records were readable from both online seats.
+  - The failed check was the probe's error: resigning a spectated game returns 409 `not_your_turn` by design (`api/controller.py`, "only a human player can resign"). The spectated game's records were still served.
+- **Matched admission runs (H2):** one run each, different positions.
+
+  | Client | Baseline (no reservations) | After (20/8/3/2) |
+  | --- | --- | --- |
+  | Interactive, 4 clients | 85 requests: 42 × 200, 42 × 503 `busy`, 1 × 429 (route throttle) | 83 requests: 42 × 200, 41 × 503 `busy` |
+  | Interactive success latency, median / p95 / max | 2.08 / 2.13 / 2.56 s | 2.09 / 2.13 / 2.14 s |
+  | Spectator, 3 clients | 31 requests: 8 × 200, 16 × 503 `busy`, 7 × 429 | 32 requests: 11 × 200, 11 × 503 `busy`, 10 × 429 |
+  | Spectator success latency, median / p95 | 3.09 / 3.12 s | 3.12 / 3.14 s |
+  | Local human, 1 client | 76 × 200; median 78 ms, p95 125 ms, max 130 ms | 74 × 200; median 116 ms, p95 132 ms, max 234 ms |
+  | General searches (Logs Insights) | 42; mean depth 4.17; median 1,516 nodes; 0 fallbacks | 42; mean depth 4.29; median 1,516 nodes; 0 fallbacks |
+  | Marshal spectator searches | 8; depth 5.0; median 1,900 nodes | 11; depth 4.91; median 1,917 nodes |
+  | Peak concurrency in the run's minute: gameplay / interactive / spectator | 7 / 4 / 3 | 7 / 4 / 3 |
+  | Lambda errors / throttles | 0 / 0 | 0 / 0 |
+- **Burst (H3):** 12 simultaneous same-revision requests per game.
+  - **`ai-move`:** 1 × 200, 4 × 503 `busy`, 5 × 409 `stale` and 2 × 429 from the route throttle. The revision went from 0 to 1.
+    - In that minute the interactive function peaked at 8 concurrent executions, its reservation, with 0 throttles.
+  - **`spectate-move`:** 1 × 200, 2 × 503 `busy`, 8 × 429 from the route throttle, and 1 bare 503 with no application code and no `Retry-After`, answered in 42 ms. The revision went from 0 to 1.
+    - CloudWatch recorded **1 throttle** on the spectator function in that minute (peak 3, its reservation), and no other throttle in the window. The bare 503 is therefore a Lambda reservation throttle surfaced by API Gateway.
+  - Rejected requests changed nothing: each game advanced exactly once.
+- **Cost:** about 440 GB-s over about 650 Lambda invocations, plus their API Gateway and DynamoDB requests: roughly $0.01 at list prices. This is an estimate from invocation counts, not a bill.
+
+**Interpretation:**
+- **H1 holds.** The reservations are configured as approved and nothing else changed. The guarantee rests on this configuration evidence, not on a load test: each function now has its executions set aside. No other function in the account can take them, and none of these functions can exceed them.
+- **H2 holds within the noise of single runs.** Admission, not the Lambda configuration, limits searches: 42 General searches in 45 s in both runs, the same median nodes, and similar depth. The human median rose from 78 to 116 ms while p95 barely moved. The gameplay function peaked at 7 of 20 with 0 throttles, and reserved concurrency neither queues nor slows requests, so the reservation cannot explain that rise. It is most likely internet-path or warm-instance variance; it was not investigated. Reservations bring **no speedup**, and none is claimed.
+- **H3 holds.** The burst reached both AI ceilings: interactive at exactly 8 without throttling, and spectator past 3 with one throttle. The throttled request never ran. The frontend treats a bare 503 or 429 as `busy` and retries after 2 s, bounded at 12 tries (`frontend/src/api.ts`). A player therefore sees the same behaviour as an admission rejection.
+- **Spectator headroom is thin.** Without reservations, the E13 workload already peaked at 3 spectator executions, equal to the new reservation. A small burst crossed it. This is acceptable because the frontend handles the throttle, but if production shows spectator throttles, raising `SpectatorAiReserved` to 4–6 is a free parameter change. It was not changed here: the owner approved 20/8/3/2.
+- **What changed in practice:**
+  - The quota increase removed E13's shared 10-execution ceiling, where peak use was 7 of 10.
+  - The reservations then cap this stack at 33 executions and guarantee each workload its share.
+  - Search capacity is unchanged at 2 + 1 slots. Raising it is a separate owner decision.
+
+**Limitations:**
+- **Samples:** one 45 s run per condition, from one client in India, with different positions in each run. These are matched-workload observations, not a causal comparison.
+- **Metric timing:** CloudWatch metrics are 1-minute bins, and the after-run's last minute contains the burst. Attribution uses the per-minute file.
+- **Shared dependencies:** API Gateway route throttles admitted only about 4 of 12 simultaneous spectate requests and about 10 of 12 `ai-move` requests. They, not the reservations, shape most bursts. DynamoDB on demand and API Gateway are shared by all functions; reservations don't isolate them, and end-to-end latency is not guaranteed.
+- **Not tested:**
+  - the gameplay reservation of 20 at its ceiling, which would need about 20 simultaneous gameplay requests beyond the route throttles;
+  - the sweep at its ceiling;
+  - the 1,000-unit account quota, deliberately never approached;
+  - longer runs, other client locations, and cold-start separation.

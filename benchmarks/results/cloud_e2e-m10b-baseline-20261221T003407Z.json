@@ -1,0 +1,102 @@
+{
+ "experiment": "E16 baseline: E13 admission workload, quota 1000, no reservations",
+ "base_url_kind": "cloudfront",
+ "region": "ap-south-1",
+ "release": "41e936e-dirty",
+ "client": "developer laptop (India), HTTPS over the public internet",
+ "configuration": {
+  "interactive_slots": 2,
+  "spectator_slots": 1,
+  "spectator_pause_s": 5,
+  "ai_memory_mb": 1769,
+  "gameplay_memory_mb": 1024,
+  "architecture": "arm64",
+  "lambda_concurrency_quota": 1000,
+  "reserved_concurrency": "none"
+ },
+ "wall_s": 50.1,
+ "results": {
+  "admission": {
+   "seconds": 45.0,
+   "clients": {
+    "interactive_general": 4,
+    "spectator_marshal": 3,
+    "local_human": 1
+   },
+   "summary": {
+    "interactive": {
+     "requests": 85,
+     "status_counts": {
+      "503": 42,
+      "200": 42,
+      "429": 1
+     },
+     "latency_ok_s": {
+      "n": 42,
+      "median": 2.083639918000017,
+      "p95": 2.1305591261499783,
+      "max": 2.5588986959999147,
+      "mean": 2.101926297095225
+     },
+     "latency_rejected_s": {
+      "n": 43,
+      "median": 0.059388380999962465,
+      "p95": 0.11560126819988455,
+      "max": 0.5720812669999304,
+      "mean": 0.09559011172091972
+     }
+    },
+    "spectator": {
+     "requests": 31,
+     "status_counts": {
+      "503": 16,
+      "200": 8,
+      "429": 7
+     },
+     "latency_ok_s": {
+      "n": 8,
+      "median": 3.087393614000007,
+      "p95": 3.1212336268500165,
+      "max": 3.1232823059999646,
+      "mean": 3.098042525750003
+     },
+     "latency_rejected_s": {
+      "n": 23,
+      "median": 0.05700753699989036,
+      "p95": 0.5098273367999349,
+      "max": 0.6955869319999692,
+      "mean": 0.1133511733478273
+     }
+    },
+    "human": {
+     "requests": 76,
+     "status_counts": {
+      "200": 76
+     },
+     "latency_ok_s": {
+      "n": 76,
+      "median": 0.07765806699990208,
+      "p95": 0.1246521202498343,
+      "max": 0.12987700200005747,
+      "mean": 0.08935979378947267
+     },
+     "latency_rejected_s": {
+      "n": 0,
+      "median": null,
+      "p95": null,
+      "max": null,
+      "mean": null
+     }
+    }
+   },
+   "wall_s": 50.1
+  }
+ },
+ "timestamp_utc": "2026-12-21T00:34:07+00:00",
+ "git_revision": "2803edbd3c0c69e7c5d74128dccb5d9aaa5e67f8",
+ "git_dirty": true,
+ "python": "3.12.16",
+ "platform": "macOS-26.7.5-x86_64-i386-64bit",
+ "machine": "x86_64",
+ "processor": "i386"
+}

@@ -4,7 +4,8 @@
 #   cloud/deploy.sh edge      deploy the CloudFront stack in front of the backend
 #   cloud/deploy.sh site      upload the built frontend and refresh index.html
 #   cloud/deploy.sh all       all three, in order
-# Optional environment: BUDGET_EMAIL (budget alerts), EXTRA_PARAMS (e.g. "InteractiveSlots=1 SpectatorSlots=0").
+# Optional environment: BUDGET_EMAIL (budget alerts), EXTRA_PARAMS (e.g. "InteractiveSlots=1 SpectatorSlots=0",
+# or "ReservedConcurrency=Enabled|Disabled"; an existing stack's switch is kept when EXTRA_PARAMS omits it).
 set -euo pipefail
 export SAM_CLI_TELEMETRY=0
 REGION=ap-south-1
@@ -30,6 +31,12 @@ if [[ "$step" == backend || "$step" == all ]]; then
     [ "$BUDGET_EMAIL" = "None" ] && BUDGET_EMAIL=""
   fi
   [ -n "${BUDGET_EMAIL:-}" ] && params="$params BudgetEmail=$BUDGET_EMAIL"
+  # Keep the stack's reserved-concurrency switch unless EXTRA_PARAMS sets it.
+  if [[ "${EXTRA_PARAMS:-}" != *ReservedConcurrency=* ]]; then
+    reserved="$(aws cloudformation describe-stacks --region "$REGION" --stack-name "$BACKEND" \
+      --query "Stacks[0].Parameters[?ParameterKey=='ReservedConcurrency'].ParameterValue" --output text 2>/dev/null || true)"
+    [[ "$reserved" == Enabled || "$reserved" == Disabled ]] && params="$params ReservedConcurrency=$reserved"
+  fi
   sam deploy --template-file .aws-sam/build/template.yaml --stack-name "$BACKEND" --region "$REGION" \
     --resolve-s3 --capabilities CAPABILITY_IAM --no-confirm-changeset --no-fail-on-empty-changeset \
     --parameter-overrides $params

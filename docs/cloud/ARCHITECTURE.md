@@ -1,6 +1,6 @@
 # Frost & Foundry — Cloud Architecture (Plan B)
 
-Status: **deployed and verified** (milestone 8B/8C, 2026-12-20) at https://dq5zk8dlcb0yl.cloudfront.net. Measurements are in `EXPERIMENTS.md` E13 and [CAPACITY.md](CAPACITY.md) §10. Region **ap-south-1 (Mumbai)**, AWS Free account plan. Data model, algorithms and invariants: [DESIGN.md](DESIGN.md). Requirement IDs: [REQUIREMENTS.md](REQUIREMENTS.md). Measurements: [CAPACITY.md](CAPACITY.md).
+Status: **deployed and verified** (milestone 8B/8C, 2026-12-20) at https://dq5zk8dlcb0yl.cloudfront.net. Milestone 10B (2026-12-21) added per-function reserved concurrency after the quota increase; see §6 and `EXPERIMENTS.md` E16. Measurements are in `EXPERIMENTS.md` E13 and [CAPACITY.md](CAPACITY.md) §10. Region **ap-south-1 (Mumbai)**, AWS Free account plan. Data model, algorithms and invariants: [DESIGN.md](DESIGN.md). Requirement IDs: [REQUIREMENTS.md](REQUIREMENTS.md). Measurements: [CAPACITY.md](CAPACITY.md).
 
 ## 1. Shape
 
@@ -21,6 +21,19 @@ browser ──HTTPS──► CloudFront ──/*──────► S3 site bu
                    S3 archive bucket (private, versioned, retained)  ◄── Sweep λ (every 10 min):
                                                                           archive recovery, 7-day expiry
 ```
+
+Milestone 10B kept this topology and changed only each function's Lambda concurrency allocation:
+
+```
+                      before 10B (E13, quota 10)            after 10B (E16, quota 1,000)
+Gameplay λ           ┐                                      reserved 20
+Interactive AI λ     ├─ one shared pool of 10 executions    reserved 8   (admission still 2 searches)
+Spectator AI λ       │  (no reservations possible)          reserved 3   (admission still 1 search, paced 5 s)
+Sweep λ              ┘                                      reserved 2
+other account work      shared with the above               967 unreserved
+```
+
+A reservation is both a guaranteed share and a maximum. It isn't provisioned concurrency: nothing is pre-warmed, and it costs nothing.
 
 All functions are one package (`cloud/`) over the unchanged authoritative `core/` and `engine/`. There is no orchestration function: API Gateway routes each workload directly to its own function, and each AI request is exactly one execution, which performs one search.
 
@@ -71,7 +84,7 @@ All functions are one package (`cloud/`) over the unchanged authoritative `core/
 | S3 archive write fails | The game stays `pending` and indexed; the sweep retries. Source data is kept until the archive is verified. |
 | Archive retried after success | A conditional put gets 412; the existing object is compared byte for byte, then marked archived. |
 | Stored ruleset changed or unknown | The game refuses to load (410) instead of resuming under different rules. |
-| Lambda concurrency exhausted (quota 10) | API Gateway returns 503 for throttled invocations. Rejected requests still occupy slots briefly. Application admission and route throttles do **not** guarantee hard capacity isolation. |
+| A function reaches its reserved concurrency | API Gateway returns a bare 503 (no `Retry-After`); the request never ran. The client treats it as `busy` and retries after 2 s, bounded. Seen once in E16's spectator burst. Before 10B, the whole account shared a quota of 10, so one workload could starve the others; reservations now prevent that at the Lambda layer. API Gateway and DynamoDB remain shared. |
 | CloudFront unavailable or blocked | The backend is a separate stack. API Gateway still requires the origin header, so the security check is not bypassed to get a URL. |
 
 ## 5. Security
@@ -87,10 +100,11 @@ All functions are one package (`cloud/`) over the unchanged authoritative `core/
 ## 6. Capacity and limits
 
 - **Lambda concurrency:**
-  - The account quota is **10 concurrent executions**; an increase to 1,000 is requested, with status "case opened", and is not assumed.
-  - Reserved concurrency is impossible below a quota of 110, because AWS keeps 100 unreserved. None is configured, and there is no provisioned concurrency.
-  - Admission caps searches at 2 interactive and 1 spectator, so searches use at most 3 of the 10 executions. Gameplay requests (tens of ms) share the rest.
-  - Slot counts are stack parameters. If the quota rises, raise the slots, and add reservations only if the quota leaves 100 unreserved.
+  - **Approved quota:** 1,000 concurrent executions in ap-south-1, verified with Service Quotas and `GetAccountSettings` on 2026-12-21. E13 ran at the earlier quota of 10.
+  - **Configured reservations** (milestone 10B, the `ReservedConcurrency=Enabled` stack parameter): gameplay 20, interactive AI 8, spectator AI 3, sweep 2. That is 33 in total, leaving 967 unreserved (AWS requires at least 100). There is no provisioned concurrency.
+  - **Admission is unchanged:** searches are capped at 2 interactive and 1 spectator by the lease pools, so the reservations bring no extra search throughput. AI reservations above the slot counts absorb fast `busy` rejections and cold starts.
+  - **Measured** (E16): under the E13 workload, peaks were gameplay 7, interactive 4 and spectator 3, with 0 throttles. A 12-request burst reached interactive 8 (0 throttles) and spectator 3 (1 throttle).
+  - **Parameters:** slot counts and reservation sizes are stack parameters. `ReservedConcurrency=Disabled` omits the property, which is required on a 10-execution quota. `cloud/deploy.sh` keeps the stack's current setting.
 - **Search CPU:** 1,769 MB is one vCPU (AWS documentation). Searches are single-threaded, so more memory would not help. Search quality in the cloud must be measured (CAPACITY.md, E13).
 - **Timeouts:** API Gateway's integration timeout is 30 s (not adjustable); functions time out at 10–15 s.
 - **Throughput ceiling:** at most about 3 engine searches at once. Concurrent players beyond that wait or retry; the client shows "busy" and retries.
@@ -108,6 +122,7 @@ Unit prices: `benchmarks/results/cloud_prices-m8b-20261220T101905Z.json`. The pe
 | **Worst case, admission saturated 24 h a day** (3 searches always running, plus maximum throttled request volume) | ≈ $8–12 per day |
 | Idle | ≈ $0 compute. Small DynamoDB, S3 and log storage, plus point-in-time recovery on a table of a few MB. CloudFront, the HTTP API and Lambda have no idle charge. |
 | A sweep every 10 minutes | 4,320 short invocations per month, a fraction of a cent |
+| Reserved concurrency (10B) | $0: reservations have no charge. They lower this stack's Lambda-level ceiling from the 1,000-execution quota to 33 executions. If all 33 ran continuously, that would be about $1.9/hour, but admission and route throttles keep it far below. The worst case above is unchanged, because the slots are unchanged. |
 
 **Proposed judging-period allocation: $10.**
 - **At expected traffic:** a few hundred judge games cost well under $1.

@@ -1,0 +1,245 @@
+{
+ "experiment": "E16 telemetry: Lambda metrics and search statistics per window",
+ "windows": {
+  "baseline_admission": [
+   "2026-12-21T00:33:16Z",
+   "2026-12-21T00:34:08Z"
+  ],
+  "after_admission": [
+   "2026-12-21T00:36:22Z",
+   "2026-12-21T00:37:13Z"
+  ],
+  "burst": [
+   "2026-12-21T00:37:28Z",
+   "2026-12-21T00:37:33Z"
+  ]
+ },
+ "note": "CloudWatch 1-minute metrics; a minute bin can include traffic outside the window edges. Positions differ between runs.",
+ "metrics": {
+  "baseline_admission": {
+   "bins_utc": [
+    "2026-12-21T00:33:00Z",
+    "2026-12-21T00:35:00Z"
+   ],
+   "by_function": {
+    "SweepFunction": {
+     "Invocations": 1.0,
+     "Invocations_bins": 1,
+     "Errors": 0.0,
+     "Errors_bins": 1,
+     "Throttles": 0.0,
+     "Throttles_bins": 1,
+     "ConcurrentExecutions": 1.0,
+     "ConcurrentExecutions_bins": 1
+    },
+    "SpectatorAiFunction": {
+     "Invocations": 34.0,
+     "Invocations_bins": 2,
+     "Errors": 0.0,
+     "Errors_bins": 2,
+     "Throttles": 0.0,
+     "Throttles_bins": 2,
+     "ConcurrentExecutions": 3.0,
+     "ConcurrentExecutions_bins": 2
+    },
+    "InteractiveAiFunction": {
+     "Invocations": 85.0,
+     "Invocations_bins": 2,
+     "Errors": 0.0,
+     "Errors_bins": 2,
+     "Throttles": 0.0,
+     "Throttles_bins": 2,
+     "ConcurrentExecutions": 4.0,
+     "ConcurrentExecutions_bins": 2
+    },
+    "GameplayFunction": {
+     "Invocations": 137.0,
+     "Invocations_bins": 2,
+     "Errors": 0.0,
+     "Errors_bins": 2,
+     "Throttles": 0.0,
+     "Throttles_bins": 2,
+     "ConcurrentExecutions": 7.0,
+     "ConcurrentExecutions_bins": 2
+    }
+   }
+  },
+  "after_admission": {
+   "bins_utc": [
+    "2026-12-21T00:36:00Z",
+    "2026-12-21T00:38:00Z"
+   ],
+   "by_function": {
+    "SweepFunction": {
+     "Invocations": null,
+     "Invocations_bins": 0,
+     "Errors": null,
+     "Errors_bins": 0,
+     "Throttles": null,
+     "Throttles_bins": 0,
+     "ConcurrentExecutions": null,
+     "ConcurrentExecutions_bins": 0
+    },
+    "SpectatorAiFunction": {
+     "Invocations": 36.0,
+     "Invocations_bins": 2,
+     "Errors": 0.0,
+     "Errors_bins": 2,
+     "Throttles": 1.0,
+     "Throttles_bins": 2,
+     "ConcurrentExecutions": 3.0,
+     "ConcurrentExecutions_bins": 2
+    },
+    "InteractiveAiFunction": {
+     "Invocations": 94.0,
+     "Invocations_bins": 2,
+     "Errors": 0.0,
+     "Errors_bins": 2,
+     "Throttles": 0.0,
+     "Throttles_bins": 2,
+     "ConcurrentExecutions": 8.0,
+     "ConcurrentExecutions_bins": 2
+    },
+    "GameplayFunction": {
+     "Invocations": 150.0,
+     "Invocations_bins": 2,
+     "Errors": 0.0,
+     "Errors_bins": 2,
+     "Throttles": 0.0,
+     "Throttles_bins": 2,
+     "ConcurrentExecutions": 7.0,
+     "ConcurrentExecutions_bins": 2
+    }
+   }
+  },
+  "burst": {
+   "bins_utc": [
+    "2026-12-21T00:37:00Z",
+    "2026-12-21T00:38:00Z"
+   ],
+   "by_function": {
+    "SweepFunction": {
+     "Invocations": null,
+     "Invocations_bins": 0,
+     "Errors": null,
+     "Errors_bins": 0,
+     "Throttles": null,
+     "Throttles_bins": 0,
+     "ConcurrentExecutions": null,
+     "ConcurrentExecutions_bins": 0
+    },
+    "SpectatorAiFunction": {
+     "Invocations": 8.0,
+     "Invocations_bins": 1,
+     "Errors": 0.0,
+     "Errors_bins": 1,
+     "Throttles": 1.0,
+     "Throttles_bins": 1,
+     "ConcurrentExecutions": 3.0,
+     "ConcurrentExecutions_bins": 1
+    },
+    "InteractiveAiFunction": {
+     "Invocations": 21.0,
+     "Invocations_bins": 1,
+     "Errors": 0.0,
+     "Errors_bins": 1,
+     "Throttles": 0.0,
+     "Throttles_bins": 1,
+     "ConcurrentExecutions": 8.0,
+     "ConcurrentExecutions_bins": 1
+    },
+    "GameplayFunction": {
+     "Invocations": 24.0,
+     "Invocations_bins": 1,
+     "Errors": 0.0,
+     "Errors_bins": 1,
+     "Throttles": 0.0,
+     "Throttles_bins": 1,
+     "ConcurrentExecutions": 2.0,
+     "ConcurrentExecutions_bins": 1
+    }
+   }
+  }
+ },
+ "search": {
+  "baseline_admission": {
+   "InteractiveAiLogs": [
+    {
+     "pool": "interactive",
+     "preset": "general",
+     "searches": "42",
+     "depth_mean": "4.1667",
+     "nodes_median": "1516",
+     "search_s_mean": "2.0016",
+     "fallbacks": "0"
+    }
+   ],
+   "SpectatorAiLogs": [
+    {
+     "pool": "spectator",
+     "preset": "marshal",
+     "searches": "8",
+     "depth_mean": "5",
+     "nodes_median": "1900",
+     "search_s_mean": "3.0023",
+     "fallbacks": "0"
+    }
+   ]
+  },
+  "after_admission": {
+   "InteractiveAiLogs": [
+    {
+     "pool": "interactive",
+     "preset": "general",
+     "searches": "42",
+     "depth_mean": "4.2857",
+     "nodes_median": "1516",
+     "search_s_mean": "2.0018",
+     "fallbacks": "0"
+    }
+   ],
+   "SpectatorAiLogs": [
+    {
+     "pool": "spectator",
+     "preset": "marshal",
+     "searches": "11",
+     "depth_mean": "4.9091",
+     "nodes_median": "1917",
+     "search_s_mean": "3.0006",
+     "fallbacks": "0"
+    }
+   ]
+  },
+  "burst": {
+   "InteractiveAiLogs": [
+    {
+     "pool": "interactive",
+     "preset": "commander",
+     "searches": "1",
+     "depth_mean": "4",
+     "nodes_median": "868",
+     "search_s_mean": "1.0003",
+     "fallbacks": "0"
+    }
+   ],
+   "SpectatorAiLogs": [
+    {
+     "pool": "spectator",
+     "preset": "commander",
+     "searches": "1",
+     "depth_mean": "4",
+     "nodes_median": "637",
+     "search_s_mean": "1.0057",
+     "fallbacks": "0"
+    }
+   ]
+  }
+ },
+ "timestamp_utc": "2026-12-21T00:41:23+00:00",
+ "git_revision": "2803edbd3c0c69e7c5d74128dccb5d9aaa5e67f8",
+ "git_dirty": true,
+ "python": "3.12.16",
+ "platform": "macOS-26.7.5-x86_64-i386-64bit",
+ "machine": "x86_64",
+ "processor": "i386"
+}
