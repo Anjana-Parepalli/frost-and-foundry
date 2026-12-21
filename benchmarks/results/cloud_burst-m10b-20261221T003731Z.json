@@ -1,0 +1,189 @@
+{
+ "experiment": "E16 burst: simultaneous same-revision engine requests",
+ "n_per_burst": 12,
+ "bursts": {
+  "versus": {
+   "started_utc": "2026-12-21T00:37:28Z",
+   "revision_before": 0,
+   "revision_after": 1,
+   "successes": 1,
+   "outcomes": {
+    "200:None": 1,
+    "503:busy": 4,
+    "409:stale": 5,
+    "429:None": 2
+   },
+   "rows": [
+    {
+     "status": 200,
+     "code": null,
+     "retry_after": null,
+     "s": 1.078
+    },
+    {
+     "status": 503,
+     "code": "busy",
+     "retry_after": "2",
+     "s": 0.176
+    },
+    {
+     "status": 409,
+     "code": "stale",
+     "retry_after": null,
+     "s": 0.131
+    },
+    {
+     "status": 409,
+     "code": "stale",
+     "retry_after": null,
+     "s": 0.156
+    },
+    {
+     "status": 429,
+     "code": null,
+     "retry_after": null,
+     "s": 0.126
+    },
+    {
+     "status": 409,
+     "code": "stale",
+     "retry_after": null,
+     "s": 0.146
+    },
+    {
+     "status": 503,
+     "code": "busy",
+     "retry_after": "2",
+     "s": 0.129
+    },
+    {
+     "status": 503,
+     "code": "busy",
+     "retry_after": "2",
+     "s": 0.125
+    },
+    {
+     "status": 409,
+     "code": "stale",
+     "retry_after": null,
+     "s": 0.165
+    },
+    {
+     "status": 429,
+     "code": null,
+     "retry_after": null,
+     "s": 0.127
+    },
+    {
+     "status": 409,
+     "code": "stale",
+     "retry_after": null,
+     "s": 0.174
+    },
+    {
+     "status": 503,
+     "code": "busy",
+     "retry_after": "2",
+     "s": 0.145
+    }
+   ],
+   "state_advanced_exactly_once_per_success": true,
+   "server_errors_5xx_other_than_busy": 0
+  },
+  "spectate": {
+   "started_utc": "2026-12-21T00:37:30Z",
+   "revision_before": 0,
+   "revision_after": 1,
+   "successes": 1,
+   "outcomes": {
+    "429:None": 8,
+    "503:busy": 2,
+    "200:None": 1,
+    "503:None": 1
+   },
+   "rows": [
+    {
+     "status": 429,
+     "code": null,
+     "retry_after": null,
+     "s": 0.081
+    },
+    {
+     "status": 503,
+     "code": "busy",
+     "retry_after": "5",
+     "s": 0.06
+    },
+    {
+     "status": 429,
+     "code": null,
+     "retry_after": null,
+     "s": 0.047
+    },
+    {
+     "status": 503,
+     "code": "busy",
+     "retry_after": "5",
+     "s": 0.063
+    },
+    {
+     "status": 429,
+     "code": null,
+     "retry_after": null,
+     "s": 0.083
+    },
+    {
+     "status": 200,
+     "code": null,
+     "retry_after": null,
+     "s": 1.085
+    },
+    {
+     "status": 429,
+     "code": null,
+     "retry_after": null,
+     "s": 0.083
+    },
+    {
+     "status": 429,
+     "code": null,
+     "retry_after": null,
+     "s": 0.04
+    },
+    {
+     "status": 429,
+     "code": null,
+     "retry_after": null,
+     "s": 0.083
+    },
+    {
+     "status": 429,
+     "code": null,
+     "retry_after": null,
+     "s": 0.082
+    },
+    {
+     "status": 429,
+     "code": null,
+     "retry_after": null,
+     "s": 0.084
+    },
+    {
+     "status": 503,
+     "code": null,
+     "retry_after": null,
+     "s": 0.042
+    }
+   ],
+   "state_advanced_exactly_once_per_success": true,
+   "server_errors_5xx_other_than_busy": 1
+  }
+ },
+ "timestamp_utc": "2026-12-21T00:37:31+00:00",
+ "git_revision": "2803edbd3c0c69e7c5d74128dccb5d9aaa5e67f8",
+ "git_dirty": true,
+ "python": "3.12.16",
+ "platform": "macOS-26.7.5-x86_64-i386-64bit",
+ "machine": "x86_64",
+ "processor": "i386"
+}

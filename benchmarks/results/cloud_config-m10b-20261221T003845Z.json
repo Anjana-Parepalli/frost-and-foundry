@@ -1,0 +1,171 @@
+{
+ "experiment": "E16 configuration evidence: Lambda quota and reservations after the 10B update (sanitized: no account id, secrets or emails)",
+ "region": "ap-south-1",
+ "service_quota_concurrent_executions": 1000.0,
+ "account_limit": {
+  "ConcurrentExecutions": 1000,
+  "UnreservedConcurrentExecutions": 967
+ },
+ "before_update": {
+  "reservations": "none on any function (get-function-concurrency returned none for all four, 2026-12-21T00:29Z)",
+  "unreserved": 1000,
+  "release": "41e936e-dirty"
+ },
+ "functions_after": {
+  "foundry": {
+   "reserved_concurrent_executions": 20,
+   "memory_mb": 1024,
+   "timeout_s": 10,
+   "code_sha256": "jhz9mwII/CHfysFXGmYK8yyJCzgGSMNkeu/+dgKWBjw=",
+   "last_modified": "2026-12-20T12:51:01.000+0000",
+   "interactive_slots": "2",
+   "spectator_slots": "1",
+   "spectator_pause_s": "5"
+  }
+ },
+ "change_set": {
+  "name": "m10b-reserved-concurrency",
+  "status": "CREATE_COMPLETE",
+  "changes": [
+   {
+    "action": "Modify",
+    "logical_id": "GameplayFunction",
+    "type": "AWS::Lambda::Function",
+    "replacement": "False",
+    "details": [
+     {
+      "name": "ReservedConcurrentExecutions",
+      "requires_recreation": "Never",
+      "source": "DirectModification"
+     },
+     {
+      "name": "ReservedConcurrentExecutions",
+      "requires_recreation": "Never",
+      "source": "ParameterReference"
+     }
+    ]
+   },
+   {
+    "action": "Modify",
+    "logical_id": "HttpApi",
+    "type": "AWS::ApiGatewayV2::Api",
+    "replacement": "False",
+    "details": [
+     {
+      "name": "Body",
+      "requires_recreation": "Never",
+      "source": "ResourceAttribute"
+     },
+     {
+      "name": "Body",
+      "requires_recreation": "Never",
+      "source": "ResourceAttribute"
+     },
+     {
+      "name": "Body",
+      "requires_recreation": "Never",
+      "source": "ResourceAttribute"
+     }
+    ]
+   },
+   {
+    "action": "Modify",
+    "logical_id": "InteractiveAiFunction",
+    "type": "AWS::Lambda::Function",
+    "replacement": "False",
+    "details": [
+     {
+      "name": "ReservedConcurrentExecutions",
+      "requires_recreation": "Never",
+      "source": "DirectModification"
+     },
+     {
+      "name": "ReservedConcurrentExecutions",
+      "requires_recreation": "Never",
+      "source": "ParameterReference"
+     }
+    ]
+   },
+   {
+    "action": "Modify",
+    "logical_id": "SpectatorAiFunction",
+    "type": "AWS::Lambda::Function",
+    "replacement": "False",
+    "details": [
+     {
+      "name": "ReservedConcurrentExecutions",
+      "requires_recreation": "Never",
+      "source": "ParameterReference"
+     },
+     {
+      "name": "ReservedConcurrentExecutions",
+      "requires_recreation": "Never",
+      "source": "DirectModification"
+     }
+    ]
+   },
+   {
+    "action": "Modify",
+    "logical_id": "SweepFunctionEvery10MinutesPermission",
+    "type": "AWS::Lambda::Permission",
+    "replacement": "Conditional",
+    "details": [
+     {
+      "name": "SourceArn",
+      "requires_recreation": "Always",
+      "source": "ResourceAttribute"
+     }
+    ]
+   },
+   {
+    "action": "Modify",
+    "logical_id": "SweepFunctionEvery10Minutes",
+    "type": "AWS::Events::Rule",
+    "replacement": "False",
+    "details": [
+     {
+      "name": "Targets",
+      "requires_recreation": "Never",
+      "source": "ResourceAttribute"
+     }
+    ]
+   },
+   {
+    "action": "Modify",
+    "logical_id": "SweepFunction",
+    "type": "AWS::Lambda::Function",
+    "replacement": "False",
+    "details": [
+     {
+      "name": "ReservedConcurrentExecutions",
+      "requires_recreation": "Never",
+      "source": "DirectModification"
+     },
+     {
+      "name": "ReservedConcurrentExecutions",
+      "requires_recreation": "Never",
+      "source": "ParameterReference"
+     }
+    ]
+   }
+  ],
+  "stack_update_utc": [
+   "2026-12-21T00:35:10Z",
+   "2026-12-21T00:35:19Z"
+  ],
+  "resources_actually_updated": [
+   "GameplayFunction",
+   "InteractiveAiFunction",
+   "SpectatorAiFunction",
+   "SweepFunction"
+  ],
+  "note": "HttpApi, the sweep schedule rule and its permission were listed as Modify only through references to the function ARNs, which did not change; stack events show only the four functions updated. Code artifacts were reused from the deployed template (identical CodeUri), so code SHA256 and LastModified are unchanged."
+ },
+ "timestamp_utc": "2026-12-21T00:38:45+00:00",
+ "git_revision": "2803edbd3c0c69e7c5d74128dccb5d9aaa5e67f8",
+ "git_dirty": true,
+ "python": "3.12.16",
+ "platform": "macOS-26.7.5-x86_64-i386-64bit",
+ "machine": "x86_64",
+ "processor": "i386"
+}

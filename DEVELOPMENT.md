@@ -4,6 +4,7 @@ This document maintains implementation continuity across development sessions. I
 
 ## Current Status
 
+- **Reserved concurrency (10B, 2026-12-21, during the owner-reported extension to 10:00 IST):** deployed and verified; see "Milestone 10B record". The Lambda quota is 1,000 and the reservations are 20/8/3/2. The repository changes (template, deploy script, benchmark flags, docs) are on branch `milestone-10b-reserved-concurrency`, with a pull request to `main` awaiting the owner's merge. The original submission is commit `2803edb`, tagged locally `submission-2026-12-20`.
 - **Pre-submission audit (10A, 2026-12-20):** done; see `RELEASE_AUDIT.md`. No secrets, no P0 findings. Owner actions pending: commit and push the audit changes, redeploy the site so the React licence notices are served, put the AI-tool list in the writeup. Licence: the owner decided on none (all rights reserved).
 - **Current milestone:** 9B (maps, technology tree, scarcity experiments) is complete and deployed; see "Milestone 9B record". The release before it is milestone 9A (`41e936e`, tagged locally `release-9a-stable`), which is the rollback checkpoint.
 - **Deployment:** https://dq5zk8dlcb0yl.cloudfront.net in ap-south-1 (stacks `frost-foundry` and `frost-foundry-edge`).
@@ -648,11 +649,48 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - **Decisions:** no history rewrite, since nothing sensitive was found (local paths with the macOS username in four historical result files are accepted as P3). No licence was chosen (owner decision). No dependency upgrades.
 - **Tests after the audit edits:** 367 passed; lint and build clean.
 
+### Milestone 10B record (reserved concurrency)
+
+- **Preflight (00:29 UTC, 2026-12-21):**
+  - `git status` clean at `2803edb`, which equals `origin/main`; tagged locally `submission-2026-12-20`.
+  - The backend stack is `UPDATE_COMPLETE` with release `41e936e-dirty` (the 9B code).
+  - Service Quotas and `GetAccountSettings` both report 1,000, all unreserved; no function had a reservation.
+  - The AWS MCP server needed re-authentication, so the local AWS CLI was used.
+- **Change:**
+  - `cloud/template.yaml` gained `ReservedConcurrency` (`Enabled`/`Disabled`, default `Disabled`) and the per-function sizes `GameplayReserved` 20, `InteractiveAiReserved` 8, `SpectatorAiReserved` 3 and `SweepReserved` 2. Each function's `ReservedConcurrentExecutions` is `!If [ReserveConcurrency, size, AWS::NoValue]`, so disabling omits the property rather than setting 0.
+  - `cloud/deploy.sh` carries the stack's current `ReservedConcurrency` forward unless `EXTRA_PARAMS` sets it.
+  - `benchmarks/cloud_e2e.py` gained `--experiment`, `--quota` and `--reserved`. They are recorded only; previously the quota was hard-coded as 10.
+- **Deployment:**
+  - The change set was built from the **deployed** template, with the same edits and reused code artifacts, so the code is byte-identical.
+  - Other parameters used `UsePreviousValue`.
+  - The inspected change set modified only `ReservedConcurrentExecutions`; the API, schedule rule and permission appeared only through ARN references. No replacement of the table, buckets, API or distribution.
+  - Executed 00:35:10–00:35:19 UTC. Read back as 20/8/3/2 with 967 unreserved, unchanged code SHA256, and health `41e936e-dirty`.
+  - The repository template, deployed through `deploy.sh`, would produce the same configuration, but that path was **not** exercised, because it rebuilds the code.
+- **Rollback:**
+  - The runbook is in DESIGN §8.
+  - The pre-10B deployed template, the 10B template, the parameter files and the E16 probe scripts are kept in `.cloud-build/rollback-m10b/` (git-ignored, local only).
+  - Rolling the repository back to the submission: `git checkout submission-2026-12-20`.
+- **E16:** see EXPERIMENTS.md.
+  - Configuration verified.
+  - Pre-update games in all four modes continued. The one failed probe check expected a spectated game to accept resignation, which is rejected by design.
+  - The matched admission runs were indistinguishable.
+  - A burst reached interactive 8 without throttling and crossed spectator 3 once (1 Lambda throttle, a bare 503 that the frontend retries as `busy`).
+  - 0 errors throughout. Estimated cost about $0.01.
+- **Decisions:**
+  - Reservation sizes stay as approved. Spectator 3 equals the measured E13-workload peak, so the headroom is thin; 4–6 is a free parameter change if throttles appear.
+  - Slots stay 2 + 1. Four interactive slots are not proposed: E16 measured isolation, not demand, and nothing in it justifies more search spend.
+  - The template default is `Disabled`, so a fresh stack on a 10-execution account still deploys.
+- **Tests:** full suite 367 passed after the changes. `sam validate` passes for both the repository template and the deployed variant. No unit test covers the template; the deployed read-back is the evidence.
+- **Not verified:**
+  - the gameplay and sweep reservations at their ceilings;
+  - `deploy.sh` with the new preservation logic (not run, since it rebuilds the code);
+  - the site, which is unchanged and was not redeployed.
+
 ## Open Questions
 
 - **Cloud architecture inputs (milestone 8A):** decided on 2026-12-20 (REQUIREMENTS §0).
 - **Repository and `main`:** the repository is still private and GitHub `main` is at milestone 4. The submission needs a public repository; this awaits owner approval.
-- **Lambda quota:** the increase to 1,000 was requested but is not confirmed. When it is granted, raise `InteractiveSlots` and `SpectatorSlots`, and consider reservations once at least 100 executions remain unreserved.
+- **Lambda quota:** granted (1,000, verified 2026-12-21); reservations added in 10B. Still open: whether to raise `InteractiveSlots` (the 8 interactive reservations would fit 4 slots). This is an owner decision about search spend, and E16 gives no demand evidence for it.
 
 - **Economy (decided 2026-12-20):** the candidate is retained as the default by product decision, because it passed every target held out with Boreas and never froze Boreas. Accepted risk: weak players freeze often (25% of greedy and 60% of random self-play games on the screen). Revisit after human playtests.
 - **Not run:** the optional weather-model comparison under the winter economy, and General/Marshal under the new rules.
@@ -665,6 +703,8 @@ All six checkpoints are implemented; nothing in the prompt was skipped.
 - **General and Marshal** are ordered by depth only; no match between them has been played.
 
 ## Handoff
+
+- **Milestone 10B (reserved concurrency; deployed 2026-12-21 ~06:05 IST):** owner actions: review and merge the 10B pull request (branch `milestone-10b-reserved-concurrency`), and decide whether to raise the spectator reservation or the slots. Rollback: DESIGN §8, "Reserved concurrency". The submitted state is tagged `submission-2026-12-20`.
 
 - **Milestone 9B (maps, technology tree; deployed 2026-12-20 ~18:20 IST):**
   - Rollback: `git checkout release-9a-stable` (local tag at `41e936e`), then run `cloud/deploy.sh backend` and `cloud/deploy.sh site`. Games created under `tech-tree-1` won't open on 9A code; all older games keep working either way.

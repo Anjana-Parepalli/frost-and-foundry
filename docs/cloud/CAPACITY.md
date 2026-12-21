@@ -426,7 +426,12 @@ Measured against the live deployment in ap-south-1 from one client in India, thr
 - **NFR-16 and NFR-17:**
   - NFR-17 (4 simultaneous searches) is not met at the current quota and slots, by design: 3 slots fit the 10-execution quota with headroom for gameplay. Raising the slots is a parameter change once the quota increase is granted.
   - NFR-16 (20 concurrent active games) depends on think time, as above.
-- **Account concurrency:** peak use was 7 of 10 during the saturation test. Rejected requests briefly occupy executions, so the quota, not the admission pools, is the hard ceiling for bursts.
+- **Account concurrency:** peak use was 7 of 10 during the saturation test. Rejected requests briefly occupy executions, so the quota, not the admission pools, is the hard ceiling for bursts. (Historical, E13.)
+- **After the quota increase (milestone 10B, E16):**
+  - The quota is 1,000. Each function now has a reservation: gameplay 20, interactive AI 8, spectator AI 3, sweep 2, leaving 967 unreserved.
+  - The same saturation workload peaked at 7 / 4 / 3 executions with 0 throttles. Successes, latency and search depth matched the baseline within single-run noise.
+  - A 12-request burst reached the interactive ceiling (8) and crossed the spectator ceiling once (1 throttle, a bare 503 the client retries).
+  - Search capacity is still 3 concurrent searches. The quota and reservations change isolation, not throughput.
 
 
 ## 11. Online duels (milestone 9A)

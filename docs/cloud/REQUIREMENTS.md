@@ -9,7 +9,7 @@ Implementation status refers to revision `a343eee` plus the uncommitted mileston
 **Region and account:**
 - **Region:** ap-south-1 (Mumbai) only. Other regions are inaccessible; do not switch.
 - **Plan:** AWS Free account plan with $100 credits. Do not upgrade.
-- **Lambda concurrency:** quota 10. An increase was requested but is not confirmed and is not assumed.
+- **Lambda concurrency:** quota 10 when these decisions were made. Raised to 1,000 and verified on 2026-12-21; milestone 10B added per-function reservations (gameplay 20, interactive AI 8, spectator AI 3, sweep 2). Search slots are unchanged.
 
 **Architecture (Plan B):**
 - CloudFront HTTPS in front of a private S3 site bucket.
@@ -30,7 +30,7 @@ Implementation status refers to revision `a343eee` plus the uncommitted mileston
 - All four difficulties and `winter-economy-1` are kept.
 - Overload is rejected gracefully instead of weakening search.
 - Initial limits: 2 interactive searches, 1 spectator search, and a 5 s minimum server pause between spectated moves.
-- No reserved or provisioned concurrency at quota 10.
+- No reserved or provisioned concurrency at quota 10. At quota 1,000 (10B): reserved concurrency per function, still no provisioned concurrency.
 
 **Spend:** a proposed $10 judging-period allocation was approved, with AWS Budget email alerts at 50 % and 80 % actual and 100 % forecast. These are alerts, not a hard cap.
 
@@ -47,7 +47,7 @@ Implementation status refers to revision `a343eee` plus the uncommitted mileston
 | FR-49 health | Gap | **Met:** `/api/health` |
 | FR-55 7-day expiry | Partial | **Implemented:** unit-tested only; no session has reached 7 days yet |
 | NFR-14 quality under load | Gap | **Open:** no paired measurement; each search has its own vCPU by design |
-| NFR-17 4 simultaneous searches | Target | **Not met:** 3 at quota 10, by decision; a parameter change once the quota rises |
+| NFR-17 4 simultaneous searches | Target | **Not met:** 3, by decision. The quota is now 1,000 and the AI reservations (8 + 3) would fit 4 interactive slots, but raising the slots is a separate owner decision (not done in 10B) |
 | NFR-18 API unaffected by AI load | Gap | **Met:** human p95 151 ms during saturation |
 | NFR-29, NFR-49 session protection; no keys in logs | Partial | **Met:** separate secret key stored as a digest; logs carry no keys |
 | NFR-32 abuse limits | Gap | **Met:** creation limit (fired live at 30 per hour), route throttles, admission, pacing |

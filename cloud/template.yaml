@@ -44,8 +44,35 @@ Parameters:
     Type: Number
     Default: 10
 
+  ReservedConcurrency:
+    Type: String
+    Default: Disabled
+    AllowedValues: [Enabled, Disabled]
+    Description: >-
+      Enabled gives each function a dedicated and maximum concurrency (ReservedConcurrentExecutions).
+      Disabled omits the property, so the functions share the account's unreserved pool. Needs at
+      least 100 executions left unreserved in the account, so keep Disabled on a 10-execution quota.
+  GameplayReserved:
+    Type: Number
+    Default: 20
+    MinValue: 1
+  InteractiveAiReserved:
+    Type: Number
+    Default: 8
+    MinValue: 1
+    Description: Lambda-level ceiling; the InteractiveSlots leases still admit the searches.
+  SpectatorAiReserved:
+    Type: Number
+    Default: 3
+    MinValue: 1
+  SweepReserved:
+    Type: Number
+    Default: 2
+    MinValue: 1
+
 Conditions:
   HasBudgetEmail: !Not [!Equals [!Ref BudgetEmail, ""]]
+  ReserveConcurrency: !Equals [!Ref ReservedConcurrency, Enabled]
 
 Globals:
   Function:
@@ -183,6 +210,7 @@ Resources:
     Properties:
       Description: Games, human actions, resign, records, positions, lab, health. Never runs search.
       Handler: cloud.handlers.gameplay
+      ReservedConcurrentExecutions: !If [ReserveConcurrency, !Ref GameplayReserved, !Ref AWS::NoValue]
       MemorySize: 1024
       Timeout: 10
       LoggingConfig: { LogGroup: !Ref GameplayLogs, LogFormat: Text }
@@ -214,6 +242,7 @@ Resources:
     Properties:
       Description: The engine's turn in a versus game (interactive admission pool).
       Handler: cloud.handlers.interactive_ai
+      ReservedConcurrentExecutions: !If [ReserveConcurrency, !Ref InteractiveAiReserved, !Ref AWS::NoValue]
       MemorySize: 1769  # one full vCPU; the search is single-threaded
       Timeout: 15  # longest budget 3 s + load, commit and cold start; below the 23 s lease
       LoggingConfig: { LogGroup: !Ref InteractiveAiLogs, LogFormat: Text }
@@ -233,6 +262,7 @@ Resources:
     Properties:
       Description: The next engine turn in a spectated game (separate, paced admission pool).
       Handler: cloud.handlers.spectator_ai
+      ReservedConcurrentExecutions: !If [ReserveConcurrency, !Ref SpectatorAiReserved, !Ref AWS::NoValue]
       MemorySize: 1769
       Timeout: 15
       LoggingConfig: { LogGroup: !Ref SpectatorAiLogs, LogFormat: Text }
@@ -252,6 +282,7 @@ Resources:
     Properties:
       Description: Scheduled reconciliation - archive finished games whose inline archive failed; expire inactive sessions.
       Handler: cloud.handlers.sweep
+      ReservedConcurrentExecutions: !If [ReserveConcurrency, !Ref SweepReserved, !Ref AWS::NoValue]
       MemorySize: 512
       Timeout: 120
       LoggingConfig: { LogGroup: !Ref SweepLogs, LogFormat: Text }

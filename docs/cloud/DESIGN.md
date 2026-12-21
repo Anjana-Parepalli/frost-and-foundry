@@ -72,6 +72,7 @@ A move writes the state item and one history item and never rewrites history, so
   - 30 new games per viewer address per hour, using the CloudFront-supplied `CloudFront-Viewer-Address`, which only CloudFront-signed requests can carry;
   - API Gateway route throttles.
 - **Not a guarantee:** these are best-effort bounds, not a guarantee of regional capacity isolation. Rejected invocations still occupy Lambda concurrency briefly.
+- **Since milestone 10B:** each function also has reserved concurrency (gameplay 20, interactive 8, spectator 3, sweep 2). This isolates the workloads at the Lambda layer: one function cannot starve another's executions. A request beyond a function's reservation gets a bare 503 from API Gateway and never runs. API Gateway and DynamoDB are still shared.
 
 ## 6. Archive
 
@@ -102,6 +103,24 @@ The sweep queries `gsi1` for `active` games whose last activity is older than 7 
 - **Deploy and update:** `cloud/deploy.sh`, which builds, deploys the backend with SAM, deploys the edge stack, uploads the site, and invalidates `index.html`.
 - **Roll back:** redeploy the previous commit with the same script. Stored games carry their own ruleset id, so compatible releases read them. For a template rollback, CloudFormation also keeps the previous Lambda versions' configuration in stack history.
 - **Stop engine spend at once:** `sam deploy … --parameter-overrides InteractiveSlots=1 SpectatorSlots=0`. The interactive minimum is 1; to stop it entirely, remove the AI routes' integrations, or set the functions' reserved concurrency to 0, which is allowed at any quota.
+- **Reserved concurrency (milestone 10B):**
+  - **Remove the reservations,** keeping the code and every other parameter:
+
+    ```
+    aws cloudformation update-stack --region ap-south-1 --stack-name frost-foundry --use-previous-template \
+      --capabilities CAPABILITY_IAM CAPABILITY_AUTO_EXPAND --parameters ParameterKey=ReservedConcurrency,ParameterValue=Disabled \
+      ParameterKey=Release,UsePreviousValue=true ParameterKey=InteractiveSlots,UsePreviousValue=true \
+      ParameterKey=SpectatorSlots,UsePreviousValue=true ParameterKey=SpectatorPauseSeconds,UsePreviousValue=true \
+      ParameterKey=CreatesPerHour,UsePreviousValue=true ParameterKey=LogRetentionDays,UsePreviousValue=true \
+      ParameterKey=BudgetEmail,UsePreviousValue=true ParameterKey=BudgetUsd,UsePreviousValue=true \
+      ParameterKey=GameplayReserved,UsePreviousValue=true ParameterKey=InteractiveAiReserved,UsePreviousValue=true \
+      ParameterKey=SpectatorAiReserved,UsePreviousValue=true ParameterKey=SweepReserved,UsePreviousValue=true
+    ```
+
+    The same command with `ParameterValue=Enabled`, or with a new `SpectatorAiReserved=…`, re-enables or resizes them.
+  - **Through the normal workflow:** `EXTRA_PARAMS="ReservedConcurrency=Disabled" cloud/deploy.sh backend`. This rebuilds the code from the checkout.
+  - **Emergency, outside CloudFormation (drifts the stack):** `aws lambda delete-function-concurrency --function-name <name>`. Run the stack update above afterwards.
+  - **Verify:** `aws lambda get-function-concurrency --function-name <name>` and `aws lambda get-account-settings --query AccountLimit`.
 - **Spend monitoring:** set `BudgetEmail` to get alerts; also check the Billing console and the Free-plan credit balance (`aws freetier get-account-plan-state`).
 - **Teardown keeping archives:**
   1. Empty the site bucket, then delete the edge stack.
@@ -148,7 +167,7 @@ With both tabs visible, a game makes about 0.47 polls per second: 1/2.7 s from t
 | 10 | 4.7 | 0.05 | about 0.25 |
 | 20 | 9.4 | 0.10 | about 0.5 |
 
-All of this sits within the status route throttle (30 rps) and the account quota of 10. The engine pools are unaffected.
+All of this sits within the status route throttle (30 rps) and the account quota of 10 (now 1,000, with gameplay reserved at 20 since milestone 10B). The engine pools are unaffected.
 
 **Abandonment.** Each seat's poll writes `seen_<colour>`, at most every 15 s, with a separate `UpdateItem` that doesn't touch `rev` or `updated`. The opponent counts as idle from the later of their last poll and the last commit. After 120 s idle on their turn, the waiting seat may send `claim_abandonment` on the actions route, and the commit records `abandoned` with result reason `abandonment`. The presence writes cost about $0.7e-6 per seat every 15 s, which is small next to the polling cost above.
 

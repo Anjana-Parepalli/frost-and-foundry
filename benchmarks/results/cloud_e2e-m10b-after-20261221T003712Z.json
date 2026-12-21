@@ -1,0 +1,101 @@
+{
+ "experiment": "E16 after: E13 admission workload, quota 1000, reserved gameplay=20 interactive=8 spectator=3 sweep=2",
+ "base_url_kind": "cloudfront",
+ "region": "ap-south-1",
+ "release": "41e936e-dirty",
+ "client": "developer laptop (India), HTTPS over the public internet",
+ "configuration": {
+  "interactive_slots": 2,
+  "spectator_slots": 1,
+  "spectator_pause_s": 5,
+  "ai_memory_mb": 1769,
+  "gameplay_memory_mb": 1024,
+  "architecture": "arm64",
+  "lambda_concurrency_quota": 1000,
+  "reserved_concurrency": "gameplay=20,interactive=8,spectator=3,sweep=2"
+ },
+ "wall_s": 50.2,
+ "results": {
+  "admission": {
+   "seconds": 45.0,
+   "clients": {
+    "interactive_general": 4,
+    "spectator_marshal": 3,
+    "local_human": 1
+   },
+   "summary": {
+    "interactive": {
+     "requests": 83,
+     "status_counts": {
+      "503": 41,
+      "200": 42
+     },
+     "latency_ok_s": {
+      "n": 42,
+      "median": 2.08765267900003,
+      "p95": 2.132582183450097,
+      "max": 2.1388511050001853,
+      "mean": 2.0992087828095367
+     },
+     "latency_rejected_s": {
+      "n": 41,
+      "median": 0.09096839599988016,
+      "p95": 0.13344200100004855,
+      "max": 0.13876819899996917,
+      "mean": 0.0820066585609799
+     }
+    },
+    "spectator": {
+     "requests": 32,
+     "status_counts": {
+      "503": 11,
+      "200": 11,
+      "429": 10
+     },
+     "latency_ok_s": {
+      "n": 11,
+      "median": 3.121761423999942,
+      "p95": 3.1390771874999928,
+      "max": 3.1430598229999305,
+      "mean": 3.1115588015454705
+     },
+     "latency_rejected_s": {
+      "n": 21,
+      "median": 0.05596536300004118,
+      "p95": 0.10083456999996088,
+      "max": 0.12983198000006269,
+      "mean": 0.06827266514282894
+     }
+    },
+    "human": {
+     "requests": 74,
+     "status_counts": {
+      "200": 74
+     },
+     "latency_ok_s": {
+      "n": 74,
+      "median": 0.11562508049996723,
+      "p95": 0.13185703469995358,
+      "max": 0.23429583699999057,
+      "mean": 0.10444527356758412
+     },
+     "latency_rejected_s": {
+      "n": 0,
+      "median": null,
+      "p95": null,
+      "max": null,
+      "mean": null
+     }
+    }
+   },
+   "wall_s": 50.0
+  }
+ },
+ "timestamp_utc": "2026-12-21T00:37:12+00:00",
+ "git_revision": "2803edbd3c0c69e7c5d74128dccb5d9aaa5e67f8",
+ "git_dirty": true,
+ "python": "3.12.16",
+ "platform": "macOS-26.7.5-x86_64-i386-64bit",
+ "machine": "x86_64",
+ "processor": "i386"
+}
